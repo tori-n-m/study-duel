@@ -137,3 +137,33 @@ it("only lets the host remove unready guests before play", () => {
   act("a", "start", 9);
   expect(game.play("a", remove, 12000)).toHaveProperty("error");
 });
+
+it("settles a full 16-player lobby once and keeps each rating breakdown private", () => {
+  const { act, db, game } = setup();
+  const extra = Array.from({ length: 14 }, (_, i) => "guest" + i);
+  for (const name of extra) {
+    db.prepare("INSERT INTO users VALUES(?,1000,0,0)").run(name);
+    act(name, "join");
+    act(name, "ready");
+  }
+  expect(act("c", "join")).toHaveProperty("error");
+  act("a", "start");
+  for (let i = 0; i < 3; i++) {
+    const t = 1 + i * 5000;
+    act("a", "answer", t, i, 0);
+    for (const name of ["b", ...extra]) act(name, "answer", t, i, 1);
+  }
+  game.tick(16000);
+  const winner = act("a", "view", 17000);
+  expect(winner).toMatchObject({
+    rating: { before: 1000, after: 1016, average: 1000 },
+  });
+  expect(winner).not.toHaveProperty("players.1.rating");
+  expect(act(extra[0], "view", 18000)).toMatchObject({
+    rating: { before: 1000, after: 999, average: 1000 },
+  });
+  expect(
+    db.prepare("SELECT COUNT(*) AS n FROM users WHERE games=1").get()?.n,
+  ).toBe(16);
+  expect(db.prepare("SELECT COUNT(*) AS n FROM ratings").get()?.n).toBe(16);
+});

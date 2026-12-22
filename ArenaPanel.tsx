@@ -14,6 +14,7 @@ type Player = {
 };
 type State = {
   abandoned?: boolean;
+  rating?: { before: number; after: number; average: number };
   title: string;
   level: string;
   invite?: boolean;
@@ -199,6 +200,20 @@ export function Arena({
                       </>
                     )}
                   </div>
+                  {room.rating && (
+                    <details className="ratingBreakdown">
+                      <summary>
+                        Your Elo · {room.rating.before} → {room.rating.after}
+                      </summary>
+                      <p>Average opponent rating · {room.rating.average}</p>
+                      <p>
+                        Your finish counts as a win against each player below
+                        you, a draw against anyone tied with you and a loss
+                        against each player above you. Your Elo change is the
+                        rounded average of those individual changes.
+                      </p>
+                    </details>
+                  )}
                   {room.review && <Review items={room.review} />}
                 </>
               ) : (
@@ -328,7 +343,10 @@ export function Arena({
                             ? "Ready"
                             : "Not ready"
                         : done
-                          ? p.score + " correct"
+                          ? p.score +
+                            "/" +
+                            (p.out ?? room.index + 1) +
+                            " correct"
                           : !p.lives
                             ? "Out"
                             : p.lives +

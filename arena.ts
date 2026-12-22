@@ -318,6 +318,14 @@ export function arena(db: DatabaseSync) {
         level: r.level,
         phase: r.phase,
         abandoned: r.abandoned,
+        rating:
+          done && !r.abandoned
+            ? db
+                .prepare(
+                  "SELECT before,after,rival_rating AS average FROM ratings WHERE player=? AND match_id=?",
+                )
+                .get(name, r.code)
+            : undefined,
         index: r.index,
         remaining: r.until - now,
         host: r.players[0].name,
