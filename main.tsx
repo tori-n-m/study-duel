@@ -108,12 +108,12 @@ function Board({ deck }: { deck: string }) {
     <div>
       <h2>Deck standings</h2>
       {!rows ? (
-        <p>{failed ? "Standings unavailable." : "Loading�"}</p>
+        <p>{failed ? "Standings unavailable." : "Loading…"}</p>
       ) : !rows.length ? (
         <p>Finish the first ranked duel to claim a spot.</p>
       ) : (
         <>
-          <p>Top 10 � 3 points per win, 1 per draw. Accuracy breaks ties.</p>
+          <p>Top 10 · 3 points per win, 1 per draw. Accuracy breaks ties.</p>
           <table className="w-full text-left text-sm">
             <thead>
               <tr>
@@ -175,7 +175,7 @@ function QuestionStats({ id }: { id: string }) {
       {failed ? (
         <p role="alert">Could not load results. Close and reopen to retry.</p>
       ) : !rows ? (
-        <p>Loading�</p>
+        <p>Loading…</p>
       ) : (
         <ol>
           {rows.map((q, i) => (
@@ -188,9 +188,9 @@ function QuestionStats({ id }: { id: string }) {
                   ? q.correct +
                     " / " +
                     q.attempts +
-                    " correct � " +
+                    " correct · " +
                     Math.round((100 * q.correct) / q.attempts) +
-                    "% � Difficulty " +
+                    "% · Difficulty " +
                     q.difficulty
                   : "No attempts yet"}
               </div>
@@ -293,11 +293,11 @@ function Review({ items }: { items: ReviewItem[] }) {
               <div>
                 {item.selected === null
                   ? "Time expired"
-                  : "Your answer � " + item.selected}
+                  : "Your answer · " + item.selected}
               </div>
             )}
             <div className="text-emerald-800 font-bold">
-              Correct answer � {item.answer}
+              Correct answer · {item.answer}
             </div>
             <div>{item.why}</div>
           </div>
@@ -318,6 +318,7 @@ function App() {
     [copied, C] = useState(false);
   const user = home?.user;
   const pending = useRef(false);
+  const afterLogin = useRef("home");
   async function run(fn: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true;
@@ -365,6 +366,10 @@ function App() {
     if (game?.feedback) feedbackRef.current?.focus();
     else if (game?.choices) questionRef.current?.focus();
   }, [game]);
+  const alertRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) alertRef.current?.focus();
+  }, [error]);
   const [selected, D] = useState<Listing>();
   const auth = (
     <form
@@ -373,7 +378,13 @@ function App() {
         const body = Object.fromEntries(new FormData(e.currentTarget));
         run(async () => {
           await api("auth", { ...body, register: signup });
-          location.reload();
+          if (match) {
+            location.reload();
+            return;
+          }
+          H(await api("home"));
+          P(afterLogin.current);
+          afterLogin.current = "home";
         });
       }}
     >
@@ -386,13 +397,19 @@ function App() {
       <input
         required
         name="name"
+        aria-describedby="nameRules"
+        maxLength={20}
         pattern="[A-Za-z0-9_]{3,20}"
         placeholder="Player name"
         aria-label="Player name"
         autoComplete="username"
       />
+      <div className="text-sm text-gray-600 mb-2" id="nameRules">
+        Use 3 to 20 letters, numbers or underscores.
+      </div>
       <input
         required
+        maxLength={128}
         name="password"
         type="password"
         minLength={8}
@@ -475,8 +492,12 @@ function App() {
       </header>
       <main aria-busy={busy}>
         {error && (
-          <div role="alert">
-            {error} <a href="/">Home</a>
+          <div role="alert" ref={alertRef} tabIndex={-1}>
+            {error}{" "}
+            {match && (
+              <button onClick={() => location.reload()}>Reload round</button>
+            )}{" "}
+            <a href="/">Home</a>
           </div>
         )}
         {!home ? null : !user && (match || page === "login") ? (
@@ -486,7 +507,7 @@ function App() {
             <small>Shared deck</small>
             <h2>{shared.title}</h2>
             <p>
-              {shared.count} questions � Save an independent copy to edit and
+              {shared.count} questions · Save an independent copy to edit and
               practice.
             </p>
             <button
@@ -687,7 +708,10 @@ function App() {
                 <p>Practice solo or challenge a friend to a duel.</p>
                 <button
                   className="primary"
-                  onClick={() => P(user ? "create" : "login")}
+                  onClick={() => {
+                    afterLogin.current = "create";
+                    P(user ? "create" : "login");
+                  }}
                 >
                   <Plus />
                   New deck
@@ -749,14 +773,14 @@ function App() {
                     </div>
                     <span className="ml-auto text-sm">
                       {m.progress < 7
-                        ? "Resume � " + (m.progress + 1) + "/7"
+                        ? "Resume · " + (m.progress + 1) + "/7"
                         : m.score +
                           "/7" +
                           (!m.ranked
-                            ? " � Review"
+                            ? " · Review"
                             : m.delta === null
-                              ? " � Waiting"
-                              : " � " +
+                              ? " · Waiting"
+                              : " · " +
                                 (m.delta >= 0 ? "+" : "") +
                                 m.delta +
                                 " Elo")}
@@ -803,7 +827,7 @@ function Create({
           <p>
             {auto
               ? "Paste notes or choose a TXT, DOCX, PDF, JPEG or PNG file. The selected file replaces pasted text. Use non-sensitive material only."
-              : "Paste 7�50 term: definition lines or choose a TXT or DOCX glossary. CSV and TSV files need two columns, term and definition. A header is optional. Glossaries stay local."}
+              : "Paste 7–50 term: definition lines or choose a TXT or DOCX glossary. CSV and TSV files need two columns, term and definition. A header is optional. Glossaries stay local."}
           </p>
           {ai && (
             <label>

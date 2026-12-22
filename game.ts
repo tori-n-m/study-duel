@@ -72,7 +72,7 @@ export function glossary(text: string, format = "txt") {
   }
   if (pairs.length < 7 || pairs.length > 50)
     throw new ImportError(
-      "Use 7�50 entries. Found " +
+      "Use 7–50 entries. Found " +
         (pairs.length > 50 ? "more than 50" : pairs.length) +
         ".",
     );

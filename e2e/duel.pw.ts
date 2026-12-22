@@ -13,9 +13,12 @@ async function round(p: Page) {
 }
 test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.goto("/");
-  await page.getByText("New deck").click();
-  await register(page, "playerone");
   await page.getByText("Our solar system").click();
+  await page.getByText("Start ranked duel").click();
+  await register(page, "playerone");
+  await expect(
+    page.getByRole("heading", { name: "Our solar system" }),
+  ).toBeVisible();
   await page.getByText("Start ranked duel").click();
   await round(page);
   await expect(page.getByText("Waiting for your rival")).toBeVisible();
@@ -59,7 +62,7 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.goto("/");
   await page.getByText("New deck").click();
   await register(page, "solo_player");
-  await page.getByText("New deck").click();
+  await expect(page.getByLabel("Deck title")).toBeVisible();
   await page.getByPlaceholder("Deck title").fill("French numbers");
   await page.locator("input[type=file]").setInputFiles({
     name: "notes.txt",
@@ -102,7 +105,7 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.locator(".tile").filter({ hasText: "Numbers in French" }).click();
   await page.getByText("Question statistics").click();
   await expect(
-    page.getByText(/1 correct � .*Difficulty (984|1016)/),
+    page.getByText(/1 correct · .*Difficulty (984|1016)/),
   ).toHaveCount(7);
 });
 
@@ -147,7 +150,7 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await page.goto("/");
   await page.getByText("New deck").click();
   await register(page, "author123");
-  await page.getByText("New deck").click();
+  await expect(page.getByLabel("Deck title")).toBeVisible();
   await page.getByLabel("Deck title").fill("Shared glossary");
   await page
     .locator("textarea")
@@ -197,7 +200,7 @@ test("local CSV import previews quoted values without Gemini", async ({
   await page.goto("/");
   await page.getByText("New deck").click();
   await register(page, "csv_reader");
-  await page.getByText("New deck").click();
+  await expect(page.getByLabel("Deck title")).toBeVisible();
   await page.getByLabel("Import notes").setInputFiles({
     name: "example.CSV",
     mimeType: "text/csv",
@@ -218,9 +221,12 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   page,
 }) => {
   await page.goto("/");
-  await page.getByText("New deck").click();
-  await register(page, "keyboard_player");
   await page.getByText("Our solar system").click();
+  await page.getByText("Start ranked duel").click();
+  await register(page, "keyboard_player");
+  await expect(
+    page.getByRole("heading", { name: "Our solar system" }),
+  ).toBeVisible();
   await page.getByText("Untimed practice").click();
   await expect(page.getByText("Untimed", { exact: true })).toBeVisible();
   await expect(page.getByRole("progressbar")).toHaveCount(0);
