@@ -1,0 +1,72 @@
+import { test, expect, type Page } from "@playwright/test";
+async function register(p: Page, name: string) {
+  await p.getByPlaceholder("Player name").fill(name);
+  await p.getByLabel("Password").fill("example-only");
+  await p.getByText("Create account", { exact: true }).click();
+}
+async function round(p: Page) {
+  for (let i = 1; i <= 7; i++) {
+    await expect(p.getByText("Question " + i + " of 7")).toBeVisible();
+    await p.locator(".choice").first().click();
+    await p.getByText(i === 7 ? "See result" : "Next question").click();
+  }
+}
+test("two players can complete one ranked duel", async ({ page, browser }) => {
+  await page.goto("/");
+  await page.getByText("New deck").click();
+  await register(page, "playerone");
+  await page.getByText("Our solar system").click();
+  await page.getByText("Start ranked duel").click();
+  await round(page);
+  await expect(page.getByText("Waiting for your rival")).toBeVisible();
+  const other = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+  });
+  await other.goto(page.url());
+  await register(other, "playertwo");
+  await other.getByText("Accept duel").click();
+  await round(other);
+  await expect(other.getByText(/Elo ·/)).toBeVisible();
+  expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375,
+  );
+  await page.reload();
+  await expect(page.getByText(/Elo ·/)).toBeVisible();
+  await page.reload();
+  const home = await (
+    await page.request.post("/api/home", { data: {} })
+  ).json();
+  expect(home.user.games).toBe(1);
+  await other.close();
+});
+test("imports glossary text, edits a question and practices without rating changes", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("New deck").click();
+  await register(page, "solo_player");
+  await page.getByText("New deck").click();
+  await page.getByPlaceholder("Deck title").fill("French numbers");
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "notes.txt",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        "Un: one\nDeux: two\nTrois: three\nQuatre: four\nCinq: five\nSix: six\nSept: seven",
+      ),
+    });
+  await page.getByText("Preview questions").click();
+  await page
+    .locator("fieldset textarea")
+    .first()
+    .fill("How do you say one in French?");
+  await page.getByText("Save deck").click();
+  await page.getByText("French numbers").click();
+  await page.getByRole("button", { name: "Solo practice" }).click();
+  await round(page);
+  await expect(page.getByText("Practice complete")).toBeVisible();
+  const h = await (await page.request.post("/api/home", { data: {} })).json();
+  expect(h.user.games).toBe(0);
+});
+

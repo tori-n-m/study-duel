@@ -1,0 +1,33 @@
+# Study Duel
+
+Play seven questions against the clock. Practice solo or send a one-opponent challenge after your round. Each question has a 15-second server deadline. The higher number of correct answers wins. Equal scores draw.
+
+## Local setup
+
+Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173. For the compiled UI run `npm run build` and `npm start`.
+
+Create a local account and pick a starter deck. For a custom deck, click New deck and paste 7–50 unique term and definition pairs, one per line, or upload a TXT file. Review prompts, answers and explanations before saving.
+
+    Un: one
+    Deux: two
+    Trois: three
+    Quatre: four
+    Cinq: five
+    Six: six
+    Sept: seven
+
+For a local duel, open the copied challenge in a private window on the same computer and create another account. Return to the original window and refresh to see the result.
+
+## Architecture and privacy
+
+React, TypeScript, Tailwind and Vite serve the UI. A single Express process uses Node SQLite in ~/.study-duel/game.sqlite outside the repository. Set DUEL_DB to override the path. Accounts use scrypt hashes and seven-day HTTP-only session cookies. Matches store frozen questions, deadlines and feedback. Only completed ranked matches update ratings and streaks. Elo starts at 1000 with K=32 for the first 30 games and K=16 thereafter.
+
+Optional AI generation reads GEMINI_API_KEY and GEMINI_MODEL from the server environment or a local ignored .env file. Restart after configuring. When selected, this sends source material to Google Gemini and may incur usage fees. Supports TXT, DOCX, PDF, JPEG and PNG up to 5 MB. Text input uses the first 40,000 characters. Check generated facts before saving. The glossary path works offline.
+
+## Verification
+
+Run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for two isolated browser scenarios against an in-memory database.
+
+## Before public beta
+
+Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate live AI generation with sample notes. Add per-deck rankings, question calibration, shareable result graphics and retention metrics.

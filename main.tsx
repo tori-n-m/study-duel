@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Swords,
   Orbit,
@@ -73,7 +73,10 @@ function App() {
     [seconds, T] = useState(15),
     [copied, C] = useState(false);
   const user = home?.user;
+  const pending = useRef(false);
   async function run(fn: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
     B(true);
     E("");
     try {
@@ -81,6 +84,7 @@ function App() {
     } catch (e) {
       E((e as Error).message);
     } finally {
+      pending.current = false;
       B(false);
     }
   }
@@ -102,7 +106,7 @@ function App() {
     const timer = setInterval(() => {
       const left = Math.ceil((end - Date.now()) / 1000);
       T(Math.max(0, left));
-      if (left <= 0) {
+      if (left <= 0 && !pending.current) {
         clearInterval(timer);
         run(() => play("answer", -1));
       }
@@ -348,7 +352,7 @@ function App() {
           <>
             <section>
               <div>
-                <small>01 / 07 &nbsp; • &nbsp; 15 SEC PER QUESTION</small>
+                <small>7 QUESTIONS &nbsp; • &nbsp; 15 SEC PER QUESTION</small>
                 <h1>
                   Put your notes
                   <br />
