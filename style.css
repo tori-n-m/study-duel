@@ -286,3 +286,22 @@ fieldset {
     font-size: 14px;
   }
 }
+
+:where(button, a, summary, input, textarea):focus-visible {
+  outline: 3px solid #6445ee;
+  outline-offset: 3px;
+}
+section button:focus-visible {
+  outline-color: white;
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  button {
+    transition: none;
+  }
+  button:hover:not(:disabled) {
+    transform: none;
+  }
+}

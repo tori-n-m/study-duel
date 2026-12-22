@@ -41,6 +41,7 @@ type Game = {
   ranked: boolean;
   rival: string;
   remaining: number;
+  untimed: boolean;
   prompt: string;
   choices: string[];
   score: number;
@@ -284,7 +285,7 @@ function App() {
     });
   }, []);
   useEffect(() => {
-    if (!game?.choices || game.feedback) return;
+    if (!game?.choices || game.feedback || game.untimed) return;
     const end = Date.now() + game.remaining;
     const timer = setInterval(() => {
       const left = Math.ceil((end - Date.now()) / 1000);
@@ -295,6 +296,12 @@ function App() {
       }
     }, 100);
     return () => clearInterval(timer);
+  }, [game]);
+  const questionRef = useRef<HTMLHeadingElement>(null);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (game?.feedback) feedbackRef.current?.focus();
+    else if (game?.choices) questionRef.current?.focus();
   }, [game]);
   const [selected, D] = useState<Listing>();
   const auth = (
@@ -339,9 +346,11 @@ function App() {
       </button>
     </form>
   );
-  function start(d: Listing, ranked: boolean) {
+  function start(d: Listing, ranked: boolean, untimed = false) {
     if (!user) return P("login");
-    run(async () => go((await api("start", { deck: d.id, ranked })).id));
+    run(async () =>
+      go((await api("start", { deck: d.id, ranked, untimed })).id),
+    );
   }
   const share = (
     <button
@@ -491,13 +500,29 @@ function App() {
               <>
                 <div className="flex justify-between my-5">
                   <b>Question {g.index + 1} of 7</b>
-                  <span>
-                    <Timer />
-                    {seconds}s
-                  </span>
+                  {g.untimed ? (
+                    <span>Untimed</span>
+                  ) : (
+                    <span
+                      role="timer"
+                      aria-label={seconds + " seconds remaining"}
+                    >
+                      <Timer aria-hidden="true" />
+                      {seconds}s
+                    </span>
+                  )}
                 </div>
-                <progress max={15} value={seconds} />
-                <h2>{g.prompt}</h2>
+                {!g.untimed && (
+                  <progress
+                    aria-label="Seconds remaining"
+                    max={15}
+                    value={seconds}
+                  />
+                )}
+                <h2 tabIndex={-1} ref={questionRef}>
+                  <span className="sr-only">Item {g.index + 1} of 7. </span>
+                  {g.prompt}
+                </h2>
                 {g.choices.map((c, i) => (
                   <button
                     key={i}
@@ -514,11 +539,16 @@ function App() {
                   >
                     <b>{"ABCD"[i]}</b>
                     {c}
+                    {f?.answer === i ? (
+                      <strong className="ml-auto">Correct</strong>
+                    ) : f?.choice === i ? (
+                      <strong className="ml-auto">Your pick</strong>
+                    ) : null}
                   </button>
                 ))}
                 {f && (
                   <>
-                    <p>
+                    <p ref={feedbackRef} tabIndex={-1}>
                       <strong>
                         {f.correct
                           ? "Correct!"
@@ -526,6 +556,7 @@ function App() {
                             ? "Time’s up."
                             : "Incorrect."}
                       </strong>{" "}
+                      {!f.correct && <>The answer is {g.choices[f.answer]}. </>}
                       {f.why}
                     </p>
                     <button
@@ -570,9 +601,12 @@ function App() {
             <button onClick={() => start(selected, false)}>
               Solo practice
             </button>
+            <button onClick={() => start(selected, false, true)}>
+              Untimed practice
+            </button>
             <p>
-              Play your round first, then copy the link for a friend. Solo
-              practice won’t affect your rating.
+              For ranked duels, finish your round and copy the link for a
+              friend. Timed and untimed solo practice won’t affect your rating.
             </p>
             {user && <Board deck={selected.id} />}
             <button onClick={() => D(undefined)}>Back</button>

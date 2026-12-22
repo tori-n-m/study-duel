@@ -104,6 +104,7 @@ type Match = {
   deckId?: string;
   cards: Card[];
   ranked: boolean;
+  untimed?: boolean;
   rounds: Record<string, Round>;
 };
 const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
@@ -306,6 +307,7 @@ app.post("/api/:op", async (req, res) => {
         deckId: d.id,
         cards: shuffle(deck.parse(JSON.parse(d.cards))).slice(0, 7),
         ranked: !!b.ranked,
+        untimed: !b.ranked && b.untimed === true,
         rounds: { [name]: fresh() },
       };
     run(
@@ -341,13 +343,15 @@ app.post("/api/:op", async (req, res) => {
     if (!q || r.feedback || !r.until || b.index !== r.index)
       return fail("Question already closed.");
     const choice = z.number().int().min(-1).max(3).parse(b.choice);
-    const correct = hit(q.answer, choice, now - r.until + 15000);
+    const correct = state.untimed
+      ? q.answer === choice
+      : hit(q.answer, choice, now - r.until + 15000);
     if (correct) r.score++;
     r.feedback = {
       answer: q.answer,
       why: q.why,
       correct,
-      choice: now >= r.until ? -1 : choice,
+      choice: !state.untimed && now >= r.until ? -1 : choice,
     };
   }
   const current = state.cards[r.index];
@@ -427,6 +431,7 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
     ...r,
     title: m.title,
     ranked: state.ranked,
+    untimed: !!state.untimed,
     rival,
     opponentScore: r.delta !== undefined ? other.score : undefined,
     prompt: current?.prompt,

@@ -204,3 +204,33 @@ test("local CSV import previews quoted values without Gemini", async ({
     "a — sample, a",
   );
 });
+
+test("untimed practice supports keyboard feedback and ranked games always keep a clock", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("New deck").click();
+  await register(page, "keyboard_player");
+  await page.getByText("Our solar system").click();
+  await page.getByText("Untimed practice").click();
+  await expect(page.getByText("Untimed", { exact: true })).toBeVisible();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(page.locator("article h2")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator('p[tabindex="-1"]')).toBeFocused();
+  await expect(page.locator(".right")).toContainText("Correct");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Question 2 of 7")).toBeVisible();
+  const { id } = await (
+    await page.request.post("/api/start", {
+      data: { deck: "Astronomy", ranked: true, untimed: true },
+    })
+  ).json();
+  const game = await (
+    await page.request.post("/api/view", { data: { id } })
+  ).json();
+  expect(game.untimed).toBe(false);
+  expect(game.remaining).toBe(15000);
+});

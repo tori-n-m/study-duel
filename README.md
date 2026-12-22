@@ -1,6 +1,6 @@
 # Study Duel
 
-Play seven questions against the clock. Practice solo or send a one-opponent challenge after your round. Each question has a 15-second server deadline. The higher number of correct answers wins. Equal scores draw.
+Play seven questions against the clock. Practice solo or send a one-opponent challenge after your round. Ranked duels and timed practice use a 15-second server deadline. Choose Untimed practice to study without a countdown. The higher number of correct answers wins. Equal scores draw.
 
 ## Local setup
 
