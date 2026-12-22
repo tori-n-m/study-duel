@@ -1,3 +1,5 @@
+import { Arena } from "./ArenaPanel";
+const roomCode = new URLSearchParams(location.search).get("room");
 import { RatingHistory } from "./RatingHistory";
 import { Library, DeckBanner } from "./Library";
 import { downloadResult } from "./result";
@@ -384,7 +386,7 @@ function App() {
         const body = Object.fromEntries(new FormData(e.currentTarget));
         run(async () => {
           await api("auth", { ...body, register: signup });
-          if (match) {
+          if (match || roomCode) {
             location.reload();
             return;
           }
@@ -510,8 +512,10 @@ function App() {
             <a href="/">Home</a>
           </div>
         )}
-        {!home ? null : !user && (match || page === "login") ? (
+        {!home ? null : !user && (match || roomCode || page === "login") ? (
           auth
+        ) : roomCode && user ? (
+          <Arena code={roomCode} name={user.name} api={api} />
         ) : shared ? (
           <article>
             <small>Shared deck</small>
@@ -727,6 +731,30 @@ function App() {
               )}
             <div className="modes">
               <h3>Choose a mode</h3>
+              {selected.levels && (
+                <button
+                  className="mode liveMode"
+                  disabled={busy}
+                  onClick={() => {
+                    if (!user) return P("login");
+                    run(async () => {
+                      const { code } = await api("arena", {
+                        action: "create",
+                        deck: selected.id,
+                        level,
+                      });
+                      location.href = "/?room=" + code;
+                    });
+                  }}
+                >
+                  <Swords />
+                  <div>
+                    Live Knockout
+                    <small>2-16 players &middot; 3 lives &middot; Ranked</small>
+                  </div>
+                  <ArrowRight />
+                </button>
+              )}
               <button
                 className="mode ranked"
                 disabled={busy}

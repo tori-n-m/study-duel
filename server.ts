@@ -1,3 +1,4 @@
+import { arena, request as arenaRequest } from "./arena";
 import { buildBank, counts } from "./curriculum/index";
 import { sharedSchema } from "./game";
 import { courses, courseCards } from "./courses";
@@ -116,6 +117,7 @@ app.use(
   "/api",
   rateLimit({
     windowMs: 60000,
+    skip: (req) => req.path === "/arena",
     limit:
       process.env.DUEL_DB === ":memory:" && process.env.NODE_ENV === "test"
         ? 600
@@ -132,6 +134,7 @@ app.use(
     next();
   },
 );
+app.use("/api/arena", rateLimit({ windowMs: 60000, limit: 1500 }));
 app.use("/api/auth", rateLimit({ windowMs: 60000, limit: 12 }));
 app.use("/api/draft", rateLimit({ windowMs: 60000, limit: 6 }));
 type Round = {
@@ -154,6 +157,8 @@ type Match = {
 const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
+const live = arena(db);
+setInterval(() => live.tick(), 500).unref();
 app.post("/api/:op", async (req, res) => {
   const b = req.body,
     op = req.params.op;
@@ -219,14 +224,20 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "arena") {
+    const result = live.play(name, arenaRequest.parse(b));
+    return "error" in result ? fail(result.error!) : res.json(result);
+  }
   if (op === "ratings") {
     const history = db
       .prepare(
-        `SELECT m.title, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
+        `SELECT coalesce(m.title,json_extract(a.state,'$.title')) AS title,
+(SELECT json_extract(value,'$.place') FROM json_each(a.state,'$.players') WHERE json_extract(value,'$.name')=r.player) AS place,
+json_array_length(a.state,'$.players') AS entrants, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
 CASE WHEN m.host=r.player THEN m.guest ELSE m.host END AS rival,
 json_extract(m.state,'$.rounds.'||r.player||'.score') AS score,
 json_extract(m.state,'$.rounds.'||(CASE WHEN m.host=r.player THEN m.guest ELSE m.host END)||'.score') AS opponent
-FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.rowid DESC LIMIT 20`,
+FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.code=r.match_id WHERE r.player=? ORDER BY r.rowid DESC LIMIT 20`,
       )
       .all(name);
     return res.json({ history, user: profile(name) });

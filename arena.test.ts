@@ -1,0 +1,83 @@
+import { it, expect } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { arena, request } from "./arena";
+function setup() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`CREATE TABLE users(name TEXT,rating INTEGER,games INTEGER,streak INTEGER);
+ INSERT INTO users VALUES('a',1000,0,0),('b',1000,0,0),('c',1000,0,0);
+ CREATE TABLE exposure(player,deck,question);
+ CREATE TABLE decks(id,title,cards,owner);
+ CREATE TABLE ratings(player,match_id,before,after,rival_rating,finished,PRIMARY KEY(player,match_id));`);
+  db.prepare("INSERT INTO decks VALUES('x','Test',?,NULL)").run(
+    JSON.stringify(
+      Array.from({ length: 7 }, (_, i) => ({
+        prompt: "Q" + i,
+        answer: 0,
+        choices: ["a", "b", "c", "d"],
+        level: "Easy",
+      })),
+    ),
+  );
+  const game = arena(db);
+  const { code } = game.play(
+    "a",
+    request.parse({ action: "create", deck: "x" }),
+    0,
+  );
+  const act = (name: string, action: string, time = 0, index = 0, choice = 0) =>
+    game.play(name, request.parse({ action, code, index, choice }), time);
+  act("b", "join");
+  return { act, db, game };
+}
+it("locks one answer, hides keys, eliminates after three misses and settles just once", () => {
+  const { act, db, game } = setup();
+  expect(act("b", "start")).toHaveProperty("error");
+  expect(act("a", "start")).not.toHaveProperty("answer");
+  expect(act("c", "join")).toHaveProperty("error");
+  for (let i = 0; i < 3; i++) {
+    const t = i * 5000 + 1;
+    expect(act("a", "answer", t, i)).not.toHaveProperty("answer");
+    expect(act("a", "answer", t, i, 1)).toHaveProperty("pick", 0);
+    expect(act("b", "answer", t, i, 1)).toHaveProperty("answer", 0);
+  }
+  game.tick(15000);
+  expect(act("b", "view", 16000)).toMatchObject({
+    phase: "finished",
+    players: [{ delta: 16 }, { lives: 0, delta: -16 }],
+  });
+  arena(db).tick(999999);
+  expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(2);
+});
+it("handles timeouts and server recovery without a client", () => {
+  const { act, db } = setup();
+  act("a", "start");
+  arena(db).tick(90000);
+  expect(act("a", "view", 91000)).toMatchObject({
+    phase: "finished",
+    players: [
+      { lives: 0, delta: 0 },
+      { lives: 0, delta: 0 },
+    ],
+  });
+});
+it("plays seven questions and removes eliminated players from play", () => {
+  const { act, game } = setup();
+  act("c", "join");
+  act("a", "start");
+  for (let i = 0; i < 7; i++) {
+    const t = i * 5000 + 1;
+    act("a", "answer", t, i);
+    act("b", "answer", t, i, i === 6 ? 1 : 0);
+    const c = act("c", "answer", t, i, 1);
+    if (i > 2) expect(c).not.toHaveProperty("prompt");
+  }
+  game.tick(36000);
+  expect(act("a", "view", 37000)).toMatchObject({
+    phase: "finished",
+    players: [
+      { score: 7, place: 1 },
+      { score: 6, place: 2 },
+      { out: 3, place: 3 },
+    ],
+  });
+});

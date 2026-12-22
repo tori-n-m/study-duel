@@ -6,6 +6,8 @@ type Report = {
     title: string;
     before: number;
     after: number;
+    place?: number;
+    entrants?: number;
     rivalRating: number;
     rival: string;
     score: number;
@@ -96,8 +98,14 @@ export function RatingHistory({
                         <div>
                           <strong>{row.title}</strong>
                           <div>
-                            {row.score}–{row.opponent} vs {row.rival} (
-                            {row.rivalRating})
+                            {row.place ? (
+                              `Knockout #${row.place} of ${row.entrants}`
+                            ) : (
+                              <>
+                                {row.score}–{row.opponent} vs {row.rival} (
+                                {row.rivalRating})
+                              </>
+                            )}
                           </div>
                           <time>
                             {new Date(row.finished).toLocaleDateString()}

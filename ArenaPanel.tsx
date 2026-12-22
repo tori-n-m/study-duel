@@ -1,0 +1,255 @@
+import { useState, useEffect, useRef } from "react";
+import { Copy, Trophy, Radio } from "lucide-react";
+type Player = {
+  name: string;
+  score: number;
+  lives: number;
+  locked: boolean;
+  out?: number;
+  place?: number;
+  delta?: number;
+};
+type State = {
+  title: string;
+  level: string;
+  invite?: boolean;
+  phase: string;
+  host: string;
+  index: number;
+  remaining: number;
+  players: Player[];
+  prompt?: string;
+  choices?: string[];
+  answer?: number;
+  pick?: number;
+  why?: string;
+  left?: boolean;
+};
+export function Arena({
+  name,
+  code,
+  api,
+}: {
+  name: string;
+  code: string;
+  api: (op: string, body: object) => Promise<State>;
+}) {
+  const [room, set] = useState<State>(),
+    [error, warn] = useState(""),
+    [copied, copy] = useState(false),
+    [busy, lock] = useState(false);
+  const seq = useRef(0);
+  async function send(action: string, choice?: number) {
+    const token = ++seq.current;
+    if (action !== "view") lock(true);
+    try {
+      const next = await api("arena", {
+        action,
+        choice,
+        code,
+        index: room?.index,
+      });
+      if (seq.current !== token) return;
+      if (next.left) {
+        location.href = "/";
+        return;
+      }
+      set(next);
+      warn("");
+    } catch (e) {
+      if (seq.current === token) {
+        warn((e as Error).message);
+        if (room) set({ ...room });
+      }
+    } finally {
+      if (seq.current === token) lock(false);
+    }
+  }
+  const done = room?.phase === "finished",
+    waiting = room?.phase === "waiting",
+    review = room?.phase === "review";
+  useEffect(() => {
+    if (done || room?.invite || busy || (!room && error)) return;
+    const t = setTimeout(() => send("view"), room ? 900 : 0);
+    return () => clearTimeout(t);
+  }, [room, busy, error, done]);
+  const me = room?.players?.find((p) => p.name === name);
+  return (
+    <article className="knock">
+      <div className="liveStrip">
+        <Radio size={18} /> LIVE KNOCKOUT <span>{room?.level}</span>
+      </div>
+      {error && (
+        <div role="alert">
+          {error} <button onClick={() => send("view")}>Retry</button>
+        </div>
+      )}
+      {!room && !error && <p>Connecting…</p>}
+      {room && (
+        <>
+          <h2>{room.title}</h2>
+          {(waiting || room.invite) && (
+            <>
+              <p>
+                Hosted by <b>{room.host}</b> · 2–16 players
+              </p>
+              <p>
+                Three lives. A miss or 15-second timeout costs one. Survive up
+                to seven questions. Last one standing wins, or most correct wins
+                among survivors. Ties share a place.
+              </p>
+              <p>Ranked · Leaving after the start still counts toward Elo.</p>
+              {room.invite ? (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => send("join")}
+                >
+                  Join knockout
+                </button>
+              ) : (
+                <>
+                  <button
+                    className="primary"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(location.href);
+                        copy(true);
+                      } catch {
+                        warn("Copy the room URL from your address bar.");
+                      }
+                    }}
+                  >
+                    <Copy size={16} />
+                    {copied ? "Link copied" : "Copy invite link"}
+                  </button>
+                  <small>
+                    Open the link in another browser profile on this PC. Lobby
+                    closes in {Math.ceil(room.remaining / 60000)} min.
+                  </small>
+                  {room.host === name ? (
+                    <button
+                      className="primary"
+                      disabled={busy || room.players.length < 2}
+                      onClick={() => send("start")}
+                    >
+                      Start knockout
+                    </button>
+                  ) : (
+                    <p>Waiting for the host to start…</p>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          {me && (
+            <>
+              {done ? (
+                <div className="liveResult" role="status">
+                  <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
+                  {me.delta! > 0 ? "+" : ""}
+                  {me.delta} Elo
+                </div>
+              ) : (
+                !waiting && (
+                  <>
+                    <div className="liveStrip">
+                      Question {room.index + 1} of 7{" "}
+                      <span>
+                        {me.lives} lives ·{" "}
+                        {Math.max(0, Math.ceil(room.remaining / 1000))}s
+                      </span>
+                    </div>
+                    {!me.lives && (
+                      <p role="status">
+                        Eliminated. You’re out of play. Stay for the final
+                        standings or return home.
+                      </p>
+                    )}
+                    {room.prompt && (
+                      <>
+                        <h3 aria-live="polite">{room.prompt}</h3>
+                        {room.choices?.map((c, i) => (
+                          <button
+                            key={room.index + "-" + i}
+                            className="choice"
+                            disabled={busy || review || me.locked}
+                            aria-pressed={room.pick === i}
+                            data-correct={room.answer === i}
+                            onClick={() => send("answer", i)}
+                          >
+                            <b>{"ABCD"[i]}</b>
+                            {c}
+                          </button>
+                        ))}
+                        <div role="status">
+                          {review ? (
+                            <>
+                              <strong>
+                                {room.pick === undefined
+                                  ? "Time’s up"
+                                  : room.pick === room.answer
+                                    ? "Correct"
+                                    : "Miss"}{" "}
+                                · {room.choices?.[room.answer!]}
+                              </strong>
+                              <p>{room.why}</p>
+                            </>
+                          ) : me.locked ? (
+                            "Answer locked · Waiting for the others"
+                          ) : null}
+                        </div>
+                      </>
+                    )}
+                  </>
+                )
+              )}
+              <h3>
+                {done ? "Final standings" : waiting ? "Lobby" : "Standings"} ·{" "}
+                {room.players.length}
+              </h3>
+              {[...room.players]
+                .sort(
+                  (a, b) =>
+                    (a.place ?? 0) - (b.place ?? 0) ||
+                    (b.out ?? 8) - (a.out ?? 8) ||
+                    b.score - a.score,
+                )
+                .map((p) => (
+                  <div className="liveRow" key={p.name}>
+                    <b>
+                      {done && "#" + p.place + " "}
+                      {p.name}
+                      {p.name === name ? " (you)" : ""}
+                    </b>
+                    <span>
+                      {waiting
+                        ? p.name === room.host
+                          ? "Host"
+                          : "Ready"
+                        : done
+                          ? p.score + " correct"
+                          : !p.lives
+                            ? "Out"
+                            : p.lives +
+                              " ♥ · " +
+                              p.score +
+                              " pts" +
+                              (p.locked && !review ? " ✓" : "")}
+                    </span>
+                  </div>
+                ))}
+            </>
+          )}
+        </>
+      )}
+      {waiting ? (
+        <button disabled={busy} onClick={() => send("leave")}>
+          Leave lobby
+        </button>
+      ) : (
+        <a href="/">Return home</a>
+      )}
+    </article>
+  );
+}

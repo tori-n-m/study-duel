@@ -321,3 +321,54 @@ test("mobile course filters and distinct popularity", async ({
     home.decks.find((d: { id: string }) => d.id === "Biology").players,
   ).toBe(1);
 });
+
+test("live knockout joins by link, synchronizes and restores locked answers", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await page.locator("#library").getByText("Our solar system").click();
+  await page.getByText("Live Knockout").click();
+  test.setTimeout(65000);
+  await register(page, "knighthost");
+  await page.getByText("Live Knockout", { exact: false }).first().click();
+  await expect(page.getByText("Start knockout")).toBeDisabled();
+  const guest = await browser.newPage({
+    viewport: { width: 375, height: 800 },
+  });
+  await guest.goto(page.url());
+  await register(guest, "knightguest");
+  await guest.getByText("Join knockout").click();
+  await page.getByText("Start knockout").click();
+  await expect(guest.locator(".choice")).toHaveCount(4);
+  expect(await guest.locator(".knock h3").first().innerText()).toEqual(
+    await page.locator(".knock h3").first().innerText(),
+  );
+  expect(
+    await guest.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await guest.locator(".choice").first().click();
+  await expect(guest.getByText(/Answer locked/)).toBeVisible();
+  await guest.reload();
+  await expect(guest.locator(".choice").first()).toBeDisabled();
+  await page.locator(".choice").last().click();
+  await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
+  for (let i = 1; i <= 7; i++) {
+    await expect(
+      page.locator(".liveResult, .knock .choice:enabled").first(),
+    ).toBeVisible({ timeout: 8000 });
+    if (await page.locator(".liveResult").count()) break;
+    await expect(guest.locator(".choice").first()).toBeEnabled();
+    await Promise.all([
+      page.locator(".choice").first().click(),
+      guest.locator(".choice").last().click(),
+    ]);
+    await expect(page.locator("[data-correct=true]")).toHaveCount(1);
+  }
+  await expect(guest.locator(".liveResult")).toContainText("Elo");
+  const response = await guest.request.post("/api/ratings", { data: {} });
+  expect((await response.json()).history).toMatchObject([
+    { entrants: 2, place: expect.any(Number) },
+  ]);
+  await guest.close();
+});

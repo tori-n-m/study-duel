@@ -1017,3 +1017,65 @@ main {
     letter-spacing: 0.4px;
   }
 }
+.mode.liveMode,
+.knock .liveStrip,
+.knock .liveResult {
+  background: #30215d;
+  color: #e2ff97;
+  border-radius: 16px;
+}
+.mode.liveMode small {
+  color: #fff;
+}
+.knock {
+  padding: clamp(16px, 4vw, 32px);
+  overflow-wrap: anywhere;
+}
+.knock p,
+.knock small,
+.knock h3,
+.knock .primary {
+  display: block;
+  margin: 14px 0;
+}
+.knock .primary svg {
+  display: inline;
+  margin-right: 8px;
+}
+.liveStrip,
+.liveResult,
+.liveRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  font-weight: 700;
+}
+.liveStrip,
+.liveRow {
+  justify-content: space-between;
+  font-size: 14px;
+}
+.liveRow {
+  border-bottom: 1px solid #eee;
+}
+.liveRow span {
+  flex-shrink: 0;
+  color: #593aa6;
+}
+.knock .choice:disabled {
+  opacity: 1;
+}
+.knock .choice[aria-pressed="true"] {
+  background: #e7dfff;
+  border-color: #7040be;
+}
+.knock .choice[data-correct="true"] {
+  background: #ddffaf;
+  border-color: #467500;
+}
+.knock > a,
+.knock > button:not(.choice) {
+  display: block;
+  margin-top: 18px;
+}

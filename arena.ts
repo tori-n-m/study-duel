@@ -1,0 +1,263 @@
+import type { DatabaseSync } from "node:sqlite";
+import { randomBytes } from "node:crypto";
+import { elo, selectRound, type Card } from "./game";
+import { z } from "zod";
+
+type Player = {
+  name: string;
+  lives: number;
+  score: number;
+  out?: number;
+  pick?: number;
+  delta?: number;
+  place?: number;
+};
+type Room = {
+  code: string;
+  title: string;
+  deck: string;
+  level: string;
+  players: Player[];
+  cards: Card[];
+  index: number;
+  phase: "waiting" | "question" | "review" | "finished";
+  until: number;
+};
+export const request = z.object({
+  action: z.enum(["create", "join", "view", "start", "answer", "leave"]),
+  code: z.string().optional(),
+  deck: z.string().optional(),
+  level: z.enum(["Mixed", "Easy", "Medium", "Hard"]).default("Mixed"),
+  index: z.number().int().optional(),
+  choice: z.number().int().min(0).max(3).optional(),
+});
+type Input = z.infer<typeof request>;
+export function arena(db: DatabaseSync) {
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, state TEXT, active INTEGER)",
+  );
+  const save = (r: Room) =>
+    db
+      .prepare("INSERT OR REPLACE INTO rooms VALUES(?,?,?)")
+      .run(
+        r.code,
+        JSON.stringify(r),
+        Number(r.phase === "question" || r.phase === "review"),
+      );
+  function finish(r: Room, now: number) {
+    r.phase = "finished";
+    const users = r.players.map(
+      (p) =>
+        db
+          .prepare("SELECT rating,games FROM users WHERE name=?")
+          .get(p.name) as { rating: number; games: number },
+    );
+    const rank = (p: Player) => (p.out ?? 8) * 10 + p.score;
+    r.players.forEach((p, i) => {
+      const u = users[i],
+        count = users.length - 1;
+      const rivals = r.players.filter((q) => q !== p);
+      p.place = 1 + rivals.filter((q) => rank(q) > rank(p)).length;
+      let change = 0,
+        avg = 0;
+      users.forEach((v, j) => {
+        if (i !== j) {
+          avg += v.rating / count;
+          change +=
+            elo(
+              u.rating,
+              v.rating,
+              u.games,
+              (Math.sign(rank(p) - rank(r.players[j])) + 1) / 2,
+            ) / count;
+        }
+      });
+      p.delta = Math.round(change);
+      db.prepare("INSERT INTO ratings VALUES(?,?,?,?,?,?)").run(
+        p.name,
+        r.code,
+        u.rating,
+        u.rating + p.delta,
+        Math.round(avg),
+        now,
+      );
+      db.prepare(
+        "UPDATE users SET rating=rating+?,games=games+1,streak=CASE WHEN ? THEN streak+1 ELSE 0 END WHERE name=?",
+      ).run(
+        p.delta,
+        Number(p.place === 1 && rivals.every((q) => rank(q) < rank(p))),
+        p.name,
+      );
+    });
+  }
+  function ask(r: Room, time: number) {
+    r.phase = "question";
+    r.until = time + 15000;
+    r.index++;
+    for (const p of r.players) {
+      delete p.pick;
+      if (p.lives)
+        db.prepare("INSERT OR REPLACE INTO exposure VALUES(?,?,?)").run(
+          p.name,
+          r.deck,
+          r.cards[r.index].prompt,
+        );
+    }
+  }
+  function advance(r: Room, now: number) {
+    while (r.phase === "question" || r.phase === "review") {
+      const alive = r.players.filter((p) => p.lives);
+      if (r.phase === "question") {
+        if (now < r.until && alive.some((p) => p.pick === undefined)) break;
+        for (const p of alive) {
+          if (p.pick === r.cards[r.index].answer) p.score++;
+          else if (--p.lives === 0) p.out = r.index + 1;
+        }
+        r.phase = "review";
+        r.until = Math.min(now, r.until) + 4500;
+      } else {
+        if (now < r.until) break;
+        if (alive.length < 2 || r.index === 6) finish(r, now);
+        else ask(r, r.until);
+      }
+      save(r);
+    }
+  }
+  function transaction<T>(fn: () => T) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const value = fn();
+      db.exec("COMMIT");
+      return value;
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  function tick(now = Date.now()) {
+    for (const row of db
+      .prepare("SELECT state FROM rooms WHERE active=1")
+      .all()) {
+      const r: Room = JSON.parse(String(row.state));
+      if (now >= r.until) transaction(() => advance(r, now));
+    }
+  }
+  function play(name: string, b: Input, now = Date.now()) {
+    return transaction(() => {
+      const player = { name, lives: 3, score: 0 };
+      if (b.action === "create") {
+        const d = db
+          .prepare("SELECT title,cards FROM decks WHERE owner IS NULL AND id=?")
+          .get(b.deck ?? "");
+        if (!d) return { error: "Choose a shared subject." };
+        const cards = (JSON.parse(String(d.cards)) as Card[]).filter(
+          (c) => b.level === "Mixed" || c.level === b.level,
+        );
+        if (cards.length < 7) return { error: "Choose another difficulty." };
+        const seen = new Map(
+          db
+            .prepare(
+              "SELECT rowid AS seen,question FROM exposure WHERE player=? AND deck=?",
+            )
+            .all(name, b.deck!)
+            .map((row) => [String(row.question), Number(row.seen)]),
+        );
+        const code = randomBytes(5).toString("hex").toUpperCase();
+        save({
+          code,
+          title: String(d.title),
+          deck: b.deck!,
+          level: b.level,
+          players: [player],
+          cards: selectRound(
+            cards.map((card) => ({
+              card,
+              difficulty: 1000,
+              seen: seen.get(card.prompt) ?? 0,
+            })),
+            1000,
+          ),
+          index: -1,
+          phase: "waiting",
+          until: now + 1800000,
+        });
+        return { code };
+      }
+      const row = db
+        .prepare("SELECT state FROM rooms WHERE code=?")
+        .get(b.code ?? "");
+      if (!row) return { error: "Room not found." };
+      const r: Room = JSON.parse(String(row.state));
+      advance(r, now);
+      const waiting = r.phase === "waiting";
+      if (waiting && now >= r.until) return { error: "Lobby expired." };
+      let me = r.players.find((p) => p.name === name);
+      if (!me) {
+        if (!waiting || r.players.length >= 16)
+          return { error: "Room full or already started." };
+        if (b.action === "view")
+          return {
+            invite: true,
+            title: r.title,
+            level: r.level,
+            host: r.players[0].name,
+          };
+        if (b.action !== "join") return { error: "Join the room first." };
+        me = player;
+        r.players.push(me);
+        save(r);
+      }
+      if (b.action === "leave" && waiting) {
+        r.players = r.players.filter((p) => p !== me);
+        if (r.players.length) save(r);
+        else db.prepare("DELETE FROM rooms WHERE code=?").run(r.code);
+        return { left: true };
+      }
+      if (b.action === "start" && waiting) {
+        if (me !== r.players[0] || r.players.length < 2)
+          return {
+            error: "Only the host can start with at least two players.",
+          };
+        ask(r, now);
+        save(r);
+      }
+      if (
+        b.action === "answer" &&
+        r.phase === "question" &&
+        me.lives &&
+        me.pick === undefined &&
+        b.index === r.index &&
+        b.choice !== undefined &&
+        b.choice < r.cards[r.index].choices.length
+      ) {
+        me.pick = b.choice;
+        save(r);
+        advance(r, now);
+      }
+      const card = r.cards[r.index],
+        review = r.phase === "review",
+        done = r.phase === "finished";
+      return {
+        title: r.title,
+        level: r.level,
+        phase: r.phase,
+        index: r.index,
+        remaining: r.until - now,
+        host: r.players[0].name,
+        players: r.players.map(({ pick, ...p }) => ({
+          ...p,
+          locked: pick !== undefined,
+        })),
+        pick: me.pick,
+        ...(card && !done && (me.lives || (review && me.out === r.index + 1))
+          ? {
+              prompt: card.prompt,
+              choices: card.choices,
+              ...(review ? { answer: card.answer, why: card.why } : {}),
+            }
+          : {}),
+      };
+    });
+  }
+  return { tick, play };
+}
