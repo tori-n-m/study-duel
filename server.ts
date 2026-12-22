@@ -52,6 +52,7 @@ type Round = {
   until: number;
   feedback?: { answer: number; why: string; correct: boolean; choice: number };
   delta?: number;
+  streak?: number;
 };
 type Match = { cards: Card[]; ranked: boolean; rounds: Record<string, Round> };
 const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
@@ -207,6 +208,7 @@ app.post("/api/:op", async (req, res) => {
           round.score === opposite.score
             ? 0.5
             : Number(round.score > opposite.score);
+        round.streak = result === 1 ? player.streak + 1 : 0;
         round.delta = elo(player.rating, opp.rating, player.games, result);
         run(
           "UPDATE users SET rating=rating+?,games=games+1,streak=? WHERE name=?",
@@ -255,4 +257,3 @@ else
 app.listen(Number(process.env.PORT || 5173), "127.0.0.1", () =>
   console.log("Study Duel ready"),
 );
-

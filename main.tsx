@@ -1,3 +1,4 @@
+import { downloadResult } from "./result";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -44,6 +45,7 @@ type Game = {
   score: number;
   feedback?: { answer: number; why: string; correct: boolean; choice: number };
   delta?: number;
+  streak?: number;
   opponentScore?: number;
 };
 const match = location.hash.slice(1);
@@ -257,11 +259,16 @@ function App() {
                           : "Defeat"}
                 </h2>
                 <h1>{g.score} / 7</h1>
+                {(!g.ranked || g.delta !== undefined) && (
+                  <button onClick={() => downloadResult(user!.name, g)}>
+                    Download result card
+                  </button>
+                )}
                 {g.delta !== undefined ? (
                   <p>
                     {g.rival} scored {g.opponentScore} / 7 ·{" "}
                     {g.delta >= 0 ? "+" : ""}
-                    {g.delta} Elo · {user?.streak} win streak
+                    {g.delta} Elo · {g.streak ?? user?.streak} win streak
                   </p>
                 ) : (
                   g.ranked && (

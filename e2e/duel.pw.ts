@@ -37,6 +37,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await page.request.post("/api/home", { data: {} })
   ).json();
   expect(home.user.games).toBe(1);
+  const download = other.waitForEvent("download");
+  await other.getByText("Download result card").click();
+  expect((await download).suggestedFilename()).toBe("study-duel.png");
   await other.close();
 });
 test("imports glossary text, edits a question and practices without rating changes", async ({
@@ -47,15 +50,13 @@ test("imports glossary text, edits a question and practices without rating chang
   await register(page, "solo_player");
   await page.getByText("New deck").click();
   await page.getByPlaceholder("Deck title").fill("French numbers");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "notes.txt",
-      mimeType: "text/plain",
-      buffer: Buffer.from(
-        "Un: one\nDeux: two\nTrois: three\nQuatre: four\nCinq: five\nSix: six\nSept: seven",
-      ),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(
+      "Un: one\nDeux: two\nTrois: three\nQuatre: four\nCinq: five\nSix: six\nSept: seven",
+    ),
+  });
   await page.getByText("Preview questions").click();
   await page
     .locator("fieldset textarea")
@@ -69,4 +70,3 @@ test("imports glossary text, edits a question and practices without rating chang
   const h = await (await page.request.post("/api/home", { data: {} })).json();
   expect(h.user.games).toBe(0);
 });
-
