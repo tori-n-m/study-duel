@@ -26,6 +26,8 @@ Download a PNG result card after solo practice or once both ranked players finis
 
 Open **Question statistics** on your own decks to see aggregate accuracy, attempts and estimated difficulty for each question. Each accepted answer updates the question rating against the player rating, including solo practice. Practice never changes player ratings. Counts start when this feature is installed. Changing a prompt, choice or correct answer starts a separate history for that version.
 
+For decks with more than seven questions, five slots favor questions near your rating in solo practice. Ranked games use a neutral 1000 target because the opponent has not joined yet. Two slots sample the remaining questions. Both opponents receive the same frozen seven questions.
+
 ## Architecture and privacy
 
 React, TypeScript, Tailwind and Vite serve the UI. A single Express process uses Node SQLite in ~/.study-duel/game.sqlite outside the repository. Set DUEL_DB to override the path. Accounts use scrypt hashes and seven-day HTTP-only session cookies. Matches store frozen questions, deadlines and feedback. Only completed ranked matches update ratings and streaks. Elo starts at 1000 with K=32 for the first 30 games and K=16 thereafter.
@@ -44,5 +46,5 @@ Run `npm test` for unit tests, `npm run build` for type checking and bundling, a
 
 ## Before public beta
 
-Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate live AI generation with sample notes. Add question calibration and retention metrics.
+Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate upload formats and generated question quality with representative course material before inviting users. Evaluate difficulty selection and retention once real usage data is available.
 

@@ -15,7 +15,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { deck, elo, hit, shuffle, glossary, type Card } from "./game";
+import { deck, elo, hit, selectRound, glossary, type Card } from "./game";
 import { starters } from "./starter";
 import { generate } from "./generate";
 if (existsSync(".env")) process.loadEnvFile();
@@ -310,10 +310,24 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
       name,
     );
     if (!d) return fail("Deck unavailable.");
+    const ratings = new Map(
+      db
+        .prepare(
+          "SELECT fingerprint,difficulty FROM question_stats WHERE deck=?",
+        )
+        .all(d.id)
+        .map((row) => [row.fingerprint, Number(row.difficulty)]),
+    );
+    const pool = deck
+      .parse(JSON.parse(d.cards))
+      .map((card) => ({
+        card,
+        difficulty: ratings.get(fingerprint(card)) ?? 1000,
+      }));
     const key = id(),
       state: Match = {
         deckId: d.id,
-        cards: shuffle(deck.parse(JSON.parse(d.cards))).slice(0, 7),
+        cards: selectRound(pool, b.ranked ? 1000 : profile(name).rating),
         ranked: !!b.ranked,
         untimed: !b.ranked && b.untimed === true,
         rounds: { [name]: fresh() },

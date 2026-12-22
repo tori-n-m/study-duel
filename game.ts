@@ -108,3 +108,21 @@ export function glossary(text: string, format = "txt") {
     }),
   );
 }
+
+// Break ties at random and reserve two slots for the rest of the deck.
+// A ranked invitation is created before the opponent is known, so target
+// the deck's neutral rating for both players instead of favoring the host.
+export function selectRound(
+  pool: { card: Card; difficulty: number }[],
+  target: number,
+) {
+  if (pool.length < 7) throw new Error("A round requires seven questions.");
+  const ordered = shuffle(pool).sort(
+    (a, b) => Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target),
+  );
+  const selected = [
+    ...ordered.slice(0, 5),
+    ...shuffle(ordered.slice(5)).slice(0, 2),
+  ];
+  return shuffle(selected).map((item) => item.card);
+}

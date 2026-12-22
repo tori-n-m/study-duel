@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { elo, hit, glossary } from "./game";
+import { elo, hit, glossary, selectRound } from "./game";
 it("reduces K after 30 matches", () => {
   expect(elo(1000, 1000, 29, 1)).toBe(16);
   expect(elo(1000, 1000, 30, 0)).toBe(-8);
@@ -48,4 +48,25 @@ it("reads spreadsheet columns without losing quoted delimiters", () => {
 });
 it("rejects oversized imports before building choices", () => {
   expect(() => glossary("a: b\n".repeat(51))).toThrow("50");
+});
+
+it("selects five close matches and two distinct exploration questions without mutating the deck", () => {
+  const cards = glossary(
+    "abcdefghij"
+      .split("")
+      .map((x) => x + ": " + x)
+      .join("\n"),
+  );
+  const pool = cards.map((card, i) => ({ card, difficulty: 900 + i * 50 }));
+  for (const target of [900, 1350]) {
+    const round = selectRound(pool, target);
+    expect(new Set(round).size).toBe(7);
+    for (const c of target === 900 ? cards.slice(0, 5) : cards.slice(-5))
+      expect(round).toContain(c);
+  }
+  expect(pool.map((x) => x.card)).toEqual(cards);
+  expect(new Set(selectRound(pool.slice(0, 7), 1000))).toEqual(
+    new Set(cards.slice(0, 7)),
+  );
+  expect(() => selectRound(pool.slice(0, 6), 1000)).toThrow();
 });
