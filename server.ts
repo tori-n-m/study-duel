@@ -318,12 +318,10 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(d.id)
         .map((row) => [row.fingerprint, Number(row.difficulty)]),
     );
-    const pool = deck
-      .parse(JSON.parse(d.cards))
-      .map((card) => ({
-        card,
-        difficulty: ratings.get(fingerprint(card)) ?? 1000,
-      }));
+    const pool = deck.parse(JSON.parse(d.cards)).map((card) => ({
+      card,
+      difficulty: ratings.get(fingerprint(card)) ?? 1000,
+    }));
     const key = id(),
       state: Match = {
         deckId: d.id,
@@ -495,6 +493,10 @@ else
       ).createServer({ server: { middlewareMode: true } })
     ).middlewares,
   );
-app.listen(Number(process.env.PORT || 5173), "127.0.0.1", () =>
-  console.log("Study Duel ready"),
+app.listen(
+  Number(
+    process.env.PORT || (process.argv.includes("--preview") ? 5174 : 5173),
+  ),
+  "127.0.0.1",
+  () => console.log("Study Duel ready"),
 );

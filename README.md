@@ -6,7 +6,13 @@ Play seven questions against the clock. Practice solo or send a one-opponent cha
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173. For the compiled UI run `npm run build` and `npm start`.
 
-Create a local account and pick a starter deck. For a custom deck, click New deck and paste 7–50 unique term and definition pairs, one per line, or upload a TXT or DOCX glossary with one entry per paragraph. CSV and TSV imports accept two columns with an optional term and definition header. These imports run locally without Gemini. Review prompts, answers and explanations before saving.
+For the overnight preview address on Windows, run `npm run preview` after building and open http://127.0.0.1:5174. Use one server at a time per database.
+
+### Try a custom deck
+
+Create an account, select **New deck**, enter a title and import [the sample statistics glossary](examples/statistics.csv). Leave Gemini unchecked. Select **Preview questions**, review the answers and save. Choose **Untimed practice** to try the deck or **Start ranked duel** to challenge a second local account.
+
+For your own deck, click New deck and paste 7–50 unique term and definition pairs, one per line, or upload a TXT or DOCX glossary with one entry per paragraph. CSV and TSV imports accept two columns with an optional term and definition header. These imports run locally without Gemini. Review prompts, answers and explanations before saving.
 
     Un: one
     Deux: two
@@ -48,7 +54,7 @@ To inspect a backup safely, copy its game.sqlite into a new private directory. S
 
 ## Verification
 
-Run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for isolated browser and API scenarios against an in-memory database.
+Run `npm run check` for all checks, or run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for isolated browser and API scenarios against an in-memory database.
 
 ## Before public beta
 

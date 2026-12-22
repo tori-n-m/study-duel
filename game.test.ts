@@ -70,3 +70,10 @@ it("selects five close matches and two distinct exploration questions without mu
   );
   expect(() => selectRound(pool.slice(0, 6), 1000)).toThrow();
 });
+
+it("loads the sample statistics glossary shipped with the project", async () => {
+  const { readFile } = await import("node:fs/promises");
+  expect(
+    glossary(await readFile("examples/statistics.csv", "utf8"), "csv"),
+  ).toHaveLength(10);
+});

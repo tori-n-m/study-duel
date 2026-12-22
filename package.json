@@ -9,7 +9,8 @@
     "start": "node --use-system-ca --import tsx server.ts --production",
     "stats": "tsx report.ts",
     "backup": "tsx backup.ts",
-    "check": "npm test && npm run build && playwright test"
+    "check": "npm test && npm run build && playwright test",
+    "preview": "node --use-system-ca --import tsx server.ts --production --preview"
   },
   "keywords": [],
   "author": "",

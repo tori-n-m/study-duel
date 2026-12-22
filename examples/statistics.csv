@@ -1,0 +1,11 @@
+term,definition
+Mean,Sum of observations divided by the number of observations
+Median,Middle value in sorted data or the average of the two middle values
+Mode,Value that appears most frequently
+Range,Difference between the largest and smallest observations
+Interquartile range,Difference between the third and first quartiles
+Standard deviation,Square root of the variance
+Population,Entire group a statistical study aims to describe
+Sample,Subset of a population selected for observation
+Outlier,Observation unusually far from the rest of the data
+Histogram,Chart showing counts of numerical observations grouped into intervals
