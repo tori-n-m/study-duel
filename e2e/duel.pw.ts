@@ -90,6 +90,14 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText("Practice complete")).toBeVisible();
   const h = await (await page.request.post("/api/home", { data: {} })).json();
   expect(h.user.games).toBe(0);
+  await page.reload();
+  await page.getByText("Review answers (7)").click();
+  await expect(page.locator(".answer-review")).toHaveCount(7);
+  await page.getByLabel(/Missed only/).check();
+  await expect(page.locator(".answer-review")).toHaveCount(
+    7 - h.matches[0].score,
+  );
+
   await page.getByText("Back to decks").click();
   await page.locator(".tile").filter({ hasText: "Numbers in French" }).click();
   await page.getByText("Question statistics").click();
@@ -118,6 +126,7 @@ test("a retry cannot score twice or skip the next question's feedback", async ({
   const first = await (await post("view", { id })).json();
   expect(first.feedback).toBeUndefined();
   expect(first.answer).toBeUndefined();
+  expect(first.review).toBeUndefined();
   const answer = { id, choice: 1, index: 0 };
   const scored = await (await post("answer", answer)).json();
   expect((await post("answer", answer)).status()).toBe(400);

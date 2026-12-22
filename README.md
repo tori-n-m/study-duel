@@ -20,6 +20,8 @@ To share a custom deck, select **Share a copy** and create a deck link. Signed-i
 
 For a local duel, open the copied challenge in a private window on the same computer and create another account. Return to the original window and refresh to see the result.
 
+From Recent rounds, resume a game or reopen a result. New rounds save your choices so you can review explanations and filter to missed questions. Earlier rounds without saved choices still show their scores.
+
 Download a PNG result card after solo practice or once both ranked players finish. Signed-in players can view the top ten for each accessible deck. New ranked wins earn three standings points and draws earn one. Accuracy breaks ties. Older matches without deck IDs are excluded.
 
 Open **Question statistics** on your own decks to see aggregate accuracy, attempts and estimated difficulty for each question. Each accepted answer updates the question rating against the player rating, including solo practice. Practice never changes player ratings. Counts start when this feature is installed. Changing a prompt, choice or correct answer starts a separate history for that version.

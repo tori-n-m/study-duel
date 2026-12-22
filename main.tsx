@@ -31,9 +31,28 @@ type Home = {
   user?: { name: string; rating: number; streak: number };
   ai: boolean;
   decks: Listing[];
-  matches: Listing[];
+  matches: {
+    id: string;
+    title: string;
+    host: string;
+    guest: string | null;
+    ranked: number;
+    untimed: number;
+    progress: number;
+    score: number;
+    delta: number | null;
+  }[];
+};
+type ReviewItem = {
+  number: number;
+  prompt: string;
+  selected: string | null;
+  answer: string;
+  correct: boolean;
+  why: string;
 };
 type Game = {
+  review?: ReviewItem[];
   index: number;
   title: string;
   invite: boolean;
@@ -240,6 +259,49 @@ function ShareDeck({ deck }: { deck: Listing }) {
         {token ? "Revoke link" : "Create deck link"}
       </button>
       <div role="status">{message}</div>
+    </details>
+  );
+}
+function Review({ items }: { items: ReviewItem[] }) {
+  const [misses, filter] = useState(false);
+  const count = items.filter((item) => !item.correct).length;
+  return (
+    <details className="my-6">
+      <summary className="cursor-pointer font-bold">
+        Review answers ({items.length})
+      </summary>
+      <label className="flex gap-2 my-4">
+        <input
+          type="checkbox"
+          checked={misses}
+          onChange={(e) => filter(e.target.checked)}
+        />
+        Missed only ({count})
+      </label>
+      {misses && !count && <p>Perfect round. Nothing to review!</p>}
+      {items
+        .filter((item) => !misses || !item.correct)
+        .map((item) => (
+          <div
+            key={item.number}
+            className="answer-review border-t border-gray-200 py-4 space-y-2"
+          >
+            <b>
+              {item.number}. {item.prompt}
+            </b>
+            {!item.correct && (
+              <div>
+                {item.selected === null
+                  ? "Time expired"
+                  : "Your answer � " + item.selected}
+              </div>
+            )}
+            <div className="text-emerald-800 font-bold">
+              Correct answer � {item.answer}
+            </div>
+            <div>{item.why}</div>
+          </div>
+        ))}
     </details>
   );
 }
@@ -492,6 +554,7 @@ function App() {
                     </>
                   )
                 )}
+                {!!g.review?.length && <Review items={g.review} />}
                 <button className="primary" onClick={() => go()}>
                   Back to decks
                 </button>
@@ -672,11 +735,31 @@ function App() {
                     key={m.id}
                     onClick={() => go(m.id)}
                   >
-                    {m.title}
-                    <span className="ml-auto">
-                      {m.guest
-                        ? "vs " + (m.host === user?.name ? m.guest : m.host)
-                        : "Open"}{" "}
+                    <div>
+                      {m.title}
+                      <div className="text-xs text-gray-600">
+                        {m.ranked
+                          ? m.guest
+                            ? "vs " + (m.host === user?.name ? m.guest : m.host)
+                            : "Ranked duel"
+                          : m.untimed
+                            ? "Untimed practice"
+                            : "Solo practice"}
+                      </div>
+                    </div>
+                    <span className="ml-auto text-sm">
+                      {m.progress < 7
+                        ? "Resume � " + (m.progress + 1) + "/7"
+                        : m.score +
+                          "/7" +
+                          (!m.ranked
+                            ? " � Review"
+                            : m.delta === null
+                              ? " � Waiting"
+                              : " � " +
+                                (m.delta >= 0 ? "+" : "") +
+                                m.delta +
+                                " Elo")}
                       <ArrowRight />
                     </span>
                   </button>

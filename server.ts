@@ -93,6 +93,7 @@ app.use(
 app.use("/api/auth", rateLimit({ windowMs: 60000, limit: 12 }));
 app.use("/api/draft", rateLimit({ windowMs: 60000, limit: 6 }));
 type Round = {
+  picks?: number[];
   score: number;
   index: number;
   until: number;
@@ -162,9 +163,16 @@ app.post("/api/:op", async (req, res) => {
         .all(name),
       matches: db
         .prepare(
-          "SELECT id,title,host,guest FROM matches WHERE host=? OR guest=? ORDER BY rowid DESC LIMIT 30",
+          `SELECT m.id,m.title,m.host,m.guest,
+json_extract(m.state,'$.ranked') AS ranked,
+json_extract(m.state,'$.untimed') AS untimed,
+json_extract(r.value,'$.index') AS progress,
+json_extract(r.value,'$.score') AS score,
+json_extract(r.value,'$.delta') AS delta
+FROM matches m, json_each(m.state,'$.rounds') r
+WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         )
-        .all(name, name),
+        .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
   if (op === "share" || op === "revoke") {
@@ -335,6 +343,7 @@ app.post("/api/:op", async (req, res) => {
   if (op === "next") {
     if (!r.feedback || b.index !== r.index)
       return fail("This question is no longer awaiting advancement.");
+    (r.picks ??= [])[r.index] = r.feedback.choice;
     r.index++;
     r.until = 0;
     delete r.feedback;
@@ -427,8 +436,27 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
     db.exec("ROLLBACK");
     throw e;
   }
+  const { picks, ...visible } = r;
+  const review =
+    r.index === 7 && picks
+      ? state.cards.flatMap((card, i) => {
+          const choice = picks[i];
+          if (!Number.isInteger(choice)) return [];
+          return [
+            {
+              number: i + 1,
+              prompt: card.prompt,
+              selected: card.choices[choice] ?? null,
+              answer: card.choices[card.answer],
+              correct: choice === card.answer,
+              why: card.why,
+            },
+          ];
+        })
+      : undefined;
   return res.json({
-    ...r,
+    ...visible,
+    review,
     title: m.title,
     ranked: state.ranked,
     untimed: !!state.untimed,
