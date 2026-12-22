@@ -66,6 +66,14 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await page.request.post("/api/home", { data: {} })
   ).json();
   expect(restored.user).toEqual(profile);
+  await page.getByRole("button", { name: /Rating history/ }).click();
+  await expect(page.locator(".rankEntry")).toHaveCount(1);
+  await expect(page.locator(".rankEntry")).toContainText("playertwo");
+  await expect(page.locator(".rankEntry")).toContainText(
+    "1000 " + String.fromCharCode(8594) + " " + profile.rating,
+  );
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await other.close();
 });
 test("imports glossary text, edits a question and practices without rating changes", async ({

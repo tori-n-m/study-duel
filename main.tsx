@@ -1,16 +1,9 @@
+import { RatingHistory } from "./RatingHistory";
 import { Library } from "./Library";
 import { downloadResult } from "./result";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
-import {
-  Swords,
-  ArrowRight,
-  Flame,
-  Trophy,
-  Link2,
-  Timer,
-  LogOut,
-} from "lucide-react";
+import { Swords, ArrowRight, Flame, Link2, Timer, LogOut } from "lucide-react";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
 import type { Card } from "./game";
@@ -333,6 +326,7 @@ function App() {
     const g = await api(op, { id: match, index: game?.index, choice });
     T(Math.max(0, Math.ceil(g.remaining / 1000)));
     G(g);
+    if (g.delta !== undefined) H(await api("home"));
   }
   useEffect(() => {
     run(async () => {
@@ -453,10 +447,14 @@ function App() {
           <div className="grow" />
           {user ? (
             <>
-              <span>
-                <Trophy />
-                {user.rating} Elo
-              </span>
+              <RatingHistory
+                rating={user.rating}
+                refresh={async () => {
+                  const latest = await api("ratings");
+                  H({ ...home!, user: latest.user });
+                  return latest;
+                }}
+              />
               <span>
                 <Flame aria-label="Win streak" />
                 {user.streak}

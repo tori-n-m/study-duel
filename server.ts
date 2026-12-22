@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS decks(id TEXT PRIMARY KEY,owner TEXT,title TEXT,subje
 CREATE TABLE IF NOT EXISTS shares(deck TEXT PRIMARY KEY,token TEXT UNIQUE NOT NULL);
 CREATE TRIGGER IF NOT EXISTS revoke_on_edit AFTER UPDATE OF title,cards ON decks BEGIN DELETE FROM shares WHERE deck=OLD.id; END;
 CREATE TABLE IF NOT EXISTS question_stats(deck TEXT, fingerprint TEXT, attempts INTEGER, correct INTEGER, difficulty INTEGER, PRIMARY KEY(deck,fingerprint));
+CREATE TABLE IF NOT EXISTS ratings(player TEXT, match_id TEXT, before INTEGER, after INTEGER, rival_rating INTEGER, finished INTEGER, PRIMARY KEY(player,match_id));
 CREATE TABLE IF NOT EXISTS standings(deck TEXT,player TEXT,wins INTEGER,draws INTEGER,played INTEGER,correct INTEGER,PRIMARY KEY(deck,player));
 CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
 initializeAnalytics(db);
@@ -188,6 +189,18 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "ratings") {
+    const history = db
+      .prepare(
+        `SELECT m.title, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
+CASE WHEN m.host=r.player THEN m.guest ELSE m.host END AS rival,
+json_extract(m.state,'$.rounds.'||r.player||'.score') AS score,
+json_extract(m.state,'$.rounds.'||(CASE WHEN m.host=r.player THEN m.guest ELSE m.host END)||'.score') AS opponent
+FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.rowid DESC LIMIT 20`,
+      )
+      .all(name);
+    return res.json({ history, user: profile(name) });
+  }
   if (op === "share" || op === "revoke") {
     if (!get("SELECT id FROM decks WHERE id=? AND owner=?", b.id, name))
       return fail("Only the owner can share this deck.");
@@ -442,6 +455,15 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
             round.score,
           );
         round.delta = elo(player.rating, opp.rating, player.games, result);
+        run(
+          "INSERT INTO ratings VALUES(?,?,?,?,?,?)",
+          player.name,
+          m.id,
+          player.rating,
+          player.rating + round.delta,
+          opp.rating,
+          now,
+        );
         run(
           "UPDATE users SET rating=rating+?,games=games+1,streak=? WHERE name=?",
           round.delta,

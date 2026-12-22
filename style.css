@@ -622,3 +622,91 @@ main {
     padding: 10px;
   }
 }
+.rankButton {
+  background: #eee9ff;
+  color: #4e31b2;
+  padding: 9px 13px;
+  gap: 6px;
+  font-size: 14px;
+}
+.ratings {
+  margin: auto;
+  border-radius: 24px;
+  width: min(490px, 92vw);
+  max-height: 85dvh;
+  color: #272340;
+  box-shadow: 0 20px 80px #17133a45;
+}
+.ratings::backdrop {
+  background: #17133388;
+  backdrop-filter: blur(5px);
+}
+.rankHeader {
+  background: linear-gradient(130deg, #25194e, #623ad8);
+  padding: 25px;
+  color: white;
+}
+.rankHeader small {
+  color: #cefc83;
+}
+.rankHeader button {
+  float: right;
+  padding: 8px;
+  background: #ffffff21;
+}
+.rankHeader button:hover:not(:disabled) {
+  background: #ffffff45;
+}
+.rankHeader h2 {
+  margin: 4px 0 18px;
+}
+.rankNumbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 13px;
+  color: #eeeaff;
+}
+.rankNumbers strong {
+  display: block;
+  font-size: 25px;
+  color: white;
+}
+.rankBody {
+  padding: 23px;
+  font-size: 14px;
+}
+.rankBody p {
+  margin-top: 0;
+}
+.rankEntry {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid #ecebf3;
+  margin-top: 8px;
+}
+.rankEntry > div:last-child {
+  flex-shrink: 0;
+  text-align: right;
+}
+.rankEntry time {
+  font-size: 12px;
+  color: #69657c;
+}
+@media (max-width: 520px) {
+  .rankButton {
+    font-size: 12px;
+    padding: 7px;
+    gap: 4px;
+  }
+  .rankButton svg:last-child {
+    display: none;
+  }
+  nav {
+    gap: 5px;
+  }
+  nav > button:last-child {
+    padding: 5px;
+  }
+}
