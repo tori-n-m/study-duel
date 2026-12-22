@@ -81,3 +81,36 @@ test("imports glossary text, edits a question and practices without rating chang
   const h = await (await page.request.post("/api/home", { data: {} })).json();
   expect(h.user.games).toBe(0);
 });
+
+test("a retry cannot score twice or skip the next question's feedback", async ({
+  request,
+}) => {
+  const post = (op: string, data: object) =>
+    request.post("/api/" + op, { data });
+  expect(
+    (
+      await post("auth", {
+        name: "retry_player",
+        password: "example-only",
+        register: true,
+      })
+    ).ok(),
+  ).toBeTruthy();
+  const { id } = await (
+    await post("start", { deck: "Astronomy", ranked: false })
+  ).json();
+  const first = await (await post("view", { id })).json();
+  expect(first.feedback).toBeUndefined();
+  expect(first.answer).toBeUndefined();
+  const answer = { id, choice: 1, index: 0 };
+  const scored = await (await post("answer", answer)).json();
+  expect((await post("answer", answer)).status()).toBe(400);
+  const next = await (await post("next", { id, index: 0 })).json();
+  expect(next.score).toBe(scored.score);
+  expect(next.index).toBe(1);
+  expect((await post("answer", { ...answer, index: 1 })).ok()).toBeTruthy();
+  expect((await post("next", { id, index: 0 })).status()).toBe(400);
+  const current = await (await post("view", { id })).json();
+  expect(current.index).toBe(1);
+  expect(current.feedback).toBeDefined();
+});

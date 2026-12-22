@@ -225,7 +225,9 @@ app.post("/api/:op", async (req, res) => {
   const r = state.rounds[name],
     q = state.cards[r.index];
   const now = Date.now();
-  if (op === "next" && r.feedback) {
+  if (op === "next") {
+    if (!r.feedback || b.index !== r.index)
+      return fail("This question is no longer awaiting advancement.");
     r.index++;
     r.until = 0;
     delete r.feedback;
