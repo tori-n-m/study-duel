@@ -1163,3 +1163,26 @@ main {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+.knockQuestion {
+  scroll-margin-top: 110px;
+  border-radius: 12px;
+}
+.knockQuestion:focus-visible,
+.knock .choice:focus-visible,
+.knock .liveResult:focus-visible {
+  outline: 3px solid #7244d6;
+  outline-offset: 4px;
+}
+.liveKeys {
+  font-size: 0.85rem;
+  color: #554774;
+}
+@media (pointer: coarse) {
+  .liveKeys {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

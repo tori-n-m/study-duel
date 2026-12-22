@@ -348,12 +348,23 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   expect(
     await guest.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
-  await guest.locator(".choice").first().click();
+  await expect(guest.locator(".knockQuestion")).toBeFocused();
+  await guest.keyboard.press("Shift+B");
+  await expect(guest.locator(".choice").first()).toBeEnabled();
+  await guest.keyboard.press("1");
+  await expect(guest.locator(".choice").first()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(guest.getByText(/Answer locked/)).toBeVisible();
   await guest.goto("/");
   await guest.getByRole("link", { name: /Resume Knockout/ }).click();
   await expect(guest.locator(".choice").first()).toBeDisabled();
-  await page.locator(".choice").last().click();
+  await page.locator(".choice").first().press("d");
+  await expect(page.locator(".choice").last()).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
   for (let i = 1; i <= 7; i++) {
     await expect(

@@ -81,6 +81,17 @@ export function Arena({
     return () => clearTimeout(t);
   }, [room, busy, error, done]);
   const me = room?.players?.find((p) => p.name === name);
+  const question = useRef<HTMLDivElement>(null);
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (done) result.current?.focus();
+    else if (room?.phase === "question" && question.current) {
+      question.current.focus({ preventScroll: true });
+      const box = question.current.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > window.innerHeight)
+        question.current.scrollIntoView({ block: "start" });
+    }
+  }, [room?.index, room?.phase, done]);
   return (
     <article className="knock">
       <div className="liveStrip">
@@ -171,7 +182,12 @@ export function Arena({
             <>
               {done ? (
                 <>
-                  <div className="liveResult" role="status">
+                  <div
+                    className="liveResult"
+                    ref={result}
+                    tabIndex={-1}
+                    role="status"
+                  >
                     <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
                     {me.delta! > 0 ? "+" : ""}
                     {me.delta} Elo
@@ -206,20 +222,57 @@ export function Arena({
                     )}
                     {room.prompt && (
                       <>
-                        <h3 aria-live="polite">{room.prompt}</h3>
-                        {room.choices?.map((c, i) => (
-                          <button
-                            key={room.index + "-" + i}
-                            className="choice"
-                            disabled={busy || review || me.locked}
-                            aria-pressed={room.pick === i}
-                            data-correct={room.answer === i}
-                            onClick={() => send("answer", i)}
-                          >
-                            <b>{"ABCD"[i]}</b>
-                            {c}
-                          </button>
-                        ))}
+                        <div
+                          ref={question}
+                          tabIndex={-1}
+                          role="group"
+                          className="knockQuestion"
+                          aria-labelledby="livePrompt"
+                          aria-describedby="liveKeys"
+                          onKeyDown={(e) => {
+                            if (
+                              e.repeat ||
+                              e.ctrlKey ||
+                              e.metaKey ||
+                              e.altKey ||
+                              e.shiftKey ||
+                              e.nativeEvent.isComposing ||
+                              busy ||
+                              review ||
+                              me.locked ||
+                              !me.lives
+                            )
+                              return;
+                            const i = "abcd".indexOf(e.key.toLowerCase());
+                            const choice = i >= 0 ? i : "1234".indexOf(e.key);
+                            if (
+                              choice < 0 ||
+                              choice >= (room.choices?.length ?? 0)
+                            )
+                              return;
+                            e.preventDefault();
+                            void send("answer", choice);
+                          }}
+                        >
+                          <h3 id="livePrompt">{room.prompt}</h3>
+                          <span id="liveKeys" className="liveKeys">
+                            Choose with A–D or 1–4
+                          </span>
+                          {room.choices?.map((c, i) => (
+                            <button
+                              key={room.index + "-" + i}
+                              className="choice"
+                              disabled={busy || review || me.locked}
+                              aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
+                              aria-pressed={room.pick === i}
+                              data-correct={room.answer === i}
+                              onClick={() => send("answer", i)}
+                            >
+                              <b>{"ABCD"[i]}</b>
+                              {c}
+                            </button>
+                          ))}
+                        </div>
                         <div role="status">
                           {review ? (
                             <>
