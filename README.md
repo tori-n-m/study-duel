@@ -22,6 +22,8 @@ For a local duel, open the copied challenge in a private window on the same comp
 
 Download a PNG result card after solo practice or once both ranked players finish. Signed-in players can view the top ten for each accessible deck. New ranked wins earn three standings points and draws earn one. Accuracy breaks ties. Older matches without deck IDs are excluded.
 
+Open **Question statistics** on your own decks to see aggregate accuracy, attempts and estimated difficulty for each question. Each accepted answer updates the question rating against the player rating, including solo practice. Practice never changes player ratings. Counts start when this feature is installed. Changing a prompt, choice or correct answer starts a separate history for that version.
+
 ## Architecture and privacy
 
 React, TypeScript, Tailwind and Vite serve the UI. A single Express process uses Node SQLite in ~/.study-duel/game.sqlite outside the repository. Set DUEL_DB to override the path. Accounts use scrypt hashes and seven-day HTTP-only session cookies. Matches store frozen questions, deadlines and feedback. Only completed ranked matches update ratings and streaks. Elo starts at 1000 with K=32 for the first 30 games and K=16 thereafter.

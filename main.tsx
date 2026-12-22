@@ -122,6 +122,70 @@ function Board({ deck }: { deck: string }) {
   );
 }
 type EditDeck = { id: string; title: string; cards: Card[]; version: string };
+type QuestionStat = {
+  prompt: string;
+  attempts: number;
+  correct: number;
+  difficulty: number;
+};
+function QuestionStats({ id }: { id: string }) {
+  const [rows, setRows] = useState<QuestionStat[]>();
+  const [failed, setFailed] = useState(false);
+  return (
+    <details
+      className="my-4"
+      onToggle={async (e) => {
+        if (!e.currentTarget.open) return;
+        setFailed(false);
+        try {
+          setRows(await api("questions", { id }));
+        } catch {
+          setFailed(true);
+        }
+      }}
+    >
+      <summary className="cursor-pointer font-bold">
+        Question statistics
+      </summary>
+      <p>
+        Practice and ranked answers across all players. Difficulty starts at
+        1000 and rises after misses. Questions below 25% accuracy after five
+        attempts are marked for review.
+      </p>
+      {failed ? (
+        <p role="alert">Could not load results. Close and reopen to retry.</p>
+      ) : !rows ? (
+        <p>Loading�</p>
+      ) : (
+        <ol>
+          {rows.map((q, i) => (
+            <li key={i} className="border-t border-gray-200 py-3">
+              <b>
+                {i + 1}. {q.prompt}
+              </b>
+              <div className="text-sm mt-1">
+                {q.attempts
+                  ? q.correct +
+                    " / " +
+                    q.attempts +
+                    " correct � " +
+                    Math.round((100 * q.correct) / q.attempts) +
+                    "% � Difficulty " +
+                    q.difficulty
+                  : "No attempts yet"}
+              </div>
+              {q.attempts >= 5 && q.correct * 4 < q.attempts && (
+                <strong className="text-orange-800">
+                  Review this question
+                </strong>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </details>
+  );
+}
 function ShareDeck({ deck }: { deck: Listing }) {
   const [token, set] = useState(deck.share);
   const [pending, busy] = useState(false);
@@ -481,7 +545,10 @@ function App() {
             <small>{selected.subject}</small>
             <h2>{selected.title}</h2>
             {user && selected.subject === "My notes" && (
-              <ShareDeck key={selected.id} deck={selected} />
+              <>
+                <ShareDeck key={selected.id} deck={selected} />
+                <QuestionStats key={"stats" + selected.id} id={selected.id} />
+              </>
             )}
             {user && selected.subject === "My notes" && (
               <button

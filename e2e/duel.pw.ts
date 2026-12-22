@@ -90,6 +90,12 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText("Practice complete")).toBeVisible();
   const h = await (await page.request.post("/api/home", { data: {} })).json();
   expect(h.user.games).toBe(0);
+  await page.getByText("Back to decks").click();
+  await page.locator(".tile").filter({ hasText: "Numbers in French" }).click();
+  await page.getByText("Question statistics").click();
+  await expect(
+    page.getByText(/1 correct � .*Difficulty (984|1016)/),
+  ).toHaveCount(7);
 });
 
 test("a retry cannot score twice or skip the next question's feedback", async ({
@@ -156,7 +162,7 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   const id = home.decks.find(
     (d: { title: string }) => d.title === "Shared glossary",
   ).id;
-  for (const op of ["edit", "share", "revoke"]) {
+  for (const op of ["edit", "share", "revoke", "questions"]) {
     expect(
       (await guest.request.post("/api/" + op, { data: { id } })).status(),
     ).toBe(400);
@@ -183,18 +189,16 @@ test("local CSV import previews quoted values without Gemini", async ({
   await page.getByText("New deck").click();
   await register(page, "csv_reader");
   await page.getByText("New deck").click();
-  await page
-    .getByLabel("Import notes")
-    .setInputFiles({
-      name: "example.CSV",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        [
-          "term,definition",
-          ..."abcdefg".split("").map((x) => x + ',"sample, ' + x + '"'),
-        ].join("\n"),
-      ),
-    });
+  await page.getByLabel("Import notes").setInputFiles({
+    name: "example.CSV",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        "term,definition",
+        ..."abcdefg".split("").map((x) => x + ',"sample, ' + x + '"'),
+      ].join("\n"),
+    ),
+  });
   await page.getByText("Preview questions").click();
   await expect(page.getByLabel("Explanation").first()).toHaveValue(
     "a — sample, a",

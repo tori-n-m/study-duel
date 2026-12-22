@@ -53,6 +53,7 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INT
 CREATE TABLE IF NOT EXISTS decks(id TEXT PRIMARY KEY,owner TEXT,title TEXT,subject TEXT,cards TEXT);
 CREATE TABLE IF NOT EXISTS shares(deck TEXT PRIMARY KEY,token TEXT UNIQUE NOT NULL);
 CREATE TRIGGER IF NOT EXISTS revoke_on_edit AFTER UPDATE OF title,cards ON decks BEGIN DELETE FROM shares WHERE deck=OLD.id; END;
+CREATE TABLE IF NOT EXISTS question_stats(deck TEXT, fingerprint TEXT, attempts INTEGER, correct INTEGER, difficulty INTEGER, PRIMARY KEY(deck,fingerprint));
 CREATE TABLE IF NOT EXISTS standings(deck TEXT,player TEXT,wins INTEGER,draws INTEGER,played INTEGER,correct INTEGER,PRIMARY KEY(deck,player));
 CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
 const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
@@ -67,6 +68,11 @@ for (const [subject, title, text] of starters)
     subject,
     JSON.stringify(glossary(text)),
   );
+function fingerprint(card: Card) {
+  return createHash("sha256")
+    .update(JSON.stringify([card.prompt, card.choices, card.answer]))
+    .digest("hex");
+}
 const app = express();
 app.use(
   "/api",
@@ -227,6 +233,23 @@ app.post("/api/:op", async (req, res) => {
       );
     }
   }
+  if (op === "questions") {
+    const d = get("SELECT cards FROM decks WHERE id=? AND owner=?", b.id, name);
+    if (!d) return fail("Only the owner can see question statistics.");
+    const read = db.prepare(
+      "SELECT attempts,correct,difficulty FROM question_stats WHERE deck=? AND fingerprint=?",
+    );
+    return res.json(
+      JSON.parse(d.cards).map((card: Card) => ({
+        prompt: card.prompt,
+        ...(read.get(b.id, fingerprint(card)) ?? {
+          attempts: 0,
+          correct: 0,
+          difficulty: 1000,
+        }),
+      })),
+    );
+  }
   if (op === "edit" || op === "update") {
     const d = get(
       "SELECT id,title,cards FROM decks WHERE id=? AND owner=?",
@@ -330,6 +353,31 @@ app.post("/api/:op", async (req, res) => {
   const other = rival && state.rounds[rival];
   db.exec("BEGIN IMMEDIATE");
   try {
+    if (op === "answer" && state.deckId && r.feedback) {
+      const key = fingerprint(q);
+      const previous = get(
+        "SELECT attempts,difficulty FROM question_stats WHERE deck=? AND fingerprint=?",
+        state.deckId,
+        key,
+      );
+      const difficulty = previous?.difficulty ?? 1000;
+      const next =
+        difficulty +
+        elo(
+          difficulty,
+          profile(name).rating,
+          previous?.attempts ?? 0,
+          Number(!r.feedback.correct),
+        );
+      run(
+        `INSERT INTO question_stats VALUES(?,?,1,?,?)
+ON CONFLICT(deck,fingerprint) DO UPDATE SET attempts=attempts+1,correct=correct+excluded.correct,difficulty=excluded.difficulty`,
+        state.deckId,
+        key,
+        Number(r.feedback.correct),
+        next,
+      );
+    }
     if (r.index === 7 && other?.index === 7 && r.delta === undefined) {
       const a = profile(name),
         c = profile(rival);
