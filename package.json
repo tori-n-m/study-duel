@@ -1,13 +1,15 @@
 {
   "name": "study-duel",
   "version": "1.0.0",
-  "description": "",
+  "description": "Turn study notes into solo practice and asynchronous quiz duels",
   "scripts": {
     "test": "vitest run",
     "dev": "node --use-system-ca --import tsx server.ts",
     "build": "tsc --noEmit && vite build",
     "start": "node --use-system-ca --import tsx server.ts --production",
-    "stats": "tsx report.ts"
+    "stats": "tsx report.ts",
+    "backup": "tsx backup.ts",
+    "check": "npm test && npm run build && playwright test"
   },
   "keywords": [],
   "author": "",

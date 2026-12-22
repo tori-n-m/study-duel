@@ -40,6 +40,12 @@ Run `npm run stats` after starting the updated app. This read-only report shows 
 
 The database stores registration and activity dates by player locally. The report prints aggregate counts only. No analytics service is contacted.
 
+## Back up and restore local data
+
+Run `npm run backup` while the app is running or stopped. SQLite copies the database to a new timestamped folder in `~/.study-duel/backups` and checks its integrity. The command prints the verified path. It never overwrites a previous backup. Keep these files private. They contain password hashes, sessions, notes stored in questions and match history. The separate Windows Gemini credential is excluded.
+
+To inspect a backup safely, copy its game.sqlite into a new private directory. Set DUEL_DB to that copy and PORT to an unused port, then run `npm start` after building. Test the restored copy before switching databases. The server writes to the selected database, so keep the original backup unchanged. Restart with DUEL_DB unset to return to your normal database.
+
 ## Verification
 
 Run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for isolated browser and API scenarios against an in-memory database.
