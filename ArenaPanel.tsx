@@ -13,6 +13,7 @@ type Player = {
   delta?: number;
 };
 type State = {
+  abandoned?: boolean;
   title: string;
   level: string;
   invite?: boolean;
@@ -188,9 +189,15 @@ export function Arena({
                     tabIndex={-1}
                     role="status"
                   >
-                    <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
-                    {me.delta! > 0 ? "+" : ""}
-                    {me.delta} Elo
+                    {room.abandoned ? (
+                      "No answers submitted. Elo and streaks unchanged."
+                    ) : (
+                      <>
+                        <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
+                        {me.delta! > 0 ? "+" : ""}
+                        {me.delta} Elo
+                      </>
+                    )}
                   </div>
                   {room.review && <Review items={room.review} />}
                 </>
@@ -309,7 +316,7 @@ export function Arena({
                 .map((p) => (
                   <div className="liveRow" key={p.name}>
                     <b>
-                      {done && "#" + p.place + " "}
+                      {done && !room.abandoned && "#" + p.place + " "}
                       {p.name}
                       {p.name === name ? " (you)" : ""}
                     </b>

@@ -52,7 +52,13 @@ it("locks one answer, hides keys, eliminates after three misses and settles just
 it("handles timeouts and server recovery without a client", () => {
   const { act, db } = setup();
   act("a", "start");
+  db.exec("UPDATE users SET rating=1400,streak=5 WHERE name='a'");
   arena(db).tick(90000);
+  expect(
+    db.prepare("SELECT rating,streak,games FROM users WHERE name='a'").get(),
+  ).toMatchObject({ rating: 1400, streak: 5, games: 0 });
+  expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(0);
+  expect(act("b", "view", 91000)).toHaveProperty("abandoned", true);
   expect(act("a", "view", 91000)).toMatchObject({
     phase: "finished",
     players: [

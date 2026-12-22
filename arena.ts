@@ -15,6 +15,7 @@ type Player = {
   place?: number;
 };
 type Room = {
+  abandoned?: boolean;
   code: string;
   title: string;
   deck: string;
@@ -70,6 +71,15 @@ export function arena(db: DatabaseSync) {
       );
   function finish(r: Room, now: number) {
     r.phase = "finished";
+    if (
+      r.players.every((p) =>
+        Object.values(p.picks ?? {}).every((choice) => choice < 0),
+      )
+    ) {
+      r.abandoned = true;
+      for (const player of r.players) player.delta = 0;
+      return;
+    }
     const users = r.players.map(
       (p) =>
         db
@@ -307,6 +317,7 @@ export function arena(db: DatabaseSync) {
         title: r.title,
         level: r.level,
         phase: r.phase,
+        abandoned: r.abandoned,
         index: r.index,
         remaining: r.until - now,
         host: r.players[0].name,
