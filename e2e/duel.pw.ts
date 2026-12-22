@@ -4,12 +4,16 @@ async function register(p: Page, name: string) {
   await p.getByLabel("Password").fill("example-only");
   await p.getByText("Create account", { exact: true }).click();
 }
-async function round(p: Page) {
+async function round(p: Page, level?: string) {
+  const prompts: string[] = [];
   for (let i = 1; i <= 7; i++) {
     await expect(p.getByText("Question " + i + " of 7")).toBeVisible();
+    if (level) await expect(p.locator(".roundBar")).toContainText(level);
+    prompts.push(await p.locator("article h2").innerText());
     await p.locator(".choice").first().click();
     await p.getByText(i === 7 ? "See result" : "Next question").click();
   }
+  return prompts;
 }
 test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.goto("/");
@@ -19,8 +23,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(
     page.getByRole("heading", { name: "Our solar system" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /^Hard/ }).click();
   await page.getByText("Start ranked duel").click();
-  await round(page);
+  const prompts = await round(page, "Hard");
   await expect(page.getByText("Waiting for your rival")).toBeVisible();
   const other = await browser.newPage({
     viewport: { width: 375, height: 812 },
@@ -28,7 +33,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await other.goto(page.url());
   await register(other, "playertwo");
   await other.getByText("Accept duel").click();
-  await round(other);
+  expect(await round(other, "Hard")).toEqual(prompts);
   await expect(other.getByText(/Elo ·/)).toBeVisible();
   expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,

@@ -12,7 +12,7 @@ it.each([...courses, ...starters])(
       ? glossary(source)
       : courseCards(source);
     const cards = buildBank(name, base);
-    if (cards.length < 200) return;
+
     expect(cards).toHaveLength(200);
     for (const key of [...levels, "Mixed"]) {
       const pool = cards
@@ -23,6 +23,18 @@ it.each([...courses, ...starters])(
       for (let i = 0; i < Math.ceil(pool.length / 7); i++) {
         const round = selectRound(pool, 1000);
         expect(new Set(round).size).toBe(7);
+        if (i === 0 && key === "Mixed")
+          expect(
+            levels.map(
+              (level) => round.filter((q) => q.level === level).length,
+            ),
+          ).toEqual([2, 3, 2]);
+        if (key !== "Mixed")
+          expect(round.every((q) => q.level === key)).toBe(true);
+        for (const q of round)
+          expect([q.prompt, q.why, ...q.choices].join(" ")).not.toMatch(
+            /undefined|NaN|\uFFFD/,
+          );
         round.forEach((c) => {
           seen.add(c.prompt);
           pool.find((p) => p.card === c)!.seen = i + 1;

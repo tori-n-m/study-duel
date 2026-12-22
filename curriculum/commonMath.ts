@@ -196,11 +196,7 @@ export const math: Record<string, Series> = {
         "The second derivative is 6x + " + 2 * i + ".",
       ],
       (i) => [
-        "Find the slope of x e^(" +
-          i +
-          "x) at x = 1 if divided by e^" +
-          i +
-          ".",
+        "For f(x) = x e^(" + i + "x), find f′(1) / e^" + i + ".",
         i + 1,
         "The product rule gives e^(" +
           i +

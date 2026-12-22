@@ -1,4 +1,15 @@
-import { deck, type Card } from "../game";
+import { concepts } from "./concepts";
+import { systems } from "./systems";
+import { sciences } from "./sciences";
+import { behavior } from "./behavior";
+import { humanities } from "./humanities";
+const material: Record<string, string> = {
+  ...systems,
+  ...sciences,
+  ...behavior,
+  ...humanities,
+};
+import { sharedSchema, type Card } from "../game";
 import { expand, extras } from "../banks";
 import { problems, levels, type Level } from "./common";
 import { math } from "./commonMath";
@@ -12,10 +23,12 @@ export function buildBank(subject: string, base: Card[]) {
   }));
   return sharedSchema.parse([
     ...initial,
-    ...(series ? problems(series, 200 - initial.length) : []),
+    ...(series
+      ? problems(series, 200 - initial.length)
+      : concepts(material[subject], 200 - initial.length)),
   ]);
 }
-import { sharedSchema } from "../game";
+
 export function counts(bank: Card[]) {
   return Object.fromEntries(
     levels.map((l) => [l, bank.filter((q) => q.level === l).length]),

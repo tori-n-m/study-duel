@@ -132,12 +132,21 @@ export function selectRound(
     .filter((item) => item.seen)
     .sort((a, b) => a.seen! - b.seen!);
   const selected: typeof fresh = [];
+  const mix = ["Easy", "Medium", "Hard", "Medium", "Easy", "Hard", "Medium"];
+  const balanced = mix.every(
+    (l) =>
+      fresh.filter((item) => item.card.level === l).length >=
+      (l === "Medium" ? 3 : 2),
+  );
   const families = new Set<string>();
   for (let i = 0; i < 7 && fresh.length; i++) {
     if (i === 5) fresh.splice(0, fresh.length, ...shuffle(fresh));
-    const at = fresh.findIndex(
-      (q) => !q.card.family || !families.has(q.card.family),
+    const fits = (item: (typeof fresh)[number]) =>
+      !balanced || item.card.level === mix[i];
+    let at = fresh.findIndex(
+      (q) => fits(q) && (!q.card.family || !families.has(q.card.family)),
     );
+    if (at < 0) at = fresh.findIndex(fits);
     const [item] = fresh.splice(Math.max(0, at), 1);
     selected.push(item);
     if (item.card.family) families.add(item.card.family);

@@ -32,7 +32,11 @@ Download a PNG result card after solo practice or once both ranked players finis
 
 Open **Question statistics** on your own decks to see aggregate accuracy, attempts and estimated difficulty for each question. Each accepted answer updates the question rating against the player rating, including solo practice. Practice never changes player ratings. Counts start when this feature is installed. Changing a prompt, choice or correct answer starts a separate history for that version.
 
-Each round draws seven different questions. The server records questions when shown and prioritizes unseen prompts per account and deck. It fills remaining slots from the least recently shown prompts. With 21 or more questions, a new player can finish three consecutive self-started rounds without repeats. Joining a challenge always uses the host’s selection. Among fresh questions, five slots favor questions near your rating in solo practice. Ranked games use a neutral 1000 target because the opponent has not joined yet. Two slots sample the remaining questions. Both opponents receive the same frozen seven questions.
+## Question banks and difficulty
+
+Each shared subject has 200 stored questions. Choose Easy, Medium, Hard or Mixed, then start a seven-question round. Mixed targets two easy, three medium and two hard questions while enough unseen prompts remain in each tier. After that, unseen prompts take priority. An account starting with an untouched subject can finish 28 consecutive mixed rounds with no repeat prompts. The 29th draws four new questions and three previously seen ones. A challenge always gives both players the same frozen questions, even if the guest has seen some of them.
+
+The banks combine original questions with calculated problem variants and concept exercises. Different prompts may test the same skill. Difficulty labels describe the exercise design and are estimates. Observed performance separately updates question Elo for selection. No live AI call is needed to play. Private decks still hold 7 to 50 questions.
 
 ## Architecture and privacy
 
