@@ -75,6 +75,16 @@ test("imports glossary text, edits a question and practices without rating chang
     .fill("How do you say one in French?");
   await page.getByText("Save deck").click();
   await page.getByText("French numbers").click();
+  await page.getByText("Edit deck").click();
+  await expect(page.getByLabel("Question text").first()).toHaveValue(
+    "How do you say one in French?",
+  );
+  await page.getByLabel("Deck title").fill("Numbers in French");
+  await page.getByText("Add question").click();
+  await expect(page.locator("fieldset")).toHaveCount(8);
+  await page.getByText("Remove", { exact: true }).last().click();
+  await page.getByText("Save deck").click();
+  await page.getByText("Numbers in French").click();
   await page.getByRole("button", { name: "Solo practice" }).click();
   await round(page);
   await expect(page.getByText("Practice complete")).toBeVisible();

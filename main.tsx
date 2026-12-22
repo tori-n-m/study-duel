@@ -119,7 +119,9 @@ function Board({ deck }: { deck: string }) {
     </div>
   );
 }
+type EditDeck = { id: string; title: string; cards: Card[]; version: string };
 function App() {
+  const [editing, setEditing] = useState<EditDeck>();
   const [home, H] = useState<Home>(),
     [game, G] = useState<Game>(),
     [error, E] = useState(""),
@@ -284,7 +286,7 @@ function App() {
         {!home ? null : !user && (match || page === "login") ? (
           auth
         ) : page === "create" ? (
-          <Create ai={home.ai} run={run} busy={busy} />
+          <Create editing={editing} ai={home.ai} run={run} busy={busy} />
         ) : g ? (
           <article>
             <small>{g.title}</small>
@@ -395,6 +397,18 @@ function App() {
           <article>
             <small>{selected.subject}</small>
             <h2>{selected.title}</h2>
+            {user && selected.subject === "My notes" && (
+              <button
+                onClick={() =>
+                  run(async () => {
+                    setEditing(await api("edit", { id: selected.id }));
+                    P("create");
+                  })
+                }
+              >
+                Edit deck
+              </button>
+            )}
             <p>7 questions · 15 seconds each</p>
             <button className="primary" onClick={() => start(selected, true)}>
               <Swords />
@@ -489,23 +503,26 @@ function App() {
   );
 }
 function Create({
+  editing,
   ai,
   run,
   busy,
 }: {
+  editing?: EditDeck;
   ai: boolean;
   run: (fn: () => Promise<void>) => void;
   busy: boolean;
 }) {
-  const [cards, K] = useState<Card[]>([]),
-    [title, L] = useState(""),
+  const [cards, K] = useState<Card[]>(editing?.cards ?? []),
+    [title, L] = useState(editing?.title ?? ""),
     [text, X] = useState(""),
     [auto, A] = useState(false),
     [file, F] = useState<File>();
   return (
     <article>
-      <h2>New deck</h2>
+      <h2>{editing ? "Edit deck" : "New deck"}</h2>
       <input
+        aria-label="Deck title"
         placeholder="Deck title"
         maxLength={70}
         value={title}
@@ -586,8 +603,9 @@ function Create({
           </p>
           {cards.map((c, i) => (
             <fieldset key={i}>
-              <b>Question {i + 1}</b>
+              <legend className="font-bold">Question {i + 1}</legend>
               <textarea
+                aria-label="Question text"
                 value={c.prompt}
                 onChange={(e) => {
                   c.prompt = e.target.value;
@@ -597,6 +615,7 @@ function Create({
               {c.choices.map((v, j) => (
                 <label className="flex gap-3" key={j}>
                   <input
+                    aria-label={"Mark choice " + (j + 1) + " correct"}
                     type="radio"
                     name={"q" + i}
                     checked={c.answer === j}
@@ -606,6 +625,7 @@ function Create({
                     }}
                   />
                   <input
+                    aria-label={"Choice " + (j + 1)}
                     value={v}
                     onChange={(e) => {
                       c.choices[j] = e.target.value;
@@ -615,6 +635,7 @@ function Create({
                 </label>
               ))}
               <textarea
+                aria-label="Explanation"
                 value={c.why}
                 onChange={(e) => {
                   c.why = e.target.value;
@@ -629,13 +650,33 @@ function Create({
               </button>
             </fieldset>
           ))}
-          <button onClick={() => K([])}>Edit source</button>
+          <button
+            disabled={cards.length >= 50}
+            onClick={() =>
+              K([
+                ...cards,
+                { prompt: "", choices: ["", "", "", ""], answer: 0, why: "" },
+              ])
+            }
+          >
+            Add question
+          </button>
+          {editing ? (
+            <button onClick={() => go()}>Cancel</button>
+          ) : (
+            <button onClick={() => K([])}>Edit source</button>
+          )}
           <button
             disabled={busy || !title.trim()}
             className="primary"
             onClick={() =>
               run(async () => {
-                await api("save", { title, cards });
+                await api(editing ? "update" : "save", {
+                  id: editing?.id,
+                  version: editing?.version,
+                  title,
+                  cards,
+                });
                 go();
               })
             }

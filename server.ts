@@ -2,7 +2,12 @@ import { execFileSync } from "node:child_process";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
-import { randomUUID as id, scryptSync, timingSafeEqual } from "node:crypto";
+import {
+  createHash,
+  randomUUID as id,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -177,6 +182,36 @@ app.post("/api/:op", async (req, res) => {
           : "Use 7–50 unique term: definition lines.",
       );
     }
+  }
+  if (op === "edit" || op === "update") {
+    const d = get(
+      "SELECT id,title,cards FROM decks WHERE id=? AND owner=?",
+      b.id,
+      name,
+    );
+    if (!d) return fail("Deck unavailable.");
+    const version = createHash("sha256")
+      .update(JSON.stringify([d.title, d.cards]))
+      .digest("hex");
+    if (op === "edit")
+      return res.json({ ...d, cards: JSON.parse(d.cards), version });
+    if (b.version !== version)
+      return fail(
+        "Another tab saved changes. Reopen this deck before editing again.",
+      );
+    const cards = deck.safeParse(b.cards);
+    if (!cards.success)
+      return fail(
+        "Check for duplicate prompts, repeated choices, empty fields or fields over 600 characters.",
+      );
+    run(
+      "UPDATE decks SET title=?,cards=? WHERE id=? AND owner=?",
+      z.string().trim().min(1).max(70).parse(b.title),
+      JSON.stringify(cards.data),
+      d.id,
+      name,
+    );
+    return res.json({});
   }
   if (op === "save") {
     run(
