@@ -4,9 +4,9 @@
   "description": "",
   "scripts": {
     "test": "vitest run",
-    "dev": "tsx server.ts",
+    "dev": "node --use-system-ca --import tsx server.ts",
     "build": "tsc --noEmit && vite build",
-    "start": "tsx server.ts --production"
+    "start": "node --use-system-ca --import tsx server.ts --production"
   },
   "keywords": [],
   "author": "",

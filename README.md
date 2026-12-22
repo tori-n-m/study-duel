@@ -24,7 +24,7 @@ Download a PNG result card after solo practice or once both ranked players finis
 
 React, TypeScript, Tailwind and Vite serve the UI. A single Express process uses Node SQLite in ~/.study-duel/game.sqlite outside the repository. Set DUEL_DB to override the path. Accounts use scrypt hashes and seven-day HTTP-only session cookies. Matches store frozen questions, deadlines and feedback. Only completed ranked matches update ratings and streaks. Elo starts at 1000 with K=32 for the first 30 games and K=16 thereafter.
 
-Optional AI generation reads GEMINI_API_KEY and GEMINI_MODEL from the server environment or a local ignored .env file. Restart after configuring. When selected, this sends source material to Google Gemini and may incur usage fees. Supports TXT, DOCX, PDF, JPEG and PNG up to 5 MB. Text input uses the first 40,000 characters. Check generated facts before saving. The glossary path works offline.
+Optional AI generation defaults to gemini-3.1-flash-lite and reads GEMINI_API_KEY and GEMINI_MODEL from the server environment or a local ignored .env file. On Windows, the default local server can also load a Windows user-encrypted SecureString exported with Export-Clixml to ~/.study-duel/gemini.xml. An environment key takes priority. An explicit DUEL_DB disables the Windows fallback. Restart after configuring. When selected, this sends source material to Google Gemini and may incur usage fees. Supports TXT, DOCX, PDF, JPEG and PNG up to 5 MB. Text input uses the first 40,000 characters. Check generated facts before saving. The glossary path works offline.
 
 ## Verification
 

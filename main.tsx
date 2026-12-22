@@ -66,17 +66,16 @@ async function api(op: string, body = {}) {
   return data;
 }
 function Board({ deck }: { deck: string }) {
-  const [rows, set] =
-    useState<
-      {
-        player: string;
-        wins: number;
-        draws: number;
-        played: number;
-        correct: number;
-        points: number;
-      }[]
-    >();
+  const [rows, set] = useState<
+    {
+      player: string;
+      wins: number;
+      draws: number;
+      played: number;
+      correct: number;
+      points: number;
+    }[]
+  >();
   const [failed, fail] = useState(false);
   useEffect(() => {
     api("board", { deck })
@@ -533,7 +532,11 @@ function Create({
           )}
           <textarea
             rows={8}
-            placeholder="Orbit: The path of one body around another"
+            placeholder={
+              auto
+                ? "Paste your study notes here"
+                : "Orbit: The path of one body around another"
+            }
             value={text}
             onChange={(e) => X(e.target.value)}
           />

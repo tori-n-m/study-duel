@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
 import { DatabaseSync } from "node:sqlite";
@@ -12,6 +13,33 @@ import { generate } from "./generate";
 if (existsSync(".env")) process.loadEnvFile();
 const dir = join(homedir(), ".study-duel");
 mkdirSync(dir, { recursive: true });
+// Only the local interactive server should access the per-user credential.
+if (
+  process.platform === "win32" &&
+  !process.env.DUEL_DB &&
+  !process.env.GEMINI_API_KEY &&
+  existsSync(join(dir, "gemini.xml"))
+) {
+  try {
+    process.env.GEMINI_API_KEY = execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        String.raw`[Console]::Write([Net.NetworkCredential]::new('',(Import-Clixml -LiteralPath (Join-Path $HOME '.study-duel/gemini.xml'))).Password)`,
+      ],
+      {
+        encoding: "utf8",
+        windowsHide: true,
+        timeout: 5000,
+        stdio: ["ignore", "pipe", "ignore"],
+      },
+    ).trim();
+  } catch {
+    console.warn("Local Gemini credential unavailable. Using glossary mode.");
+  }
+}
 const db = new DatabaseSync(process.env.DUEL_DB || join(dir, "game.sqlite"));
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,rating INTEGER DEFAULT 1000,games INTEGER DEFAULT 0,streak INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
