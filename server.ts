@@ -1,3 +1,4 @@
+import { courses, courseCards } from "./courses";
 import { initializeAnalytics, recordVisit } from "./analytics";
 import mammoth from "mammoth";
 import { ImportError } from "./game";
@@ -70,6 +71,18 @@ for (const [subject, title, text] of starters)
     subject,
     JSON.stringify(glossary(text)),
   );
+for (const [subject, title, rows] of courses)
+  run(
+    "INSERT OR IGNORE INTO decks VALUES(?,NULL,?,?,?)",
+    subject,
+    title,
+    subject,
+    JSON.stringify(courseCards(rows)),
+  );
+db.exec(`CREATE VIEW IF NOT EXISTS deck_players AS
+SELECT json_extract(m.state,'$.deckId') AS deck, count(DISTINCT r.key) AS players
+FROM matches m,json_each(m.state,'$.rounds') r
+WHERE json_extract(r.value,'$.index')=7 GROUP BY deck`);
 function fingerprint(card: Card) {
   return createHash("sha256")
     .update(JSON.stringify([card.prompt, card.choices, card.answer]))
@@ -158,7 +171,7 @@ app.post("/api/:op", async (req, res) => {
       ai: !!process.env.GEMINI_API_KEY,
       decks: db
         .prepare(
-          "SELECT id,title,subject,json_array_length(cards) AS count,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
+          "SELECT id,title,subject,json_array_length(cards) AS count, CASE WHEN owner IS NULL THEN coalesce((SELECT players FROM deck_players WHERE deck=decks.id),0) END AS players,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
         )
         .all(name),
       matches: db
