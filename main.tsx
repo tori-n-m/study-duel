@@ -1,0 +1,580 @@
+import { createRoot } from "react-dom/client";
+import { useEffect, useState } from "react";
+import {
+  Swords,
+  Orbit,
+  Braces,
+  Feather,
+  Layers,
+  Plus,
+  ArrowRight,
+  Flame,
+  Trophy,
+  Link2,
+  Timer,
+  LogOut,
+} from "lucide-react";
+import "@fontsource-variable/dm-sans";
+import "./style.css";
+import type { Card } from "./game";
+type Listing = {
+  id: string;
+  title: string;
+  count: number;
+  subject: string;
+  guest?: string;
+  host?: string;
+};
+type Home = {
+  user?: { name: string; rating: number; streak: number };
+  ai: boolean;
+  decks: Listing[];
+  matches: Listing[];
+};
+type Game = {
+  index: number;
+  title: string;
+  invite: boolean;
+  host: string;
+  ranked: boolean;
+  rival: string;
+  remaining: number;
+  prompt: string;
+  choices: string[];
+  score: number;
+  feedback?: { answer: number; why: string; correct: boolean; choice: number };
+  delta?: number;
+  opponentScore?: number;
+};
+const match = location.hash.slice(1);
+const go = (id = "") => {
+  location.hash = id;
+  location.reload();
+};
+async function api(op: string, body = {}) {
+  const res = await fetch("/api/" + op, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 429)
+    throw Error("Too many requests. Try again in a minute.");
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error);
+  return data;
+}
+function App() {
+  const [home, H] = useState<Home>(),
+    [game, G] = useState<Game>(),
+    [error, E] = useState(""),
+    [busy, B] = useState(false),
+    [page, P] = useState("home"),
+    [signup, S] = useState(true),
+    [seconds, T] = useState(15),
+    [copied, C] = useState(false);
+  const user = home?.user;
+  async function run(fn: () => Promise<void>) {
+    B(true);
+    E("");
+    try {
+      await fn();
+    } catch (e) {
+      E((e as Error).message);
+    } finally {
+      B(false);
+    }
+  }
+  async function play(op: string, choice?: number) {
+    const g = await api(op, { id: match, index: game?.index, choice });
+    T(Math.max(0, Math.ceil(g.remaining / 1000)));
+    G(g);
+  }
+  useEffect(() => {
+    run(async () => {
+      const h = await api("home");
+      H(h);
+      if (match && h.user) await play("view");
+    });
+  }, []);
+  useEffect(() => {
+    if (!game?.choices || game.feedback) return;
+    const end = Date.now() + game.remaining;
+    const timer = setInterval(() => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      T(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(timer);
+        run(() => play("answer", -1));
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [game]);
+  const [selected, D] = useState<Listing>();
+  const auth = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const body = Object.fromEntries(new FormData(e.currentTarget));
+        run(async () => {
+          await api("auth", { ...body, register: signup });
+          location.reload();
+        });
+      }}
+    >
+      <h2>{signup ? "Create your player" : "Welcome back"}</h2>
+      <p>
+        {match
+          ? "Sign in to open your challenge."
+          : "Save your decks, scores and win streak."}
+      </p>
+      <input
+        required
+        name="name"
+        pattern="[A-Za-z0-9_]{3,20}"
+        placeholder="Player name"
+        aria-label="Player name"
+        autoComplete="username"
+      />
+      <input
+        required
+        name="password"
+        type="password"
+        minLength={8}
+        placeholder="Password · 8+ characters"
+        aria-label="Password"
+        autoComplete={signup ? "new-password" : "current-password"}
+      />
+      <button className="primary">
+        {signup ? "Create account" : "Sign in"} <ArrowRight />
+      </button>
+      <button type="button" onClick={() => S(!signup)}>
+        {signup ? "Already playing? Sign in" : "Create an account"}
+      </button>
+    </form>
+  );
+  function start(d: Listing, ranked: boolean) {
+    if (!user) return P("login");
+    run(async () => go((await api("start", { deck: d.id, ranked })).id));
+  }
+  const share = (
+    <button
+      onClick={() =>
+        run(async () => {
+          await navigator.clipboard.writeText(location.href);
+          C(true);
+        })
+      }
+    >
+      <Link2 />
+      {copied ? "Copied!" : "Copy challenge link"}
+    </button>
+  );
+  const g = game,
+    f = g?.feedback;
+  return (
+    <>
+      <header>
+        <nav>
+          <a href="/" className="logo">
+            <Swords />
+            Study Duel
+          </a>
+          <div className="grow" />
+          {user ? (
+            <>
+              <span>
+                <Trophy />
+                {user.rating}
+              </span>
+              <span>
+                <Flame />
+                {user.streak}
+              </span>
+              <b>{user.name}</b>
+              <button
+                aria-label="Sign out"
+                onClick={() =>
+                  run(async () => {
+                    await api("logout");
+                    go();
+                  })
+                }
+              >
+                <LogOut />
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={() => {
+                S(false);
+                P("login");
+              }}
+            >
+              Sign in
+            </button>
+          )}
+        </nav>
+      </header>
+      <main aria-busy={busy}>
+        {error && (
+          <div role="alert">
+            {error} <a href="/">Home</a>
+          </div>
+        )}
+        {!home ? null : !user && (match || page === "login") ? (
+          auth
+        ) : page === "create" ? (
+          <Create ai={home.ai} run={run} busy={busy} />
+        ) : g ? (
+          <article>
+            <small>{g.title}</small>
+            {g.invite ? (
+              <>
+                <h2>{g.host} challenged you</h2>
+                <p>7 questions · 15 seconds each · Ranked</p>
+                <button
+                  className="primary"
+                  onClick={() => run(() => play("join"))}
+                >
+                  Accept duel
+                </button>
+              </>
+            ) : g.index === 7 ? (
+              <>
+                <h2>
+                  {!g.ranked
+                    ? "Practice complete"
+                    : g.delta === undefined
+                      ? "Waiting for your rival"
+                      : g.score === g.opponentScore
+                        ? "Draw"
+                        : g.score > g.opponentScore!
+                          ? "Victory!"
+                          : "Defeat"}
+                </h2>
+                <h1>{g.score} / 7</h1>
+                {g.delta !== undefined ? (
+                  <p>
+                    {g.rival} scored {g.opponentScore} / 7 ·{" "}
+                    {g.delta >= 0 ? "+" : ""}
+                    {g.delta} Elo · {user?.streak} win streak
+                  </p>
+                ) : (
+                  g.ranked && (
+                    <>
+                      {!g.rival && share}
+                      <button onClick={() => location.reload()}>
+                        Refresh result
+                      </button>
+                    </>
+                  )
+                )}
+                <button className="primary" onClick={() => go()}>
+                  Back to decks
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between my-5">
+                  <b>Question {g.index + 1} of 7</b>
+                  <span>
+                    <Timer />
+                    {seconds}s
+                  </span>
+                </div>
+                <progress max={15} value={seconds} />
+                <h2>{g.prompt}</h2>
+                {g.choices.map((c, i) => (
+                  <button
+                    key={i}
+                    disabled={busy || !!f}
+                    className={
+                      "choice " +
+                      (f?.answer === i
+                        ? "right"
+                        : f?.choice === i
+                          ? "wrong"
+                          : "")
+                    }
+                    onClick={() => run(() => play("answer", i))}
+                  >
+                    <b>{"ABCD"[i]}</b>
+                    {c}
+                  </button>
+                ))}
+                {f && (
+                  <>
+                    <p>
+                      <strong>
+                        {f.correct
+                          ? "Correct!"
+                          : f.choice < 0
+                            ? "Time’s up."
+                            : "Incorrect."}
+                      </strong>{" "}
+                      {f.why}
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={() => run(() => play("next"))}
+                    >
+                      {g.index === 6 ? "See result" : "Next question"}
+                      <ArrowRight />
+                    </button>
+                  </>
+                )}
+              </>
+            )}
+          </article>
+        ) : match ? null : selected ? (
+          <article>
+            <small>{selected.subject}</small>
+            <h2>{selected.title}</h2>
+            <p>7 questions · 15 seconds each</p>
+            <button className="primary" onClick={() => start(selected, true)}>
+              <Swords />
+              Start ranked duel
+            </button>
+            <button onClick={() => start(selected, false)}>
+              Solo practice
+            </button>
+            <p>
+              Play your round first, then copy the link for a friend. Solo
+              practice won’t affect your rating.
+            </p>
+            <button onClick={() => D(undefined)}>Back</button>
+          </article>
+        ) : (
+          <>
+            <section>
+              <div>
+                <small>01 / 07 &nbsp; • &nbsp; 15 SEC PER QUESTION</small>
+                <h1>
+                  Put your notes
+                  <br />
+                  to the test.
+                </h1>
+                <p>Practice solo or challenge a friend to a duel.</p>
+                <button
+                  className="primary"
+                  onClick={() => P(user ? "create" : "login")}
+                >
+                  <Plus />
+                  New deck
+                </button>
+              </div>
+              <div className="art" aria-hidden>
+                <i />
+                <i />
+                <i>
+                  <Swords />
+                </i>
+                <em>✦</em>
+                <em>✦</em>
+              </div>
+            </section>
+            <h2>Deck library</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {home.decks.map((d) => {
+                const Icon =
+                  d.subject === "Computing"
+                    ? Braces
+                    : d.subject === "Literature"
+                      ? Feather
+                      : d.subject === "Astronomy"
+                        ? Orbit
+                        : Layers;
+                return (
+                  <button key={d.id} className="tile" onClick={() => D(d)}>
+                    <Icon />
+                    <small>{d.subject}</small>
+                    <h3>{d.title}</h3>
+                    <span>
+                      {d.count} questions <ArrowRight />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {!!home.matches.length && (
+              <>
+                <h2>Recent rounds</h2>
+                {home.matches.map((m) => (
+                  <button
+                    className="choice"
+                    key={m.id}
+                    onClick={() => go(m.id)}
+                  >
+                    {m.title}
+                    <span className="ml-auto">
+                      {m.guest
+                        ? "vs " + (m.host === user?.name ? m.guest : m.host)
+                        : "Open"}{" "}
+                      <ArrowRight />
+                    </span>
+                  </button>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+function Create({
+  ai,
+  run,
+  busy,
+}: {
+  ai: boolean;
+  run: (fn: () => Promise<void>) => void;
+  busy: boolean;
+}) {
+  const [cards, K] = useState<Card[]>([]),
+    [title, L] = useState(""),
+    [text, X] = useState(""),
+    [auto, A] = useState(false),
+    [file, F] = useState<File>();
+  return (
+    <article>
+      <h2>New deck</h2>
+      <input
+        placeholder="Deck title"
+        maxLength={70}
+        value={title}
+        onChange={(e) => L(e.target.value)}
+      />
+      {!cards.length ? (
+        <>
+          <p>
+            Enter 7–50 lines in the format term: definition, or import a text
+            file.
+          </p>
+          {ai && (
+            <label>
+              <input
+                type="checkbox"
+                checked={auto}
+                onChange={(e) => {
+                  A(e.target.checked);
+                  F(undefined);
+                }}
+              />{" "}
+              Send notes to Gemini for AI questions
+            </label>
+          )}
+          <textarea
+            rows={8}
+            placeholder="Orbit: The path of one body around another"
+            value={text}
+            onChange={(e) => X(e.target.value)}
+          />
+          <input
+            key={String(auto)}
+            type="file"
+            accept={auto ? ".txt,.pdf,.docx,.png,.jpg,.jpeg" : ".txt"}
+            onChange={(e) => F(e.target.files?.[0])}
+          />
+          <button
+            disabled={busy}
+            className="primary"
+            onClick={() =>
+              run(async () => {
+                if (file && file.size > 5000000)
+                  throw Error("Choose a file under 5 MB.");
+                const plain = file?.name.toLowerCase().endsWith(".txt");
+                const data =
+                  file && !plain
+                    ? await new Promise<string>((resolve, reject) => {
+                        const r = new FileReader();
+                        r.onload = () =>
+                          resolve(String(r.result).split(",")[1]);
+                        r.onerror = reject;
+                        r.readAsDataURL(file);
+                      })
+                    : "";
+                K(
+                  await api("draft", {
+                    text: file && plain ? await file.text() : text,
+                    ai: auto,
+                    data,
+                    mime: file?.name.endsWith(".docx") ? "docx" : file?.type,
+                  }),
+                );
+              })
+            }
+          >
+            {busy ? "Preparing…" : "Preview questions"}
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            Review each question and select the correct answer. Keep at least
+            seven.
+          </p>
+          {cards.map((c, i) => (
+            <fieldset key={i}>
+              <b>Question {i + 1}</b>
+              <textarea
+                value={c.prompt}
+                onChange={(e) => {
+                  c.prompt = e.target.value;
+                  K([...cards]);
+                }}
+              />
+              {c.choices.map((v, j) => (
+                <label className="flex gap-3" key={j}>
+                  <input
+                    type="radio"
+                    name={"q" + i}
+                    checked={c.answer === j}
+                    onChange={() => {
+                      c.answer = j;
+                      K([...cards]);
+                    }}
+                  />
+                  <input
+                    value={v}
+                    onChange={(e) => {
+                      c.choices[j] = e.target.value;
+                      K([...cards]);
+                    }}
+                  />
+                </label>
+              ))}
+              <textarea
+                value={c.why}
+                onChange={(e) => {
+                  c.why = e.target.value;
+                  K([...cards]);
+                }}
+              />
+              <button
+                disabled={cards.length <= 7}
+                onClick={() => K(cards.filter((q) => q !== c))}
+              >
+                Remove
+              </button>
+            </fieldset>
+          ))}
+          <button onClick={() => K([])}>Edit source</button>
+          <button
+            disabled={busy || !title.trim()}
+            className="primary"
+            onClick={() =>
+              run(async () => {
+                await api("save", { title, cards });
+                go();
+              })
+            }
+          >
+            Save deck
+          </button>
+        </>
+      )}
+    </article>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
