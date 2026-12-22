@@ -18,6 +18,12 @@ export function PhoneJoin() {
   const [pin, change] = useState(
     new URLSearchParams(location.search).get("pin") ?? "",
   );
+  const [profile, remember] = useState<{
+    name?: string;
+    rating?: number;
+    resume?: string;
+    title?: string;
+  }>({});
   const [player, set] = useState<{ name: string; rating: number }>(),
     [error, warn] = useState(""),
     [busy, lock] = useState(false);
@@ -34,6 +40,9 @@ export function PhoneJoin() {
     }
   }
   useEffect(() => {
+    void post("phone", { action: "profile" })
+      .then(remember)
+      .catch(() => warn("Check your Wi-Fi connection and try again."));
     if (/^\d{6}$/.test(pin)) void enter("resume");
   }, []);
   return (
@@ -41,9 +50,7 @@ export function PhoneJoin() {
       <h1 className="phoneTitle">Study Duel</h1>
       {player ? (
         <>
-          <p className="phoneTitle">
-            {player.name} · Elo {player.rating}
-          </p>
+          <p className="phoneTitle">{player.name}</p>
           <Arena
             phone
             name={player.name}
@@ -62,6 +69,16 @@ export function PhoneJoin() {
           }}
         >
           <h2>Join Live Knockout</h2>
+          {profile.name && (
+            <p>
+              Playing as <strong>{profile.name}</strong> · {profile.rating} Elo
+            </p>
+          )}
+          {profile.resume && (
+            <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>
+              Resume Knockout · {profile.title}
+            </a>
+          )}
           <label>
             Game code
             <input
@@ -76,15 +93,17 @@ export function PhoneJoin() {
               }
             />
           </label>
-          <label>
-            Nickname
-            <input
-              name="nickname"
-              autoComplete="off"
-              placeholder="First visit only"
-              maxLength={14}
-            />
-          </label>
+          {!profile.name && (
+            <label>
+              Nickname
+              <input
+                name="nickname"
+                autoComplete="off"
+                placeholder="First visit only"
+                maxLength={14}
+              />
+            </label>
+          )}
           <button disabled={busy} className="primary">
             Join game
           </button>

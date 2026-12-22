@@ -88,6 +88,6 @@ Survivors rank first, then eliminated players in reverse order of elimination. C
 
 1. On the computer, open a shared deck in Live Knockout and click **Enable phone joining**. Use the production preview after building.
 2. Connect phones to the same trusted home network. Scan the QR code or open the displayed address and enter the six-digit game code. Use the lobby address, since the computer IP can change.
-3. Pick a nickname on the first visit and tap **Ready to play**. The host starts the match once all guests confirm.
+3. Pick a nickname on the first visit and tap **Ready to play**. The host starts the match once all guests confirm. If the tab closes, open the same join address in that phone browser and choose **Resume Knockout** to recover a live game without its code.
 
 Phone joining uses a separate HTTP listener on port 5175 and a private IPv4 /24 network. Only the join page, assets and phone game endpoint are served there. If Windows prompts, allow access only on your trusted private network. Guest Wi-Fi may isolate devices. Do not forward this port to the internet. Codes are temporary and stop working when the server restarts. A browser cookie identifies the phone player for up to 90 days on this IP. Clearing cookies, changing browsers or switching host IPs can lose access to that rating. Phone ratings are separate from desktop accounts.

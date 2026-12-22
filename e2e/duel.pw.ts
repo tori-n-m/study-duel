@@ -415,6 +415,11 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.getByText("Start knockout").click();
   await phone.locator(".choice").first().click();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  await phone.goto(url);
+  await expect(phone.getByText(/Playing as Sky#/)).toBeVisible();
+  await expect(phone.getByLabel("Nickname")).toHaveCount(0);
+  await phone.getByRole("link", { name: /Resume Knockout/ }).click();
+  await expect(phone.getByText(/Answer locked/)).toBeVisible();
   await phone.reload();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
   expect(

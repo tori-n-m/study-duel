@@ -54,15 +54,32 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
       if (req.headers.origin !== origin || !req.is("application/json"))
         return res.sendStatus(403);
       const b = req.body ?? {};
-      const pin = String(b.code ?? "");
-      const room = links.get(pin);
-      if (!room || room.expires < Date.now())
-        return fail("Check the six-digit code. This game may have closed.");
       const token =
         req.headers.cookie?.match(/(?:^|; )phone=([a-f0-9]{64})/)?.[1] ?? "";
       let name = db
         .prepare("SELECT name FROM phone_players WHERE token=? AND expires>?")
         .get(digest(token), Date.now())?.name as string | undefined;
+      if (b.action === "profile") {
+        if (!name) return res.json({});
+        const active = live.current(name);
+        const resume =
+          active &&
+          [...links].find(
+            ([, link]) =>
+              link.code === active.code && link.expires > Date.now(),
+          )?.[0];
+        return res.json({
+          name,
+          rating: db.prepare("SELECT rating FROM users WHERE name=?").get(name)
+            ?.rating,
+          resume,
+          title: active?.title,
+        });
+      }
+      const pin = String(b.code ?? "");
+      const room = links.get(pin);
+      if (!room || room.expires < Date.now())
+        return fail("Check the six-digit code. This game may have closed.");
       if (b.action === "enter" && !name) {
         const nick = String(b.nickname ?? "").trim();
         if (!/^[a-zA-Z0-9_]{2,14}$/.test(nick))
