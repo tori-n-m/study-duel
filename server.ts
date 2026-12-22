@@ -1,3 +1,4 @@
+import { phoneRooms } from "./phones";
 import { arena, request as arenaRequest } from "./arena";
 import { buildBank, counts } from "./curriculum/index";
 import { sharedSchema } from "./game";
@@ -135,7 +136,16 @@ app.use(
   },
 );
 app.use("/api/arena", rateLimit({ windowMs: 60000, limit: 1500 }));
-app.use("/api/auth", rateLimit({ windowMs: 60000, limit: 12 }));
+app.use(
+  "/api/auth",
+  rateLimit({
+    windowMs: 60000,
+    limit:
+      process.env.DUEL_DB === ":memory:" && process.env.NODE_ENV === "test"
+        ? 30
+        : 12,
+  }),
+);
 app.use("/api/draft", rateLimit({ windowMs: 60000, limit: 6 }));
 type Round = {
   picks?: number[];
@@ -158,6 +168,7 @@ const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
 const live = arena(db);
+const enablePhones = phoneRooms(db, live);
 setInterval(() => live.tick(), 500).unref();
 app.post("/api/:op", async (req, res) => {
   const b = req.body,
@@ -225,6 +236,11 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "enablePhones") {
+    if (req.headers.origin !== "http://" + req.headers.host)
+      return fail("Use the local host page.");
+    return res.json(await enablePhones(name, z.string().parse(b.code)));
+  }
   if (op === "arena") {
     const result = live.play(name, arenaRequest.parse(b));
     return "error" in result ? fail(result.error!) : res.json(result);

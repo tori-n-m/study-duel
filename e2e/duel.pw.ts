@@ -376,3 +376,53 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   ]);
   await guest.close();
 });
+
+test("phone game code, join link and reconnect are isolated from desktop APIs", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await page.locator("#library").getByText("Our solar system").click();
+  await page.getByText("Live Knockout").click();
+  await register(page, "phonehost");
+  await page.getByText("Live Knockout", { exact: false }).first().click();
+  await page.getByText("Enable phone joining").click();
+  await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
+  const pin = await page.locator(".phoneInvite output").innerText();
+  const url = "http://127.0.0.1:5300/join";
+  const phone = await browser.newPage({
+    viewport: { width: 360, height: 740 },
+  });
+  await phone.goto(url);
+  expect(
+    (
+      await phone.request.post("http://127.0.0.1:5300/api/home", { data: {} })
+    ).status(),
+  ).toBe(404);
+  await phone.getByLabel("Game code").fill("000000");
+  await phone.getByLabel("Nickname").fill("Sky");
+  await phone.getByText("Join game").click();
+  await expect(phone.getByRole("alert")).toContainText("Check");
+  await phone.getByLabel("Game code").fill(pin);
+  await phone.getByText("Join game").click();
+  await phone.getByText("Ready to play").click();
+  const second = await browser.newPage();
+  await second.goto(url + "?pin=" + pin);
+  await expect(second.getByLabel("Game code")).toHaveValue(pin);
+  await second.getByLabel("Nickname").fill("Alex");
+  await second.getByText("Join game").click();
+  await second.getByText("Ready to play").click();
+  await page.getByText("Start knockout").click();
+  await phone.locator(".choice").first().click();
+  await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  await phone.reload();
+  await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  expect(
+    await phone.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await second.locator(".choice").last().click();
+  await page.locator(".choice").first().click();
+  await expect(phone.locator("[data-correct=true]")).toHaveCount(1);
+  await phone.close();
+  await second.close();
+});

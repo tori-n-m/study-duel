@@ -1,3 +1,4 @@
+import { InvitePhones } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio } from "lucide-react";
@@ -29,10 +30,12 @@ type State = {
   left?: boolean;
 };
 export function Arena({
+  phone = false,
   name,
   code,
   api,
 }: {
+  phone?: boolean;
   name: string;
   code: string;
   api: (op: string, body: object) => Promise<State>;
@@ -113,24 +116,31 @@ export function Arena({
                 </button>
               ) : (
                 <>
-                  <button
-                    className="primary"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(location.href);
-                        copy(true);
-                      } catch {
-                        warn("Copy the room URL from your address bar.");
-                      }
-                    }}
-                  >
-                    <Copy size={16} />
-                    {copied ? "Link copied" : "Copy invite link"}
-                  </button>
-                  <small>
-                    Open the link in another browser profile on this PC. Lobby
-                    closes in {Math.ceil(room.remaining / 60000)} min.
-                  </small>
+                  {!phone && room.host === name && (
+                    <InvitePhones api={api} code={code} />
+                  )}
+                  {!phone && (
+                    <>
+                      <button
+                        className="primary"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(location.href);
+                            copy(true);
+                          } catch {
+                            warn("Copy the room URL from your address bar.");
+                          }
+                        }}
+                      >
+                        <Copy size={16} />
+                        {copied ? "Link copied" : "Copy invite link"}
+                      </button>
+                      <small>
+                        Open the link in another browser profile on this PC.
+                        Lobby closes in {Math.ceil(room.remaining / 60000)} min.
+                      </small>
+                    </>
+                  )}
                   {room.host === name ? (
                     <button
                       className="primary"

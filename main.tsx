@@ -1,3 +1,4 @@
+import { PhoneJoin } from "./PhoneJoin";
 import { Review, type ReviewItem } from "./Review";
 import { Arena } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
@@ -1036,4 +1037,6 @@ function Create({
     </article>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  location.pathname === "/join" ? <PhoneJoin /> : <App />,
+);

@@ -78,8 +78,16 @@ Additional course references include [Harvard CS50P](https://cs50.harvard.edu/py
 
 ## Live Knockout
 
-Sign in, choose a shared deck and difficulty, and select **Live Knockout**. Copy the invite link and open it in another browser profile on the same PC. The preview listens on loopback only. A separate account must accept the invitation. The first player hosts and can start with 2 to 16 players. Guests confirm with **Ready to play**. Readiness expires after ten seconds without lobby updates. The host can remove unready guests before starting. After play, **Review answers** shows your own questions and explanations, with a missed-only filter. If the host leaves through the lobby button, the next player takes over. Unstarted invitations expire after 30 minutes.
+Sign in, choose a shared deck and difficulty, and select **Live Knockout**. Copy the invite link and open it in another browser profile on the same PC. The full preview stays on loopback. To invite phones, follow the steps below. A separate account must accept the invitation. The first player hosts and can start with 2 to 16 players. Guests confirm with **Ready to play**. Readiness expires after ten seconds without lobby updates. The host can remove unready guests before starting. After play, **Review answers** shows your own questions and explanations, with a missed-only filter. If the host leaves through the lobby button, the next player takes over. Unstarted invitations expire after 30 minutes.
 
 Every player starts with three lives. Each question closes after 15 seconds or once all remaining players lock in. Wrong or missing answers cost one life. A 4.5-second review shows the solution and explanation. After elimination the server withholds future questions and ignores further answers. The game ends after seven questions or when fewer than two players remain.
 
 Survivors rank first, then eliminated players in reverse order of elimination. Correct answers break ties within each group. Exact ties share a rank. Each player's Elo change averages their head-to-head Elo changes against all other participants using pre-result ratings. One room counts as one rated game. Only an outright winner extends their streak. Each account can participate in one Knockout room at a time. Use **Resume Knockout** on the home screen or reopen the invite link with the same account to reconnect. Clocks continue during disconnects and elapsed deadlines are processed when the server restarts.
+
+### Joining from a phone
+
+1. On the computer, open a shared deck in Live Knockout and click **Enable phone joining**. Use the production preview after building.
+2. Connect phones to the same trusted home network. Scan the QR code or open the displayed address and enter the six-digit game code. Use the lobby address, since the computer IP can change.
+3. Pick a nickname on the first visit and tap **Ready to play**. The host starts the match once all guests confirm.
+
+Phone joining uses a separate HTTP listener on port 5175 and a private IPv4 /24 network. Only the join page, assets and phone game endpoint are served there. If Windows prompts, allow access only on your trusted private network. Guest Wi-Fi may isolate devices. Do not forward this port to the internet. Codes are temporary and stop working when the server restarts. A browser cookie identifies the phone player for up to 90 days on this IP. Clearing cookies, changing browsers or switching host IPs can lose access to that rating. Phone ratings are separate from desktop accounts.
