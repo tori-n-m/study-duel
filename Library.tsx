@@ -1,0 +1,279 @@
+import { useState, type CSSProperties } from "react";
+import {
+  Dna,
+  FlaskConical,
+  ChartNoAxesColumn,
+  Brain,
+  TrendingUp,
+  Radical,
+  Orbit,
+  Feather,
+  Braces,
+  Layers,
+  Search,
+  ArrowUpRight,
+  Users,
+  Flame,
+  Plus,
+  ArrowDown,
+  LibraryBig,
+  type LucideIcon,
+} from "lucide-react";
+type Deck = {
+  id: string;
+  title: string;
+  count: number;
+  subject: string;
+  players?: number;
+};
+const subjects: Record<string, [LucideIcon, string, string, string]> = {
+  Biology: [Dna, "#bdf3db", "#0a674f", "Science"],
+  Calculus: [Radical, "#e0d8ff", "#5634b7", "Math"],
+  Chemistry: [FlaskConical, "#ffd6bc", "#a63f1d", "Science"],
+  Astronomy: [Orbit, "#d5e2ff", "#284f9b", "Science"],
+  Statistics: [ChartNoAxesColumn, "#ffe7a4", "#815109", "Math"],
+  Economics: [TrendingUp, "#c3eeff", "#125876", "Social science"],
+  Psychology: [Brain, "#ffd7ea", "#9c2961", "Social science"],
+  Computing: [Braces, "#d2f2cc", "#25622d", "Technology"],
+  Literature: [Feather, "#ffe5be", "#803d18", "Humanities"],
+  "My notes": [Layers, "#e1defc", "#59379c", "My decks"],
+};
+function Knight({ flip = false }: { flip?: boolean }) {
+  const hue = flip ? "#c5fc69" : "#b49aff",
+    shade = flip ? "#76ba33" : "#7854e5";
+  return (
+    <g
+      transform={flip ? "translate(500 0) scale(-1 1)" : ""}
+      stroke="#191639"
+      strokeWidth="5"
+      strokeLinejoin="round"
+    >
+      <path
+        fill={shade}
+        d="M125 112 Q103 63 50 102 Q25 122 1 103 Q30 109 42 74 Q65 20 124 47 L112 32 Q161 53 145 103Z"
+      />
+      <path fill={hue} stroke="none" d="M33 95Q77 15 129 77 Q88 52 33 95" />
+      <path fill={hue} d="M111 105L104 83L142 75L153 99Z" />
+      <path fill={shade} d="M33 296Q52 217 127 203L164 216L196 296Z" />
+      <path fill={hue} d="M29 296L57 239L111 221L158 259L126 296Z" />
+      <path fill="#25234b" d="M99 187L84 226L163 254L179 192Z" />
+      <path
+        fill={hue}
+        d="M71 158Q71 100 128 92Q186 81 207 151L194 198L123 216L77 192Z"
+      />
+      <path
+        fill="white"
+        stroke="none"
+        opacity=".6"
+        d="M85 142Q97 99 152 102Q105 111 85 142"
+      />
+      <path fill={shade} d="M148 92L166 85L203 148L180 143Z" />
+      <path fill="#232042" d="M117 136L222 151L206 187L131 187Z" />
+      <path fill="#fff" stroke="none" d="M151 151L201 161Q159 179 151 151" />
+      <path fill={hue} d="M115 138L144 179L210 172L218 204L169 237L106 200Z" />
+      <path fill={shade} stroke="none" d="M145 184L164 229L112 198L118 153Z" />
+      <circle cx="113" cy="156" r="12" fill={shade} />
+      <path
+        d="M161 191L169 214M177 188L184 207M193 186L198 198"
+        strokeLinecap="round"
+      />
+      <path fill="white" stroke="none" d="M61 245L107 230L124 243L102 239Z" />
+    </g>
+  );
+}
+function Arena() {
+  return (
+    <svg className="arena" viewBox="0 0 500 290" aria-hidden="true">
+      <defs>
+        <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
+          <circle cx="3" cy="3" r="1.4" fill="#fff" opacity=".25" />
+        </pattern>
+      </defs>
+      <circle cx="250" cy="200" r="183" fill="url(#dots)" />
+      <circle cx="250" cy="200" r="173" stroke="#ffffff33" fill="none" />
+      <circle cx="250" cy="200" r="146" fill="#ffffff0f" />
+      <Knight />
+      <Knight flip />
+      <path fill="#fffbd1" d="M280 30L224 136H248L226 229L281 116H256Z" />
+      {[
+        [48, 172],
+        [195, 47],
+        [306, 83],
+        [442, 191],
+        [380, 30],
+        [99, 20],
+      ].map(([x, y], i) => (
+        <path
+          key={x}
+          transform={
+            "translate(" + x + " " + y + ") scale(" + (i % 2 ? 0.6 : 1) + ")"
+          }
+          fill="#fff"
+          d="M0 -14Q1 -1 11 0Q1 1 0 14Q-1 1 -11 0Q-1 -1 0 -14"
+        />
+      ))}
+    </svg>
+  );
+}
+function Tile({
+  d,
+  open,
+  feature,
+}: {
+  d: Deck;
+  open: () => void;
+  feature?: boolean;
+}) {
+  const [Icon, bg, ink] = subjects[d.subject] ?? subjects["My notes"];
+  return (
+    <button
+      className={feature ? "tile featured" : "tile compact"}
+      style={{ "--tint": bg, "--ink": ink } as CSSProperties}
+      onClick={open}
+    >
+      <div className="cover">
+        <Icon strokeWidth={1.65} />
+      </div>
+      <div className="tileBody">
+        <small>{d.subject}</small>
+        <h3>{d.title}</h3>
+        <div className="meta">
+          {d.count} questions{" "}
+          {d.players ? (
+            <>
+              <Users size={15} />
+              {d.players} {d.players === 1 ? "player" : "players"}
+            </>
+          ) : null}
+        </div>
+      </div>
+      <ArrowUpRight size={19} className="corner" />
+    </button>
+  );
+}
+export function Library<T extends Deck>({
+  decks,
+  choose,
+  create,
+}: {
+  decks: T[];
+  choose: (d: T) => void;
+  create: () => void;
+}) {
+  const [query, Q] = useState(""),
+    [group, G] = useState("All");
+  const popular = decks
+    .filter((d) => (d.players ?? 0) >= 2)
+    .sort((a, b) => b.players! - a.players!);
+  const trending = popular.length >= 3;
+  const picks = trending
+    ? popular.slice(0, 3)
+    : decks
+        .filter((d) => ["Biology", "Calculus", "Chemistry"].includes(d.id))
+        .reverse();
+
+  const list = decks.filter(
+    (d) =>
+      (group === "All" || subjects[d.subject]?.[3] === group) &&
+      (d.title + " " + d.subject)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  return (
+    <>
+      <section className="hero">
+        <div className="intro">
+          <small>7 questions &nbsp; / &nbsp; 15 seconds each</small>
+          <h1>
+            Pick a deck.
+            <br />
+            <i>Play to win.</i>
+          </h1>
+          <p>Practice solo or play a ranked duel.</p>
+          <button className="primary" onClick={create}>
+            <Plus size={19} />
+            New deck
+          </button>
+          <a
+            href="#library"
+            onClick={(e) => {
+              e.preventDefault();
+              G("All");
+              Q("");
+              document.getElementById("library")?.scrollIntoView();
+            }}
+          >
+            Browse all <ArrowDown size={17} />
+          </a>
+        </div>
+        <Arena />
+      </section>
+      {picks.length > 0 && (
+        <>
+          <h2 className="titleRow">
+            <Flame />
+            {trending ? "Popular decks" : "Featured decks"}
+          </h2>
+          <div className="shelf">
+            {picks.map((d) => (
+              <Tile key={d.id} d={d} feature open={() => choose(d)} />
+            ))}
+          </div>
+        </>
+      )}
+      <div id="library">
+        <div className="tools">
+          <h2 className="titleRow">
+            <LibraryBig />
+            Deck library
+          </h2>
+          <label className="search">
+            <Search size={18} />
+            <input
+              type="search"
+              aria-label="Search decks"
+              placeholder="Search decks"
+              value={query}
+              onChange={(e) => Q(e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="filters">
+          {[
+            "All",
+            "My decks",
+            "Science",
+            "Math",
+            "Social science",
+            "Technology",
+            "Humanities",
+          ].map((f) => (
+            <button key={f} aria-pressed={group === f} onClick={() => G(f)}>
+              {f}
+            </button>
+          ))}
+        </div>
+        <div className="shelf">
+          {list.map((d) => (
+            <Tile key={d.id} d={d} open={() => choose(d)} />
+          ))}
+        </div>
+        {!list.length && (
+          <p role="status">
+            {group === "My decks" && !query
+              ? "Your saved decks will appear here."
+              : "No matching decks."}
+            <button
+              onClick={() => {
+                G("All");
+                Q("");
+              }}
+            >
+              Clear filters
+            </button>
+          </p>
+        )}
+      </div>
+    </>
+  );
+}

@@ -13,7 +13,7 @@ async function round(p: Page) {
 }
 test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.goto("/");
-  await page.getByText("Our solar system").click();
+  await page.locator("#library").getByText("Our solar system").click();
   await page.getByText("Start ranked duel").click();
   await register(page, "playerone");
   await expect(
@@ -54,6 +54,18 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const download = other.waitForEvent("download");
   await other.getByText("Download result card").click();
   expect((await download).suggestedFilename()).toBe("study-duel.png");
+  const profile = home.user;
+  expect(
+    home.decks.find((d: { id: string }) => d.id === "Astronomy").players,
+  ).toBe(2);
+  await page.request.post("/api/logout", { data: {} });
+  await page.request.post("/api/auth", {
+    data: { name: "playerone", password: "example-only", register: false },
+  });
+  const restored = await (
+    await page.request.post("/api/home", { data: {} })
+  ).json();
+  expect(restored.user).toEqual(profile);
   await other.close();
 });
 test("imports glossary text, edits a question and practices without rating changes", async ({
@@ -221,7 +233,7 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   page,
 }) => {
   await page.goto("/");
-  await page.getByText("Our solar system").click();
+  await page.locator("#library").getByText("Our solar system").click();
   await page.getByText("Start ranked duel").click();
   await register(page, "keyboard_player");
   await expect(
@@ -248,4 +260,42 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   ).json();
   expect(game.untimed).toBe(false);
   expect(game.remaining).toBe(15000);
+});
+
+test("mobile course filters and distinct popularity", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  await expect(page.getByText("Featured decks")).toBeVisible();
+  await page.getByRole("button", { name: "Math", exact: true }).click();
+  await expect(page.locator("#library .tile")).toHaveCount(2);
+  await page.getByRole("searchbox").fill("deriv");
+  await expect(page.locator("#library .tile")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    375,
+  );
+  async function post(op: string, data: object) {
+    const res = await request.post("/api/" + op, { data });
+    expect(res.ok()).toBeTruthy();
+    return res.json();
+  }
+  await post("auth", {
+    name: "repeat_student",
+    password: "example-only",
+    register: true,
+  });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { id } = await post("start", { deck: "Biology", ranked: false });
+    await post("view", { id });
+    for (let index = 0; index < 7; index++) {
+      await post("answer", { id, index, choice: 0 });
+      await post("next", { id, index });
+    }
+  }
+  const home = await post("home", {});
+  expect(
+    home.decks.find((d: { id: string }) => d.id === "Biology").players,
+  ).toBe(1);
 });

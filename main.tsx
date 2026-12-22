@@ -1,13 +1,9 @@
+import { Library } from "./Library";
 import { downloadResult } from "./result";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import {
   Swords,
-  Orbit,
-  Braces,
-  Feather,
-  Layers,
-  Plus,
   ArrowRight,
   Flame,
   Trophy,
@@ -459,10 +455,10 @@ function App() {
             <>
               <span>
                 <Trophy />
-                {user.rating}
+                {user.rating} Elo
               </span>
               <span>
-                <Flame />
+                <Flame aria-label="Win streak" />
                 {user.streak}
               </span>
               <b>{user.name}</b>
@@ -697,59 +693,14 @@ function App() {
           </article>
         ) : (
           <>
-            <section>
-              <div>
-                <small>7 QUESTIONS &nbsp; • &nbsp; 15 SEC PER QUESTION</small>
-                <h1>
-                  Put your notes
-                  <br />
-                  to the test.
-                </h1>
-                <p>Practice solo or challenge a friend to a duel.</p>
-                <button
-                  className="primary"
-                  onClick={() => {
-                    afterLogin.current = "create";
-                    P(user ? "create" : "login");
-                  }}
-                >
-                  <Plus />
-                  New deck
-                </button>
-              </div>
-              <div className="art" aria-hidden>
-                <i />
-                <i />
-                <i>
-                  <Swords />
-                </i>
-                <em>✦</em>
-                <em>✦</em>
-              </div>
-            </section>
-            <h2>Deck library</h2>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {home.decks.map((d) => {
-                const Icon =
-                  d.subject === "Computing"
-                    ? Braces
-                    : d.subject === "Literature"
-                      ? Feather
-                      : d.subject === "Astronomy"
-                        ? Orbit
-                        : Layers;
-                return (
-                  <button key={d.id} className="tile" onClick={() => D(d)}>
-                    <Icon />
-                    <small>{d.subject}</small>
-                    <h3>{d.title}</h3>
-                    <span>
-                      {d.count} questions <ArrowRight />
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+            <Library
+              decks={home.decks}
+              choose={D}
+              create={() => {
+                afterLogin.current = "create";
+                P(user ? "create" : "login");
+              }}
+            />
             {!!home.matches.length && (
               <>
                 <h2>Recent rounds</h2>

@@ -60,3 +60,9 @@ Run `npm run check` for all checks, or run `npm test` for unit tests, `npm run b
 
 Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate upload formats and generated question quality with representative course material before inviting users. Evaluate difficulty selection and retention once real usage data is available.
 
+
+## Shared course library
+
+The initial course banks contain original practice items for topics shared by introductory classes. They are independent study aids, not official exam questions. Topic references include College Board outlines for [Biology](https://apstudents.collegeboard.org/courses/ap-biology), [Chemistry](https://apstudents.collegeboard.org/courses/ap-chemistry), [Calculus AB](https://apstudents.collegeboard.org/courses/ap-calculus-ab), [Statistics](https://apstudents.collegeboard.org/courses/ap-statistics), [Microeconomics](https://apstudents.collegeboard.org/courses/ap-microeconomics) and [Psychology](https://apstudents.collegeboard.org/courses/ap-psychology).
+
+Featured decks switch to Popular decks once three shared decks each have two or more distinct players. Counts include players who finished a solo or ranked round on this server, once per account per deck. Private decks are excluded.
