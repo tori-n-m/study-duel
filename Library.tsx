@@ -1,5 +1,11 @@
 import { useState, type CSSProperties } from "react";
 import {
+  Calculator,
+  Atom,
+  HeartPulse,
+  Landmark,
+  PenLine,
+  ContactRound,
   Dna,
   FlaskConical,
   ChartNoAxesColumn,
@@ -27,6 +33,12 @@ type Deck = {
   players?: number;
 };
 const subjects: Record<string, [LucideIcon, string, string, string]> = {
+  "College Algebra": [Calculator, "#d7e6ff", "#254e9b", "Math"],
+  Physics: [Atom, "#d0f3f8", "#12556c", "Science"],
+  "Anatomy & Physiology": [HeartPulse, "#ffd7dd", "#912543", "Science"],
+  Sociology: [ContactRound, "#e4dcff", "#592c9c", "Social science"],
+  "Financial Accounting": [Landmark, "#d4f2ce", "#23592c", "Business"],
+  Composition: [PenLine, "#ffebbc", "#783e0a", "Humanities"],
   Biology: [Dna, "#bdf3db", "#0a674f", "Science"],
   Calculus: [Radical, "#e0d8ff", "#5634b7", "Math"],
   Chemistry: [FlaskConical, "#ffd6bc", "#a63f1d", "Science"],
@@ -268,6 +280,7 @@ export function Library<T extends Deck>({
             "Science",
             "Math",
             "Social science",
+            "Business",
             "Technology",
             "Humanities",
           ].map((f) => (

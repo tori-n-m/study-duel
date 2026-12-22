@@ -1,3 +1,4 @@
+import { collegeCourses } from "./college";
 import { deck, shuffle } from "./game";
 
 // Each row has a prompt, the answer, three distractors and a teaching note.
@@ -16,6 +17,7 @@ export function courseCards(rows: string) {
 }
 
 export const courses = [
+  ...collegeCourses,
   [
     "Biology",
     "Cell biology",

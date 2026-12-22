@@ -278,7 +278,7 @@ test("mobile course filters and distinct popularity", async ({
   await page.goto("/");
   await expect(page.getByText("Featured decks")).toBeVisible();
   await page.getByRole("button", { name: "Math", exact: true }).click();
-  await expect(page.locator("#library .tile")).toHaveCount(2);
+  await expect(page.locator("#library .tile")).toHaveCount(3);
   await page.getByRole("searchbox").fill("deriv");
   await expect(page.locator("#library .tile")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
