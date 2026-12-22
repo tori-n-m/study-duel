@@ -1,0 +1,258 @@
+import express from "express";
+import { rateLimit } from "express-rate-limit";
+import { DatabaseSync } from "node:sqlite";
+import { randomUUID as id, scryptSync, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { z } from "zod";
+import { deck, elo, hit, shuffle, glossary, type Card } from "./game";
+import { starters } from "./starter";
+import { generate } from "./generate";
+if (existsSync(".env")) process.loadEnvFile();
+const dir = join(homedir(), ".study-duel");
+mkdirSync(dir, { recursive: true });
+const db = new DatabaseSync(process.env.DUEL_DB || join(dir, "game.sqlite"));
+db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,rating INTEGER DEFAULT 1000,games INTEGER DEFAULT 0,streak INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
+CREATE TABLE IF NOT EXISTS decks(id TEXT PRIMARY KEY,owner TEXT,title TEXT,subject TEXT,cards TEXT);
+CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
+const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
+  db.prepare(sql).run(...args);
+const get = (sql: string, ...args: (string | number)[]) =>
+  db.prepare(sql).get(...args) as any;
+for (const [subject, title, text] of starters)
+  run(
+    "INSERT OR IGNORE INTO decks VALUES(?,NULL,?,?,?)",
+    subject,
+    title,
+    subject,
+    JSON.stringify(glossary(text)),
+  );
+const app = express();
+app.use(
+  "/api",
+  rateLimit({ windowMs: 60000, limit: 180 }),
+  express.json({ limit: "7mb" }),
+  (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (
+      !req.is("application/json") ||
+      req.headers["sec-fetch-site"] === "cross-site"
+    )
+      return res.sendStatus(403);
+    next();
+  },
+);
+app.use("/api/auth", rateLimit({ windowMs: 60000, limit: 12 }));
+app.use("/api/draft", rateLimit({ windowMs: 60000, limit: 6 }));
+type Round = {
+  score: number;
+  index: number;
+  until: number;
+  feedback?: { answer: number; why: string; correct: boolean; choice: number };
+  delta?: number;
+};
+type Match = { cards: Card[]; ranked: boolean; rounds: Record<string, Round> };
+const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
+const profile = (name: string) =>
+  get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
+app.post("/api/:op", async (req, res) => {
+  const b = req.body,
+    op = req.params.op;
+  const fail = (error: string) => res.status(400).json({ error });
+  const token = req.headers.cookie?.match(/(?:^|; )duel=([\w-]+)/)?.[1] || "";
+  const name: string =
+    get(
+      "SELECT name FROM sessions WHERE token=? AND expires>?",
+      token,
+      Date.now(),
+    )?.name || "";
+  if (op === "auth") {
+    const n = z
+      .string()
+      .regex(/^[a-zA-Z0-9_]{3,20}$/)
+      .parse(b.name)
+      .toLowerCase();
+    const pw = z.string().min(8).max(128).parse(b.password);
+    const u = get("SELECT * FROM users WHERE name=?", n);
+    const salt = u?.salt || id(),
+      hash = scryptSync(pw, salt, 64);
+    if (b.register) {
+      if (u) return fail("Name in use.");
+      run("INSERT INTO users(name,salt,hash) VALUES(?,?,?)", n, salt, hash);
+    } else if (!u || !timingSafeEqual(hash, u.hash))
+      return fail("Check your name and password.");
+    const key = id();
+    run("INSERT INTO sessions VALUES(?,?,?)", key, n, Date.now() + 604800000);
+    return res
+      .cookie("duel", key, {
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: 604800000,
+      })
+      .json({});
+  }
+  if (op === "logout") {
+    run("DELETE FROM sessions WHERE token=?", token);
+    return res.clearCookie("duel").json({});
+  }
+  if (op === "home")
+    return res.json({
+      user: profile(name),
+      ai: !!process.env.GEMINI_API_KEY,
+      decks: db
+        .prepare(
+          "SELECT id,title,subject,json_array_length(cards) AS count FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
+        )
+        .all(name),
+      matches: db
+        .prepare(
+          "SELECT id,title,host,guest FROM matches WHERE host=? OR guest=? ORDER BY rowid DESC LIMIT 30",
+        )
+        .all(name, name),
+    });
+  if (!name) return fail("Sign in first.");
+  if (op === "draft") {
+    try {
+      return res.json(
+        b.ai ? await generate(b.text, b.mime, b.data) : glossary(b.text),
+      );
+    } catch {
+      return fail(
+        b.ai
+          ? "Could not generate a valid deck. Check the model, key and source."
+          : "Use 7–50 unique term: definition lines.",
+      );
+    }
+  }
+  if (op === "save") {
+    run(
+      "INSERT INTO decks VALUES(?,?,?,?,?)",
+      id(),
+      name,
+      z.string().trim().min(1).max(70).parse(b.title),
+      "My notes",
+      JSON.stringify(deck.parse(b.cards)),
+    );
+    return res.json({});
+  }
+  if (op === "start") {
+    const d = get(
+      "SELECT * FROM decks WHERE id=? AND (owner IS NULL OR owner=?)",
+      b.deck,
+      name,
+    );
+    if (!d) return fail("Deck unavailable.");
+    const key = id(),
+      state: Match = {
+        cards: shuffle(deck.parse(JSON.parse(d.cards))).slice(0, 7),
+        ranked: !!b.ranked,
+        rounds: { [name]: fresh() },
+      };
+    run(
+      "INSERT INTO matches VALUES(?,?,NULL,?,?)",
+      key,
+      name,
+      d.title,
+      JSON.stringify(state),
+    );
+    return res.json({ id: key });
+  }
+  const m = get("SELECT * FROM matches WHERE id=?", b.id);
+  if (!m) return fail("Challenge unavailable.");
+  const state: Match = JSON.parse(m.state);
+  if (name !== m.host && name !== m.guest) {
+    if (!state.ranked || m.guest) return fail("This round is private or full.");
+    if (op !== "join")
+      return res.json({ invite: true, title: m.title, host: m.host });
+    m.guest = name;
+    state.rounds[name] = fresh();
+  }
+  const r = state.rounds[name],
+    q = state.cards[r.index];
+  const now = Date.now();
+  if (op === "next" && r.feedback) {
+    r.index++;
+    r.until = 0;
+    delete r.feedback;
+  }
+  if (op === "answer") {
+    if (!q || r.feedback || !r.until || b.index !== r.index)
+      return fail("Question already closed.");
+    const choice = z.number().int().min(-1).max(3).parse(b.choice);
+    const correct = hit(q.answer, choice, now - r.until + 15000);
+    if (correct) r.score++;
+    r.feedback = {
+      answer: q.answer,
+      why: q.why,
+      correct,
+      choice: now >= r.until ? -1 : choice,
+    };
+  }
+  const current = state.cards[r.index];
+  if (current && !r.until) r.until = now + 15000;
+  const rival = name === m.host ? m.guest : m.host;
+  const other = rival && state.rounds[rival];
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    if (r.index === 7 && other?.index === 7 && r.delta === undefined) {
+      const a = profile(name),
+        c = profile(rival);
+      for (const [player, opp, round, opposite] of [
+        [a, c, r, other],
+        [c, a, other, r],
+      ]) {
+        const result =
+          round.score === opposite.score
+            ? 0.5
+            : Number(round.score > opposite.score);
+        round.delta = elo(player.rating, opp.rating, player.games, result);
+        run(
+          "UPDATE users SET rating=rating+?,games=games+1,streak=? WHERE name=?",
+          round.delta,
+          result === 1 ? player.streak + 1 : 0,
+          player.name,
+        );
+      }
+    }
+    run(
+      "UPDATE matches SET guest=?,state=? WHERE id=?",
+      m.guest,
+      JSON.stringify(state),
+      m.id,
+    );
+    db.exec("COMMIT");
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+  return res.json({
+    ...r,
+    title: m.title,
+    ranked: state.ranked,
+    rival,
+    opponentScore: r.delta !== undefined ? other.score : undefined,
+    prompt: current?.prompt,
+    choices: current?.choices,
+    remaining: r.until - now,
+  });
+});
+app.use(((err, req, res, next) => {
+  res
+    .status(400)
+    .json({ error: "Invalid request. Check the fields and try again." });
+}) as express.ErrorRequestHandler);
+if (process.argv.includes("--production")) app.use(express.static("dist"));
+else
+  app.use(
+    (
+      await (
+        await import("vite")
+      ).createServer({ server: { middlewareMode: true } })
+    ).middlewares,
+  );
+app.listen(Number(process.env.PORT || 5173), "127.0.0.1", () =>
+  console.log("Study Duel ready"),
+);
+
