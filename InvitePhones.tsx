@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Smartphone } from "lucide-react";
 export function InvitePhones({
   code,
@@ -7,6 +7,19 @@ export function InvitePhones({
   code: string;
   api: (op: string, body: object) => Promise<unknown>;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    let active = true;
+    api("enablePhones", { code, lookupOnly: true })
+      .then((data) => {
+        if (active && data)
+          set(data as { url: string; pin: string; qr: string });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [code, api]);
   const [info, set] = useState<{ url: string; pin: string; qr: string }>(),
     [status, tell] = useState("");
   async function enable() {
@@ -39,11 +52,39 @@ export function InvitePhones({
             <div>{info.url}</div>
             <small>Game code</small>
             <output>{info.pin}</output>
+            <button
+              className="block underline"
+              onClick={() => dialog.current?.showModal()}
+            >
+              Show large code
+            </button>
+            <dialog
+              className="projectCode"
+              ref={dialog}
+              aria-label="Join Study Duel"
+            >
+              <button
+                className="primary"
+                onClick={() => dialog.current?.close()}
+              >
+                Back to lobby
+              </button>
+              <h2>Join Study Duel</h2>
+              <img src={info.qr} alt="Scan to join on the same Wi-Fi" />
+              <p>{info.url}</p>
+              <strong aria-label={"Game code " + info.pin.split("").join(" ")}>
+                {info.pin}
+              </strong>
+            </dialog>
           </div>
         </>
       ) : (
         <div>
-          <button className="primary" onClick={enable}>
+          <button
+            className="primary"
+            disabled={status === "Connecting…"}
+            onClick={enable}
+          >
             <Smartphone size={18} />
             Enable phone joining
           </button>

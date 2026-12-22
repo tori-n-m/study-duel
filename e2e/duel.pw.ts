@@ -389,6 +389,13 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.getByText("Enable phone joining").click();
   await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
   const pin = await page.locator(".phoneInvite output").innerText();
+  await page.reload();
+  await expect(page.locator(".phoneInvite output")).toHaveText(pin);
+  await page.getByText("Show large code").click();
+  const dialog = page.getByRole("dialog", { name: "Join Study Duel" });
+  await expect(dialog).toContainText(pin);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   const url = "http://127.0.0.1:5300/join";
   const phone = await browser.newPage({
     viewport: { width: 360, height: 740 },

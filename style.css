@@ -1132,3 +1132,34 @@ main {
   margin: 16px 0;
   color: #5231a4;
 }
+.projectCode {
+  margin: auto;
+  width: min(94vw, 820px);
+  max-height: 96dvh;
+  text-align: center;
+  border-radius: 24px;
+  padding: clamp(12px, 3vh, 36px);
+  color: #30215d;
+  background: white;
+}
+.projectCode::backdrop {
+  background: #170c38df;
+}
+.knock .projectCode button.primary {
+  margin: 0 auto;
+}
+.projectCode img {
+  width: min(75vw, 44dvh, 560px);
+  margin: auto;
+  image-rendering: pixelated;
+}
+.projectCode p {
+  font-size: clamp(16px, 3vw, 32px);
+  font-weight: 700;
+}
+.projectCode strong {
+  font-size: min(12vw, 10dvh, 104px);
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}

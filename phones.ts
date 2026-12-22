@@ -157,13 +157,15 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
       server = undefined;
     }
   }, 10000).unref();
-  return async function enable(name: string, code: string) {
+  return async function enable(name: string, code: string, lookupOnly = false) {
     const row = db
       .prepare(
         "SELECT json_extract(state,'$.until') AS deadline FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.players[0].name')=?",
       )
       .get(code, name);
     if (!row || Number(row.deadline) <= Date.now()) throw Error("Host only");
+    if (lookupOnly && ![...links.values()].some((link) => link.code === code))
+      return null;
     if (!server) {
       const iface = Object.entries(networkInterfaces())
         .filter(([k]) => !/virtual|vpn|wsl|vEthernet/i.test(k))
@@ -199,7 +201,7 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
       url,
       pin,
       qr: await QRCode.toDataURL(url + "?pin=" + pin, {
-        width: 220,
+        width: 600,
         margin: 3,
       }),
     };

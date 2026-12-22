@@ -239,7 +239,9 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
   if (op === "enablePhones") {
     if (req.headers.origin !== "http://" + req.headers.host)
       return fail("Use the local host page.");
-    return res.json(await enablePhones(name, z.string().parse(b.code)));
+    return res.json(
+      await enablePhones(name, z.string().parse(b.code), b.lookupOnly === true),
+    );
   }
   if (op === "arena") {
     const result = live.play(name, arenaRequest.parse(b));
