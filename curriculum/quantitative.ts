@@ -214,13 +214,8 @@ function equations(list: Relation[]): Series {
             ".",
           c + d,
           formula +
-            " The fixed value is " +
-            b +
-            ". The increase is " +
-            d +
-            ", giving " +
-            (c + d) +
-            ".",
+            ` Recover the fixed input: ${c} ${op === "+" ? "−" : "÷"} ${a} = ${b}.` +
+            ` Substitute the new input: ${a + delta} ${op} ${b} = ${c + d}.`,
         ];
       };
     set.Easy.push(task(0));
