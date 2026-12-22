@@ -46,6 +46,7 @@ export function Arena({
     [error, warn] = useState(""),
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
+  const [failures, retryCount] = useState(0);
   const seq = useRef(0);
   async function send(action: string, choice?: number, target?: string) {
     const token = ++seq.current;
@@ -63,11 +64,18 @@ export function Arena({
         location.href = "/";
         return;
       }
+      retryCount(0);
       set(next);
       warn("");
     } catch (e) {
       if (seq.current === token) {
-        warn((e as Error).message);
+        if (e instanceof TypeError || (e as Error).name === "TimeoutError") {
+          retryCount((n) => n + 1);
+          warn("Reconnecting… The game clock keeps running.");
+        } else {
+          retryCount(0);
+          warn((e as Error).message);
+        }
         if (room) set({ ...room });
       }
     } finally {
@@ -78,10 +86,23 @@ export function Arena({
     waiting = room?.phase === "waiting",
     review = room?.phase === "review";
   useEffect(() => {
-    if (done || room?.invite || busy || (!room && error)) return;
+    if (done || busy || (!failures && (room?.invite || (!room && error))))
+      return;
+    if (failures) {
+      const reconnect = () => void send("view");
+      const timer = setTimeout(
+        reconnect,
+        Math.min(8000, 750 * 2 ** Math.min(4, failures - 1)),
+      );
+      window.addEventListener("online", reconnect);
+      return () => {
+        clearTimeout(timer);
+        window.removeEventListener("online", reconnect);
+      };
+    }
     const t = setTimeout(() => send("view"), room ? 900 : 0);
     return () => clearTimeout(t);
-  }, [room, busy, error, done]);
+  }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
   const question = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
@@ -93,7 +114,7 @@ export function Arena({
       if (box.top < 0 || box.bottom > window.innerHeight)
         question.current.scrollIntoView({ block: "start" });
     }
-  }, [room?.index, room?.phase, done]);
+  }, [room?.index, room?.phase, done, failures]);
   return (
     <article className="knock">
       <div className="liveStrip">
@@ -105,7 +126,7 @@ export function Arena({
         </div>
       )}
       {!room && !error && <p>Connecting…</p>}
-      {room && (
+      {room && !failures && (
         <>
           <h2>{room.title}</h2>
           {(waiting || room.invite) && (
@@ -374,7 +395,7 @@ export function Arena({
           )}
         </>
       )}
-      {waiting ? (
+      {waiting && !failures ? (
         <button disabled={busy} onClick={() => send("leave")}>
           Leave lobby
         </button>

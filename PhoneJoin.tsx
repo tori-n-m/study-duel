@@ -4,6 +4,11 @@ import { Arena } from "./ArenaPanel";
 
 async function post(op: string, body: object) {
   const res = await fetch("/api/" + op, {
+    signal:
+      (op === "arena" || op === "phone") &&
+      typeof AbortSignal.timeout === "function"
+        ? AbortSignal.timeout(4500)
+        : undefined,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
