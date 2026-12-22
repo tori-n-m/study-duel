@@ -65,6 +65,61 @@ async function api(op: string, body = {}) {
   if (!res.ok) throw Error(data.error);
   return data;
 }
+function Board({ deck }: { deck: string }) {
+  const [rows, set] =
+    useState<
+      {
+        player: string;
+        wins: number;
+        draws: number;
+        played: number;
+        correct: number;
+        points: number;
+      }[]
+    >();
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    api("board", { deck })
+      .then(set)
+      .catch(() => fail(true));
+  }, [deck]);
+  return (
+    <div>
+      <h2>Deck standings</h2>
+      {!rows ? (
+        <p>{failed ? "Standings unavailable." : "Loading�"}</p>
+      ) : !rows.length ? (
+        <p>Finish the first ranked duel to claim a spot.</p>
+      ) : (
+        <>
+          <p>Top 10 � 3 points per win, 1 per draw. Accuracy breaks ties.</p>
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                {["Player", "Won", "Played", "Accuracy", "Pts"].map((v) => (
+                  <th key={v}>{v}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.player} className="border-t border-gray-200">
+                  <td className="py-3 max-w-24">{r.player}</td>
+                  <td>{r.wins}</td>
+                  <td>{r.played}</td>
+                  <td>{Math.round((100 * r.correct) / (7 * r.played))}%</td>
+                  <td>
+                    <b>{r.points}</b>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+    </div>
+  );
+}
 function App() {
   const [home, H] = useState<Home>(),
     [game, G] = useState<Game>(),
@@ -353,6 +408,7 @@ function App() {
               Play your round first, then copy the link for a friend. Solo
               practice won’t affect your rating.
             </p>
+            {user && <Board deck={selected.id} />}
             <button onClick={() => D(undefined)}>Back</button>
           </article>
         ) : (

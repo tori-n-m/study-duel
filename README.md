@@ -18,6 +18,8 @@ Create a local account and pick a starter deck. For a custom deck, click New dec
 
 For a local duel, open the copied challenge in a private window on the same computer and create another account. Return to the original window and refresh to see the result.
 
+Download a PNG result card after solo practice or once both ranked players finish. Signed-in players can view the top ten for each accessible deck. New ranked wins earn three standings points and draws earn one. Accuracy breaks ties. Older matches without deck IDs are excluded.
+
 ## Architecture and privacy
 
 React, TypeScript, Tailwind and Vite serve the UI. A single Express process uses Node SQLite in ~/.study-duel/game.sqlite outside the repository. Set DUEL_DB to override the path. Accounts use scrypt hashes and seven-day HTTP-only session cookies. Matches store frozen questions, deadlines and feedback. Only completed ranked matches update ratings and streaks. Elo starts at 1000 with K=32 for the first 30 games and K=16 thereafter.
@@ -30,4 +32,4 @@ Run `npm test` for unit tests, `npm run build` for type checking and bundling, a
 
 ## Before public beta
 
-Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate live AI generation with sample notes. Add per-deck rankings, question calibration, shareable result graphics and retention metrics.
+Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate live AI generation with sample notes. Add question calibration and retention metrics.

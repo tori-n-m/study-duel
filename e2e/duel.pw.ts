@@ -37,6 +37,17 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await page.request.post("/api/home", { data: {} })
   ).json();
   expect(home.user.games).toBe(1);
+  await page.goto("/");
+  await page.reload();
+  await page.getByText("Our solar system", { exact: true }).first().click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(
+    page
+      .locator("tbody tr")
+      .filter({ hasText: "playerone" })
+      .locator("td")
+      .nth(2),
+  ).toHaveText("1");
   const download = other.waitForEvent("download");
   await other.getByText("Download result card").click();
   expect((await download).suggestedFilename()).toBe("study-duel.png");

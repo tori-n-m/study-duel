@@ -16,6 +16,7 @@ const db = new DatabaseSync(process.env.DUEL_DB || join(dir, "game.sqlite"));
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,rating INTEGER DEFAULT 1000,games INTEGER DEFAULT 0,streak INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS decks(id TEXT PRIMARY KEY,owner TEXT,title TEXT,subject TEXT,cards TEXT);
+CREATE TABLE IF NOT EXISTS standings(deck TEXT,player TEXT,wins INTEGER,draws INTEGER,played INTEGER,correct INTEGER,PRIMARY KEY(deck,player));
 CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
 const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
   db.prepare(sql).run(...args);
@@ -54,7 +55,12 @@ type Round = {
   delta?: number;
   streak?: number;
 };
-type Match = { cards: Card[]; ranked: boolean; rounds: Record<string, Round> };
+type Match = {
+  deckId?: string;
+  cards: Card[];
+  ranked: boolean;
+  rounds: Record<string, Round>;
+};
 const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
@@ -114,6 +120,23 @@ app.post("/api/:op", async (req, res) => {
         .all(name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "board") {
+    if (
+      !get(
+        "SELECT id FROM decks WHERE id=? AND (owner IS NULL OR owner=?)",
+        b.deck,
+        name,
+      )
+    )
+      return fail("Deck unavailable.");
+    return res.json(
+      db
+        .prepare(
+          `SELECT player,wins,draws,played,correct,3*wins+draws AS points FROM standings WHERE deck=? ORDER BY points DESC,correct*1.0/played DESC,player LIMIT 10`,
+        )
+        .all(b.deck),
+    );
+  }
   if (op === "draft") {
     try {
       return res.json(
@@ -147,6 +170,7 @@ app.post("/api/:op", async (req, res) => {
     if (!d) return fail("Deck unavailable.");
     const key = id(),
       state: Match = {
+        deckId: d.id,
         cards: shuffle(deck.parse(JSON.parse(d.cards))).slice(0, 7),
         ranked: !!b.ranked,
         rounds: { [name]: fresh() },
@@ -209,6 +233,16 @@ app.post("/api/:op", async (req, res) => {
             ? 0.5
             : Number(round.score > opposite.score);
         round.streak = result === 1 ? player.streak + 1 : 0;
+        if (state.deckId)
+          run(
+            `INSERT INTO standings VALUES(?,?,?,?,1,?)
+ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+excluded.draws,played=played+1,correct=correct+excluded.correct`,
+            state.deckId,
+            player.name,
+            Number(result === 1),
+            Number(result === 0.5),
+            round.score,
+          );
         round.delta = elo(player.rating, opp.rating, player.games, result);
         run(
           "UPDATE users SET rating=rating+?,games=games+1,streak=? WHERE name=?",
