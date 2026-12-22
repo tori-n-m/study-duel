@@ -176,3 +176,27 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await expect(guest.locator("fieldset")).toHaveCount(7);
   await guest.close();
 });
+test("local CSV import previews quoted values without Gemini", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByText("New deck").click();
+  await register(page, "csv_reader");
+  await page.getByText("New deck").click();
+  await page
+    .getByLabel("Import notes")
+    .setInputFiles({
+      name: "example.CSV",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        [
+          "term,definition",
+          ..."abcdefg".split("").map((x) => x + ',"sample, ' + x + '"'),
+        ].join("\n"),
+      ),
+    });
+  await page.getByText("Preview questions").click();
+  await expect(page.getByLabel("Explanation").first()).toHaveValue(
+    "a — sample, a",
+  );
+});

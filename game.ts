@@ -1,3 +1,4 @@
+import { parse } from "csv-parse/sync";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 export function elo(r: number, other: number, games: number, result: number) {
@@ -33,14 +34,65 @@ export const deck = z
       new Set(a.map((q) => q.prompt.toLowerCase())).size === a.length &&
       a.every((q) => new Set(q.choices.map((c) => c.toLowerCase())).size === 4),
   );
-export function glossary(text: string) {
-  const pairs = text
-    .trim()
-    .split(/\r?\n/)
-    .filter((s) => s.trim())
-    .map((s) => s.split(/:\s*|\t/, 2).map((x) => x.trim()));
-  if (pairs.some(([a, b]) => !a || !b) || pairs.length < 7)
-    throw Error("Use at least seven lines of term: definition.");
+export class ImportError extends Error {}
+export function glossary(text: string, format = "txt") {
+  if (text.length > 100000)
+    throw new ImportError("Use a smaller glossary with up to 50 entries.");
+  let pairs: string[][];
+  if (format === "csv" || format === "tsv") {
+    try {
+      pairs = parse(text, {
+        delimiter: format === "csv" ? "," : "\t",
+        bom: true,
+        skip_empty_lines: true,
+        trim: true,
+        max_record_size: 4096,
+        to: 52,
+      });
+    } catch {
+      throw new ImportError(
+        "Check the file for unclosed quotes or inconsistent columns. Use two columns per row.",
+      );
+    }
+    if (
+      /^term$/i.test(pairs[0]?.[0] ?? "") &&
+      /^definition$/i.test(pairs[0]?.[1] ?? "") &&
+      pairs[0].length === 2
+    )
+      pairs.shift();
+  } else {
+    pairs = text
+      .trim()
+      .split(/\r?\n/)
+      .filter((s) => s.trim())
+      .map((s) => {
+        const at = s.search(/[:\t]/);
+        return at < 0 ? [] : [s.slice(0, at), s.slice(at + 1)];
+      });
+  }
+  if (pairs.length < 7 || pairs.length > 50)
+    throw new ImportError(
+      "Use 7�50 entries. Found " +
+        (pairs.length > 50 ? "more than 50" : pairs.length) +
+        ".",
+    );
+  const terms = new Set<string>(),
+    definitions = new Set<string>();
+  pairs = pairs.map((pair, i) => {
+    const [a, b] = pair.map((v) => v.trim());
+    const entry = "Entry " + (i + 1);
+    if (pair.length !== 2 || !a || !b)
+      throw new ImportError(entry + " needs one term and one definition.");
+    if (a.length + b.length > 597 || b.length > 565)
+      throw new ImportError(
+        entry + " is too long. Shorten the term or definition.",
+      );
+    if (terms.has(a.toLowerCase()) || definitions.has(b.toLowerCase()))
+      throw new ImportError(entry + " repeats a term or definition.");
+    terms.add(a.toLowerCase());
+    definitions.add(b.toLowerCase());
+    return [a, b];
+  });
   return deck.parse(
     pairs.map(([term, def]) => {
       const choices = shuffle([

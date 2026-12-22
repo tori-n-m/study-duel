@@ -617,8 +617,9 @@ function Create({
       {!cards.length ? (
         <>
           <p>
-            Enter 7–50 lines in the format term: definition, or import a text
-            file.
+            {auto
+              ? "Paste notes or choose a TXT, DOCX, PDF, JPEG or PNG file. The selected file replaces pasted text. Use non-sensitive material only."
+              : "Paste 7�50 term: definition lines or choose a TXT or DOCX glossary. CSV and TSV files need two columns, term and definition. A header is optional. Glossaries stay local."}
           </p>
           {ai && (
             <label>
@@ -634,6 +635,7 @@ function Create({
             </label>
           )}
           <textarea
+            aria-label="Study notes"
             rows={8}
             placeholder={
               auto
@@ -646,7 +648,10 @@ function Create({
           <input
             key={String(auto)}
             type="file"
-            accept={auto ? ".txt,.pdf,.docx,.png,.jpg,.jpeg" : ".txt"}
+            aria-label="Import notes"
+            accept={
+              auto ? ".txt,.pdf,.docx,.png,.jpg,.jpeg" : ".txt,.csv,.tsv,.docx"
+            }
             onChange={(e) => F(e.target.files?.[0])}
           />
           <button
@@ -656,7 +661,11 @@ function Create({
               run(async () => {
                 if (file && file.size > 5000000)
                   throw Error("Choose a file under 5 MB.");
-                const plain = file?.name.toLowerCase().endsWith(".txt");
+                const format =
+                  file?.name.toLowerCase().split(".").pop() ?? "txt";
+                const plain = ["txt", "csv", "tsv"].includes(format);
+                if (file && !auto && !plain && format !== "docx")
+                  throw Error("Select a TXT, CSV, TSV or DOCX glossary.");
                 const data =
                   file && !plain
                     ? await new Promise<string>((resolve, reject) => {
@@ -669,10 +678,11 @@ function Create({
                     : "";
                 K(
                   await api("draft", {
-                    text: file && plain ? await file.text() : text,
+                    format,
+                    text: file ? (plain ? await file.text() : "") : text,
                     ai: auto,
                     data,
-                    mime: file?.name.endsWith(".docx") ? "docx" : file?.type,
+                    mime: format === "docx" ? "docx" : file?.type,
                   }),
                 );
               })

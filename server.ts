@@ -1,3 +1,5 @@
+import mammoth from "mammoth";
+import { ImportError } from "./game";
 import { execFileSync } from "node:child_process";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -206,10 +208,18 @@ app.post("/api/:op", async (req, res) => {
   }
   if (op === "draft") {
     try {
-      return res.json(
-        b.ai ? await generate(b.text, b.mime, b.data) : glossary(b.text),
-      );
-    } catch {
+      if (b.ai) return res.json(await generate(b.text, b.mime, b.data));
+      const text =
+        b.mime === "docx"
+          ? (
+              await mammoth.extractRawText({
+                buffer: Buffer.from(b.data, "base64"),
+              })
+            ).value
+          : b.text;
+      return res.json(glossary(text, b.format));
+    } catch (err) {
+      if (err instanceof ImportError) return fail(err.message);
       return fail(
         b.ai
           ? "Could not generate a valid deck. Check the model, key and source."

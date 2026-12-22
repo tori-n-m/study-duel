@@ -6,7 +6,7 @@ Play seven questions against the clock. Practice solo or send a one-opponent cha
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173. For the compiled UI run `npm run build` and `npm start`.
 
-Create a local account and pick a starter deck. For a custom deck, click New deck and paste 7–50 unique term and definition pairs, one per line, or upload a TXT file. Review prompts, answers and explanations before saving.
+Create a local account and pick a starter deck. For a custom deck, click New deck and paste 7–50 unique term and definition pairs, one per line, or upload a TXT or DOCX glossary with one entry per paragraph. CSV and TSV imports accept two columns with an optional term and definition header. These imports run locally without Gemini. Review prompts, answers and explanations before saving.
 
     Un: one
     Deux: two
@@ -35,3 +35,4 @@ Run `npm test` for unit tests, `npm run build` for type checking and bundling, a
 ## Before public beta
 
 Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate live AI generation with sample notes. Add question calibration and retention metrics.
+

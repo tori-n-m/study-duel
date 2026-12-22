@@ -24,3 +24,28 @@ it("validates glossary decks", () => {
     ),
   ).toHaveLength(7);
 });
+
+it("keeps colons inside definitions and rejects duplicate terms", () => {
+  const lines = "abcdefg".split("").map((x) => x + ": time 12:30 " + x);
+  expect(glossary(lines.join("\n"))[0].why).toContain("12:30");
+  expect(() => glossary([...lines, "A: repeated"].join("\n"))).toThrow(
+    "Entry 8",
+  );
+});
+it("reads spreadsheet columns without losing quoted delimiters", () => {
+  for (const [kind, d] of [
+    ["csv", ","],
+    ["tsv", "\t"],
+  ]) {
+    const rows = [
+      "term" + d + "definition",
+      ..."abcdefg".split("").map((x) => x + d + '"value, ' + x + '"'),
+    ];
+    expect(glossary("\uFEFF" + rows.join("\r\n"), kind)[0].why).toContain(
+      "value, a",
+    );
+  }
+});
+it("rejects oversized imports before building choices", () => {
+  expect(() => glossary("a: b\n".repeat(51))).toThrow("50");
+});
