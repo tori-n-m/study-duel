@@ -1,9 +1,21 @@
 import { RatingHistory } from "./RatingHistory";
-import { Library } from "./Library";
+import { Library, DeckBanner } from "./Library";
 import { downloadResult } from "./result";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
-import { Swords, ArrowRight, Flame, Link2, Timer, LogOut } from "lucide-react";
+import {
+  ArrowLeft,
+  Infinity as Unlimited,
+  Medal,
+  Download,
+  CheckCircle2,
+  Swords,
+  ArrowRight,
+  Flame,
+  Link2,
+  Timer,
+  LogOut,
+} from "lucide-react";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
 import type { Card } from "./game";
@@ -521,8 +533,21 @@ function App() {
         ) : page === "create" ? (
           <Create editing={editing} ai={home.ai} run={run} busy={busy} />
         ) : g ? (
-          <article>
-            <small>{g.title}</small>
+          <article
+            className={
+              "gamePanel " + (g.invite || g.index === 7 ? "outcome" : "playing")
+            }
+          >
+            <div className="roundBar">
+              <Swords size={20} />
+              <strong>{g.title}</strong>
+              <small>{g.ranked ? "Ranked" : "Practice"}</small>
+            </div>
+            {(g.invite || g.index === 7) && (
+              <div className="roundMedal">
+                {g.invite ? <Swords /> : <Medal />}
+              </div>
+            )}
             {g.invite ? (
               <>
                 <h2>{g.host} challenged you</h2>
@@ -549,7 +574,11 @@ function App() {
                 </h2>
                 <h1>{g.score} / 7</h1>
                 {(!g.ranked || g.delta !== undefined) && (
-                  <button onClick={() => downloadResult(user!.name, g)}>
+                  <button
+                    className="download"
+                    onClick={() => downloadResult(user!.name, g)}
+                  >
+                    <Download size={18} />
                     Download result card
                   </button>
                 )}
@@ -576,13 +605,18 @@ function App() {
               </>
             ) : (
               <>
-                <div className="flex justify-between my-5">
+                <div className="roundStatus">
                   <b>Question {g.index + 1} of 7</b>
+                  <span className="points">
+                    <CheckCircle2 size={17} />
+                    {g.score} correct
+                  </span>
                   {g.untimed ? (
                     <span>Untimed</span>
                   ) : (
                     <span
                       role="timer"
+                      className={seconds <= 5 ? "urgent" : ""}
                       aria-label={seconds + " seconds remaining"}
                     >
                       <Timer aria-hidden="true" />
@@ -616,7 +650,7 @@ function App() {
                     onClick={() => run(() => play("answer", i))}
                   >
                     <b>{"ABCD"[i]}</b>
-                    {c}
+                    <span className="choiceText">{c}</span>
                     {f?.answer === i ? (
                       <strong className="ml-auto">Correct</strong>
                     ) : f?.choice === i ? (
@@ -626,7 +660,11 @@ function App() {
                 ))}
                 {f && (
                   <>
-                    <p ref={feedbackRef} tabIndex={-1}>
+                    <p
+                      className={f.correct ? "explanation good" : "explanation"}
+                      ref={feedbackRef}
+                      tabIndex={-1}
+                    >
                       <strong>
                         {f.correct
                           ? "Correct!"
@@ -650,9 +688,57 @@ function App() {
             )}
           </article>
         ) : match ? null : selected ? (
-          <article>
-            <small>{selected.subject}</small>
-            <h2>{selected.title}</h2>
+          <article className="deckPanel">
+            <button className="backLink" onClick={() => D(undefined)}>
+              <ArrowLeft size={17} />
+              Deck library
+            </button>
+            <DeckBanner deck={selected} />
+            <div className="modes">
+              <h3>Choose a mode</h3>
+              <button
+                className="mode ranked"
+                disabled={busy}
+                onClick={() => start(selected, true)}
+              >
+                <Swords />
+                <div>
+                  Start ranked duel
+                  <small>7 questions � 15s each � Elo on the line</small>
+                </div>
+                <ArrowRight />
+              </button>
+              <button
+                className="mode"
+                aria-label="Solo practice"
+                disabled={busy}
+                onClick={() => start(selected, false)}
+              >
+                <Timer />
+                <div>
+                  Solo practice
+                  <small>15s per question � No rating change</small>
+                </div>
+                <ArrowRight />
+              </button>
+              <button
+                className="mode"
+                aria-label="Untimed practice"
+                disabled={busy}
+                onClick={() => start(selected, false, true)}
+              >
+                <Unlimited />
+                <div>
+                  Untimed practice
+                  <small>Take your time � No rating change</small>
+                </div>
+                <ArrowRight />
+              </button>
+            </div>
+            <p className="rankNote">
+              Playing ranked? Finish your round, then send the link to a friend.
+              They can play later.
+            </p>
             {user && selected.subject === "My notes" && (
               <>
                 <ShareDeck key={selected.id} deck={selected} />
@@ -671,23 +757,7 @@ function App() {
                 Edit deck
               </button>
             )}
-            <p>7 questions · 15 seconds each</p>
-            <button className="primary" onClick={() => start(selected, true)}>
-              <Swords />
-              Start ranked duel
-            </button>
-            <button onClick={() => start(selected, false)}>
-              Solo practice
-            </button>
-            <button onClick={() => start(selected, false, true)}>
-              Untimed practice
-            </button>
-            <p>
-              For ranked duels, finish your round and copy the link for a
-              friend. Timed and untimed solo practice won’t affect your rating.
-            </p>
             {user && <Board deck={selected.id} />}
-            <button onClick={() => D(undefined)}>Back</button>
           </article>
         ) : (
           <>

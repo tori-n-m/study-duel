@@ -38,6 +38,29 @@ const subjects: Record<string, [LucideIcon, string, string, string]> = {
   Literature: [Feather, "#ffe5be", "#803d18", "Humanities"],
   "My notes": [Layers, "#e1defc", "#59379c", "My decks"],
 };
+export function DeckBanner({ deck }: { deck: Deck }) {
+  const [Icon, bg, ink] = subjects[deck.subject] ?? subjects["My notes"];
+  return (
+    <div className="deckBanner">
+      <div>
+        <small>{deck.subject}</small>
+        <h2>{deck.title}</h2>
+        <span>
+          {deck.count} questions{" "}
+          {deck.players ? (
+            <>
+              <Users size={16} />
+              {deck.players} {deck.players === 1 ? "player" : "players"}
+            </>
+          ) : null}
+        </span>
+      </div>
+      <div className="badgeArt" style={{ backgroundColor: bg, color: ink }}>
+        <Icon strokeWidth={1.6} />
+      </div>
+    </div>
+  );
+}
 function Knight({ flip = false }: { flip?: boolean }) {
   const hue = flip ? "#c5fc69" : "#b49aff",
     shade = flip ? "#76ba33" : "#7854e5";

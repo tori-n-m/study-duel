@@ -710,3 +710,276 @@ main {
     padding: 5px;
   }
 }
+
+.deckPanel,
+.gamePanel {
+  padding: 26px 32px 34px;
+  max-width: 690px;
+  box-shadow: 0 14px 46px #2418420a;
+}
+.backLink {
+  color: #645b80;
+  font-size: 14px;
+  padding: 0 2px;
+  margin-bottom: 18px;
+}
+.deckBanner,
+.roundBar {
+  background: linear-gradient(115deg, #261957, #5530bf);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 18px;
+}
+.deckBanner {
+  padding: 27px 34px;
+  gap: 14px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 64px, #ffffff06 65px 108px),
+    linear-gradient(115deg, #261957, #5530bf);
+}
+.deckBanner h2 {
+  font-size: clamp(25px, 4vw, 36px);
+  letter-spacing: -0.045em;
+  margin: 3px 0 9px;
+}
+.deckBanner small,
+.roundBar small {
+  color: #cbfb80;
+  font-size: 11px;
+}
+.deckBanner span {
+  font-size: 14px;
+  color: #e7ddff;
+}
+.badgeArt {
+  width: 82px;
+  flex-shrink: 0;
+  aspect-ratio: 4/5;
+  border-radius: 13px;
+  transform: rotate(9deg);
+  display: grid;
+  place-items: center;
+  box-shadow:
+    -4px 4px #fff,
+    -8px 8px #af9aff;
+  background-image: radial-gradient(#fff9 1px, transparent 1.4px);
+  background-size: 8px 8px;
+}
+.badgeArt svg {
+  width: 65%;
+  height: auto;
+}
+.modes h3 {
+  margin: 22px 0 12px;
+}
+.mode {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  gap: 16px;
+  padding: 16px 18px;
+  margin: 10px 0;
+  border-radius: 16px;
+  border: 1px solid #e2dfee;
+  font-size: 17px;
+}
+.mode svg {
+  flex-shrink: 0;
+  color: #6244da;
+}
+.mode svg:last-child {
+  margin-left: auto;
+  width: 19px;
+}
+.mode small {
+  display: block;
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: #635e7a;
+  margin-top: 2px;
+}
+.ranked,
+.ranked:hover:not(:disabled) {
+  background: #603edb;
+  color: white;
+  border-color: #603edb;
+}
+.ranked:hover:not(:disabled) {
+  background: #4930ae;
+}
+.ranked small {
+  color: #efeaff;
+}
+.ranked svg {
+  color: #cbff84;
+}
+.rankNote {
+  font-size: 14px;
+  margin: 12px 0 18px;
+}
+.deckPanel > div > h2 {
+  font-size: 23px;
+}
+.roundBar {
+  padding: 16px 20px;
+  justify-content: start;
+  gap: 11px;
+  text-align: left;
+  border-radius: 14px;
+}
+.roundBar small {
+  margin-left: auto;
+}
+.roundBar svg {
+  flex-shrink: 0;
+}
+.roundStatus {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  font-size: 14px;
+  margin: 22px 0 4px;
+}
+.roundStatus span:last-child {
+  margin-left: auto;
+  font-weight: 750;
+}
+.points {
+  color: #137350;
+  gap: 5px;
+}
+.urgent {
+  color: #b12740;
+}
+.playing progress {
+  height: 7px;
+  border-radius: 12px;
+  overflow: hidden;
+  appearance: none;
+  background: #eeebf9;
+}
+.playing progress::-webkit-progress-bar {
+  background: #eeebf9;
+}
+.playing progress::-webkit-progress-value {
+  background: #7954ed;
+  border-radius: 10px;
+}
+.playing h2 {
+  font-size: clamp(21px, 3vw, 27px);
+  margin: 22px 0;
+}
+.playing .choice {
+  margin: 10px 0;
+  padding: 12px 15px;
+  font-size: 16px;
+  gap: 12px;
+  box-shadow: 0 2px 0 #eeebf7;
+}
+.choiceText {
+  display: block;
+  min-width: 0;
+}
+.playing .choice strong {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.playing .right {
+  border-color: #42af82;
+  color: #0d5735;
+}
+.playing .wrong {
+  border-color: #e78a84;
+  color: #842729;
+}
+.playing .primary {
+  width: 100%;
+  justify-content: center;
+}
+.explanation {
+  font-size: 15px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: #f4f1ff;
+  color: #3d335b;
+  margin: 16px 0;
+}
+.explanation.good {
+  background: #ebfaf3;
+  color: #155c42;
+}
+.outcome {
+  text-align: center;
+}
+.outcome details {
+  text-align: left;
+}
+.outcome h1 {
+  color: #5634c8;
+}
+.roundMedal {
+  width: 80px;
+  height: 80px;
+  background: #eae4ff;
+  border: 5px solid #f4f2ff;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #6741ce;
+  margin: 28px auto 14px;
+}
+.roundMedal svg {
+  width: 40px;
+  height: 40px;
+}
+.outcome .download {
+  color: #5634c8;
+  display: flex;
+  margin: 0 auto;
+}
+@media (max-width: 550px) {
+  .deckPanel,
+  .gamePanel {
+    padding: 16px;
+  }
+  .deckBanner {
+    padding: 18px;
+  }
+  .badgeArt {
+    width: 52px;
+  }
+  .mode {
+    gap: 10px;
+    padding: 13px;
+    font-size: 16px;
+  }
+  .mode small {
+    font-size: 12px;
+  }
+  .mode svg:last-child {
+    display: none;
+  }
+  .roundBar {
+    padding: 13px;
+  }
+  .roundStatus {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .roundStatus span {
+    gap: 3px;
+  }
+  .playing .choice {
+    gap: 9px;
+    padding: 10px;
+    font-size: 15px;
+  }
+  .playing .choice b {
+    padding: 6px 9px;
+  }
+}
