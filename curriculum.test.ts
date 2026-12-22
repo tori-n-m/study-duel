@@ -41,6 +41,20 @@ it.each([...courses, ...starters])(
         });
         expect(seen.size).toBe(Math.min((i + 1) * 7, pool.length));
       }
+      if (key === "Mixed") {
+        // Simulate a player who practiced one difficulty at a time.
+        pool.forEach(
+          (item, index) =>
+            (item.seen = levels.indexOf(item.card.level!) * 200 + index + 1),
+        );
+        const replay = selectRound(pool, 1000);
+        for (const level of levels) {
+          const oldest = pool
+            .filter((q) => q.card.level === level)
+            .slice(0, level === "Medium" ? 3 : 2);
+          for (const item of oldest) expect(replay).toContain(item.card);
+        }
+      }
     }
   },
 );

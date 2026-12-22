@@ -133,16 +133,17 @@ export function selectRound(
     .sort((a, b) => a.seen! - b.seen!);
   const selected: typeof fresh = [];
   const mix = ["Easy", "Medium", "Hard", "Medium", "Easy", "Hard", "Medium"];
-  const balanced = mix.every(
-    (l) =>
-      fresh.filter((item) => item.card.level === l).length >=
-      (l === "Medium" ? 3 : 2),
-  );
+  // Keep the closest available mix without repeating cards ahead of fresh ones.
+  const remaining = [...mix];
   const families = new Set<string>();
   for (let i = 0; i < 7 && fresh.length; i++) {
     if (i === 5) fresh.splice(0, fresh.length, ...shuffle(fresh));
+    const slot = remaining.findIndex((level) =>
+      fresh.some((q) => q.card.level === level),
+    );
+    const desired = slot < 0 ? undefined : remaining.splice(slot, 1)[0];
     const fits = (item: (typeof fresh)[number]) =>
-      !balanced || item.card.level === mix[i];
+      !desired || item.card.level === desired;
     let at = fresh.findIndex(
       (q) => fits(q) && (!q.card.family || !families.has(q.card.family)),
     );
@@ -150,6 +151,12 @@ export function selectRound(
     const [item] = fresh.splice(Math.max(0, at), 1);
     selected.push(item);
     if (item.card.family) families.add(item.card.family);
+  }
+  // Reuse the oldest card within each missing tier before falling back to any tier.
+  for (const level of remaining) {
+    if (selected.length === 7) break;
+    const index = recycled.findIndex((q) => q.card.level === level);
+    if (index >= 0) selected.push(...recycled.splice(index, 1));
   }
   selected.push(...recycled.slice(0, 7 - selected.length));
   return shuffle(selected).map((item) => item.card);
