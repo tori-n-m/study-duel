@@ -66,7 +66,7 @@ export function DeckBanner({ deck }: { deck: Deck }) {
         <small>{deck.subject}</small>
         <h2>{deck.title}</h2>
         <span>
-          {deck.count} questions{" "}
+          {deck.count} in bank {"\u00b7"} 7 per round{" "}
           {deck.players ? (
             <>
               <Users size={16} />

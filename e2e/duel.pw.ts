@@ -294,14 +294,17 @@ test("mobile course filters and distinct popularity", async ({
     password: "example-only",
     register: true,
   });
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const prompts = new Set<string>();
+  for (let attempt = 0; attempt < 3; attempt++) {
     const { id } = await post("start", { deck: "Biology", ranked: false });
-    await post("view", { id });
+    let current = await post("view", { id });
     for (let index = 0; index < 7; index++) {
+      prompts.add(current.prompt);
       await post("answer", { id, index, choice: 0 });
-      await post("next", { id, index });
+      current = await post("next", { id, index });
     }
   }
+  expect(prompts.size).toBe(21);
   const home = await post("home", {});
   expect(
     home.decks.find((d: { id: string }) => d.id === "Biology").players,

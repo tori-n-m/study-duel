@@ -113,16 +113,21 @@ export function glossary(text: string, format = "txt") {
 // A ranked invitation is created before the opponent is known, so target
 // the deck's neutral rating for both players instead of favoring the host.
 export function selectRound(
-  pool: { card: Card; difficulty: number }[],
+  pool: { card: Card; difficulty: number; seen?: number }[],
   target: number,
 ) {
   if (pool.length < 7) throw new Error("A round requires seven questions.");
-  const ordered = shuffle(pool).sort(
+  // Finish the fresh pool before returning to the least recently shown cards.
+  const fresh = shuffle(pool.filter((item) => !item.seen)).sort(
     (a, b) => Math.abs(a.difficulty - target) - Math.abs(b.difficulty - target),
   );
+  const recycled = pool
+    .filter((item) => item.seen)
+    .sort((a, b) => a.seen! - b.seen!);
   const selected = [
-    ...ordered.slice(0, 5),
-    ...shuffle(ordered.slice(5)).slice(0, 2),
+    ...fresh.slice(0, 5),
+    ...shuffle(fresh.slice(5)).slice(0, 2),
   ];
+  selected.push(...recycled.slice(0, 7 - selected.length));
   return shuffle(selected).map((item) => item.card);
 }

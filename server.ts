@@ -1,3 +1,4 @@
+import { expand, extras } from "./banks";
 import { courses, courseCards } from "./courses";
 import { initializeAnalytics, recordVisit } from "./analytics";
 import mammoth from "mammoth";
@@ -64,22 +65,35 @@ const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
   db.prepare(sql).run(...args);
 const get = (sql: string, ...args: (string | number)[]) =>
   db.prepare(sql).get(...args) as any;
-for (const [subject, title, text] of starters)
-  run(
-    "INSERT OR IGNORE INTO decks VALUES(?,NULL,?,?,?)",
+// Merge by prompt so saved choice order, question ratings and active matches remain intact.
+for (const [subject, title, source] of [...starters, ...courses]) {
+  const saved = get(
+    "SELECT cards FROM decks WHERE id=? AND owner IS NULL",
     subject,
-    title,
-    subject,
-    JSON.stringify(glossary(text)),
   );
-for (const [subject, title, rows] of courses)
-  run(
-    "INSERT OR IGNORE INTO decks VALUES(?,NULL,?,?,?)",
-    subject,
-    title,
-    subject,
-    JSON.stringify(courseCards(rows)),
-  );
+  const original: Card[] = saved
+    ? JSON.parse(saved.cards)
+    : starters.some(([id]) => id === subject)
+      ? glossary(source)
+      : courseCards(source);
+  const known = new Set(original.map((c) => c.prompt));
+  const additions = extras[subject]
+    ? expand(extras[subject]).filter((c) => !known.has(c.prompt))
+    : [];
+  if (!saved || additions.length) {
+    const cards = deck.parse([...original, ...additions]);
+    run(
+      "INSERT INTO decks VALUES(?,NULL,?,?,?) ON CONFLICT(id) DO UPDATE SET cards=excluded.cards WHERE decks.owner IS NULL",
+      subject,
+      title,
+      subject,
+      JSON.stringify(cards),
+    );
+  }
+}
+db.exec(
+  "CREATE TABLE IF NOT EXISTS exposure(player TEXT, deck TEXT, question TEXT, PRIMARY KEY(player,deck,question))",
+);
 db.exec(`CREATE VIEW IF NOT EXISTS deck_players AS
 SELECT json_extract(m.state,'$.deckId') AS deck, count(DISTINCT r.key) AS players
 FROM matches m,json_each(m.state,'$.rounds') r
@@ -92,7 +106,13 @@ function fingerprint(card: Card) {
 const app = express();
 app.use(
   "/api",
-  rateLimit({ windowMs: 60000, limit: 180 }),
+  rateLimit({
+    windowMs: 60000,
+    limit:
+      process.env.DUEL_DB === ":memory:" && process.env.NODE_ENV === "test"
+        ? 600
+        : 180,
+  }),
   express.json({ limit: "7mb" }),
   (req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -344,8 +364,17 @@ FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.row
         .all(d.id)
         .map((row) => [row.fingerprint, Number(row.difficulty)]),
     );
+    const recent = new Map(
+      db
+        .prepare(
+          "SELECT question,rowid AS seen FROM exposure WHERE player=? AND deck=?",
+        )
+        .all(name, d.id)
+        .map((r) => [r.question, Number(r.seen)]),
+    );
     const pool = deck.parse(JSON.parse(d.cards)).map((card) => ({
       card,
+      seen: recent.get(card.prompt) ?? 0,
       difficulty: ratings.get(fingerprint(card)) ?? 1000,
     }));
     const key = id(),
@@ -402,11 +431,19 @@ FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.row
     };
   }
   const current = state.cards[r.index];
-  if (current && !r.until) r.until = now + 15000;
+  const firstView = current && !r.until;
+  if (firstView) r.until = now + 15000;
   const rival = name === m.host ? m.guest : m.host;
   const other = rival && state.rounds[rival];
   db.exec("BEGIN IMMEDIATE");
   try {
+    if (firstView && state.deckId)
+      run(
+        "INSERT OR REPLACE INTO exposure VALUES(?,?,?)",
+        name,
+        state.deckId,
+        current.prompt,
+      );
     if (op === "answer" && state.deckId && r.feedback) {
       const key = fingerprint(q);
       const previous = get(

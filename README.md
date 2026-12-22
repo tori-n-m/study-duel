@@ -32,7 +32,7 @@ Download a PNG result card after solo practice or once both ranked players finis
 
 Open **Question statistics** on your own decks to see aggregate accuracy, attempts and estimated difficulty for each question. Each accepted answer updates the question rating against the player rating, including solo practice. Practice never changes player ratings. Counts start when this feature is installed. Changing a prompt, choice or correct answer starts a separate history for that version.
 
-For decks with more than seven questions, five slots favor questions near your rating in solo practice. Ranked games use a neutral 1000 target because the opponent has not joined yet. Two slots sample the remaining questions. Both opponents receive the same frozen seven questions.
+Each round draws seven different questions. The server records questions when shown and prioritizes unseen prompts per account and deck. It fills remaining slots from the least recently shown prompts. With 21 or more questions, a new player can finish three consecutive self-started rounds without repeats. Joining a challenge always uses the host’s selection. Among fresh questions, five slots favor questions near your rating in solo practice. Ranked games use a neutral 1000 target because the opponent has not joined yet. Two slots sample the remaining questions. Both opponents receive the same frozen seven questions.
 
 ## Architecture and privacy
 
