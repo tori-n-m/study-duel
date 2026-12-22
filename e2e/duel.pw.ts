@@ -24,6 +24,12 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     page.getByRole("heading", { name: "Our solar system" }),
   ).toBeVisible();
   await page.getByRole("button", { name: /^Hard/ }).click();
+  await expect(page.locator(".levels [aria-pressed=true]")).toContainText(
+    "Hard",
+  );
+  await expect(page.locator(".deckPanel")).not.toContainText(
+    String.fromCharCode(65533),
+  );
   await page.getByText("Start ranked duel").click();
   const prompts = await round(page, "Hard");
   await expect(page.getByText("Waiting for your rival")).toBeVisible();

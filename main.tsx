@@ -735,7 +735,9 @@ function App() {
                 <Swords />
                 <div>
                   Start ranked duel
-                  <small>7 questions � 15s each � Elo on the line</small>
+                  <small>
+                    7 questions &middot; 15s each &middot; Elo on the line
+                  </small>
                 </div>
                 <ArrowRight />
               </button>
@@ -748,7 +750,7 @@ function App() {
                 <Timer />
                 <div>
                   Solo practice
-                  <small>15s per question � No rating change</small>
+                  <small>15s per question &middot; No rating change</small>
                 </div>
                 <ArrowRight />
               </button>
@@ -761,7 +763,7 @@ function App() {
                 <Unlimited />
                 <div>
                   Untimed practice
-                  <small>Take your time � No rating change</small>
+                  <small>Take your time &middot; No rating change</small>
                 </div>
                 <ArrowRight />
               </button>
