@@ -81,3 +81,20 @@ it("plays seven questions and removes eliminated players from play", () => {
     ],
   });
 });
+
+it("only resumes a member's unexpired lobby or active game and prevents overlapping rooms", () => {
+  const { game, act } = setup();
+  const create = request.parse({ action: "create", deck: "x" });
+  expect(game.current("c", 1)).toBeUndefined();
+  expect(game.current("a", 1)).toMatchObject({ title: "Test", active: 0 });
+  expect(game.play("a", create, 1)).toHaveProperty("error");
+  const other = game.play("c", create, 1);
+  expect(
+    game.play("b", request.parse({ action: "join", code: other.code }), 2),
+  ).toHaveProperty("error");
+  act("a", "start", 3);
+  expect(game.current("b", 4)).toMatchObject({ active: 1 });
+  game.tick(100000);
+  expect(game.current("a", 100001)).toBeUndefined();
+  expect(game.current("c", 1800002)).toBeUndefined();
+});

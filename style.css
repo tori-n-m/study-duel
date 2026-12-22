@@ -1079,3 +1079,25 @@ main {
   display: block;
   margin-top: 18px;
 }
+
+.resumeKnockout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  border-radius: 18px;
+  background: #30215d;
+  color: #deff92;
+}
+.resumeKnockout span {
+  flex: 1;
+}
+.resumeKnockout small {
+  display: block;
+  color: white;
+}
+.resumeKnockout:hover strong,
+.resumeKnockout:focus-visible strong {
+  text-decoration: underline;
+}

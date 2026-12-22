@@ -32,6 +32,7 @@ type Listing = {
   host?: string;
 };
 type Home = {
+  room?: { code: string; title: string; active: number };
   user?: { name: string; rating: number; streak: number };
   ai: boolean;
   decks: Listing[];
@@ -822,6 +823,19 @@ function App() {
           </article>
         ) : (
           <>
+            {home.room && (
+              <a className="resumeKnockout" href={"/?room=" + home.room.code}>
+                <Swords />
+                <span>
+                  <strong>Resume Knockout</strong>
+                  <small>
+                    {home.room.title} &middot;{" "}
+                    {home.room.active ? "In progress" : "Waiting in lobby"}
+                  </small>
+                </span>
+                <ArrowRight />
+              </a>
+            )}
             <Library
               decks={home.decks}
               choose={D}

@@ -36,6 +36,17 @@ export function arena(db: DatabaseSync) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, state TEXT, active INTEGER)",
   );
+  function current(name: string, now = Date.now()) {
+    if (!name) return undefined;
+    return db
+      .prepare(
+        `SELECT code,json_extract(state,'$.title') AS title,active
+      FROM rooms WHERE (active=1 OR (json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.until')>?))
+      AND EXISTS(SELECT 1 FROM json_each(state,'$.players') WHERE json_extract(value,'$.name')=?)
+      ORDER BY active DESC,rowid DESC LIMIT 1`,
+      )
+      .get(now, name);
+  }
   const save = (r: Room) =>
     db
       .prepare("INSERT OR REPLACE INTO rooms VALUES(?,?,?)")
@@ -146,6 +157,11 @@ export function arena(db: DatabaseSync) {
     return transaction(() => {
       const player = { name, lives: 3, score: 0 };
       if (b.action === "create") {
+        if (current(name, now))
+          return {
+            error:
+              "You already have a Knockout room. Return home to resume it.",
+          };
         const d = db
           .prepare("SELECT title,cards FROM decks WHERE owner IS NULL AND id=?")
           .get(b.deck ?? "");
@@ -203,6 +219,11 @@ export function arena(db: DatabaseSync) {
             host: r.players[0].name,
           };
         if (b.action !== "join") return { error: "Join the room first." };
+        if (current(name, now))
+          return {
+            error:
+              "Finish or leave your other Knockout room first. You can resume it from home.",
+          };
         me = player;
         r.players.push(me);
         save(r);
@@ -259,5 +280,5 @@ export function arena(db: DatabaseSync) {
       };
     });
   }
-  return { tick, play };
+  return { tick, play, current };
 }

@@ -349,7 +349,8 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   ).toBeLessThanOrEqual(375);
   await guest.locator(".choice").first().click();
   await expect(guest.getByText(/Answer locked/)).toBeVisible();
-  await guest.reload();
+  await guest.goto("/");
+  await guest.getByRole("link", { name: /Resume Knockout/ }).click();
   await expect(guest.locator(".choice").first()).toBeDisabled();
   await page.locator(".choice").last().click();
   await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
