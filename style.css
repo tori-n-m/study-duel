@@ -983,3 +983,37 @@ main {
     padding: 6px 9px;
   }
 }
+.levels {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin: 18px 0 0;
+}
+.levels button {
+  flex-direction: column;
+  gap: 1px;
+  border: 1px solid #dfddeb;
+  padding: 11px 3px;
+  font-size: 14px;
+}
+.levels small {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+  color: #5e6079;
+  font-weight: 500;
+}
+.levels button[aria-pressed="true"] {
+  background: #eeeaff;
+  color: #4b28b9;
+  border-color: #7051d9;
+}
+@media (max-width: 480px) {
+  .levels {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .roundBar small {
+    font-size: 9px;
+    letter-spacing: 0.4px;
+  }
+}

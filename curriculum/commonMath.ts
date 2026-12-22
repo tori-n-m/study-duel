@@ -1,0 +1,343 @@
+import type { Series } from "./common";
+export const math: Record<string, Series> = {
+  "College Algebra": {
+    Easy: [
+      (i) => [
+        "Solve x + " + (i + 4) + " = " + (3 * i + 7) + ".",
+        2 * i + 3,
+        "Subtract " + (i + 4) + " from both sides.",
+      ],
+      (i) => [
+        "Find f(3) for f(x) = " + (i + 1) + "x + 2.",
+        3 * i + 5,
+        "Multiply 3 by " + (i + 1) + " and add 2.",
+      ],
+      (i) => [
+        "What is the slope of y = " + (i + 2) + "x - " + i + "?",
+        i + 2,
+        "Read the coefficient of x in slope-intercept form.",
+      ],
+      (i) => [
+        "A taxi charges $" +
+          (i + 1) +
+          " plus $3 per mile. Find the cost in dollars for 4 miles.",
+        i + 13,
+        "Add $12 for mileage to the starting fee.",
+      ],
+      (i) => [
+        "At what y-value does y = 5x - " + (i + 2) + " meet the y-axis?",
+        -i - 2,
+        "The y-intercept is the output at x = 0.",
+      ],
+      (i) => [
+        "Find x if x/3 = " + (i + 2) + ".",
+        3 * i + 6,
+        "Multiply both sides by 3.",
+      ],
+    ],
+    Medium: [
+      (i) => [
+        "Solve 3x - " + i + " = " + (2 * i + 6) + ".",
+        i + 2,
+        "Add " + i + " and divide the result by 3.",
+      ],
+      (i) => [
+        "How steep is the line through (1, 2) and (4, " +
+          (3 * i + 2) +
+          ")? Give its slope.",
+        i,
+        "Divide the rise of " + 3 * i + " by the run of 3.",
+      ],
+      (i) => [
+        "Find the x-intercept's x-coordinate for 2x + 3y = " +
+          (4 * i + 6) +
+          ".",
+        2 * i + 3,
+        "Set y to zero and divide by 2.",
+      ],
+      (i) => [
+        "Find b if y = 3x + b passes through (" + i + ", 25).",
+        25 - 3 * i,
+        "Substitute the point and subtract " + 3 * i + " from 25.",
+      ],
+      (i) => [
+        "If f(x) = 2x + " + i + ", what is f(-4)?",
+        i - 8,
+        "Twice negative four is negative eight. Add " + i + ".",
+      ],
+      (i) => [
+        "Which x solves 2(x + " + i + ") = 36?",
+        18 - i,
+        "Halve 36 before subtracting " + i + ".",
+      ],
+    ],
+    Hard: [
+      (i) => [
+        "At what x do y = 5x + 1 and y = 3x + " + (2 * i + 5) + " intersect?",
+        i + 2,
+        "Equating the lines gives 2x = " + (2 * i + 4) + ".",
+      ],
+      (i) => [
+        "Find x if x + y = " + (i + 9) + " and x - y = " + (i - 1) + ".",
+        i + 4,
+        "Add the equations to eliminate y and divide by two.",
+      ],
+      (i) => [
+        "Find the inverse of f(x) = 3x + " +
+          i +
+          " evaluated at " +
+          (4 * i + 6) +
+          ".",
+        i + 2,
+        "Subtract " + i + " from the output and divide by 3.",
+      ],
+      (i) => [
+        "For f(x) = 2x - 1 and g(x) = x + " + i + ", find f(g(3)).",
+        2 * i + 5,
+        "First add " + i + " to 3. Double that result and subtract 1.",
+      ],
+      (i) => [
+        "What is the slope of a line perpendicular to y = -x/" +
+          (i + 1) +
+          " + 4?",
+        i + 1,
+        "The negative reciprocal of -1/" + (i + 1) + " is " + (i + 1) + ".",
+      ],
+      (i) => [
+        "If 4x + " + i + " = x + " + (4 * i + 3) + ", what is 2x?",
+        2 * i + 2,
+        "Subtract x and " + i + " from both sides. Divide by 3 and double.",
+      ],
+    ],
+  },
+  Calculus: {
+    Easy: [
+      (i) => [
+        "For f(x) = " + (i + 1) + "x + 8, find f′(0).",
+        i + 1,
+        "The constant slope is the derivative at every point.",
+      ],
+      (i) => [
+        "At x = " + i + ", what is the derivative of x² + 7?",
+        2 * i,
+        "Use the power rule to get 2x.",
+      ],
+      (i) => [
+        "What is the exponent of x after differentiating x^" + (i + 3) + "?",
+        i + 2,
+        "The power rule decreases the exponent by 1.",
+      ],
+      (i) => [
+        "Find the derivative of " + (i + 1) + " sin x at x = 0 in radians.",
+        i + 1,
+        "The derivative is " + (i + 1) + " cos x. At zero, cosine is 1.",
+      ],
+      (i) => [
+        "What is the slope of y = x - " + (i + 2) + "x at x = 1?",
+        -i - 1,
+        "Combine the terms before differentiating.",
+      ],
+      (i) => [
+        "What is the derivative of " + i + "e^x at x = 0?",
+        i,
+        "The exponential equals its own derivative and e^0 = 1.",
+      ],
+    ],
+    Medium: [
+      (i) => [
+        "Evaluate the second derivative of " + (i + 1) + "x² + 4x.",
+        2 * i + 2,
+        "Two derivatives of ax² give 2a. The linear term disappears.",
+      ],
+      (i) => [
+        "For f(x) = x³ - " + i + "x, calculate f′(2).",
+        12 - i,
+        "Evaluate 3x² - " + i + " at 2.",
+      ],
+      (i) => [
+        "Find the slope of (x + " + i + ")² at x = 1.",
+        2 * i + 2,
+        "By the chain rule the slope is 2(x + " + i + ").",
+      ],
+      (i) => [
+        "At x = 1, find the derivative of " + (i + 1) + "/x.",
+        -i - 1,
+        "Write x in the denominator as x to the power -1.",
+      ],
+      (i) => [
+        "Find the critical x-value of x² - " + (2 * i + 4) + "x.",
+        i + 2,
+        "Set the derivative 2x - " + (2 * i + 4) + " equal to zero.",
+      ],
+      (i) => [
+        "At x = 1, find d/dx of " + (i + 3) + " ln x.",
+        i + 3,
+        "Divide the coefficient by x.",
+      ],
+    ],
+    Hard: [
+      (i) => [
+        "At x = 1, find the derivative of x²(x + " + i + ").",
+        3 + 2 * i,
+        "Expanding gives x³ + " +
+          i +
+          "x². Its slope at 1 is 3 + " +
+          2 * i +
+          ".",
+      ],
+      (i) => [
+        "If y = (2x + " + i + ")², find dy/dx at x = 2.",
+        4 * (4 + i),
+        "Apply the chain rule to get 4(2x + " + i + ").",
+      ],
+      (i) => [
+        "For f(x) = x³ + " + i + "x², find f″(2).",
+        12 + 2 * i,
+        "The second derivative is 6x + " + 2 * i + ".",
+      ],
+      (i) => [
+        "Find the slope of x e^(" +
+          i +
+          "x) at x = 1 if divided by e^" +
+          i +
+          ".",
+        i + 1,
+        "The product rule gives e^(" +
+          i +
+          "x)(1 + " +
+          i +
+          "x). Divide the slope at 1 by the exponential.",
+      ],
+      (i) => [
+        "If f′(3) = " + (i + 1) + ", g(2) = 3 and g′(2) = 4, find (f ∘ g)′(2).",
+        4 * (i + 1),
+        "Multiply the outer slope at 3 by the inner slope at 2.",
+      ],
+      (i) => [
+        "Find the y-intercept of the tangent to y = " + i + "x² at x = 1.",
+        -i,
+        "The point has height " +
+          i +
+          " and the slope is " +
+          2 * i +
+          ". Subtract the slope from the height.",
+      ],
+    ],
+  },
+  Statistics: {
+    Easy: [
+      (i) => [
+        "Find the range of " + i + ", " + (i + 3) + ", " + (3 * i + 7) + ".",
+        2 * i + 7,
+        "Subtract the smallest observation from the largest.",
+      ],
+      (i) => [
+        "What is the median of " + (i + 8) + ", " + i + ", " + (i + 4) + "?",
+        i + 4,
+        "Order the values and choose the middle one.",
+      ],
+      (i) => [
+        "Find the mode of " + i + ", " + (i + 2) + ", " + i + ", 30.",
+        i,
+        "Only " + i + " occurs twice.",
+      ],
+      (i) => [
+        "Find the mean of " + i + ", " + (i + 3) + ", " + (i + 6) + ".",
+        i + 3,
+        "These equally spaced values balance at the center.",
+      ],
+      (i) => [
+        "A class has " +
+          i +
+          " freshmen and 8 seniors only. What is the sample size?",
+        i + 8,
+        "Add the counts of the two disjoint groups.",
+      ],
+      (i) => [
+        "Q1 is " + i + " and Q3 is 24. Find the IQR.",
+        24 - i,
+        "Subtract the first quartile from the third.",
+      ],
+    ],
+    Medium: [
+      (i) => [
+        "If the mean of four values is " + (i + 2) + ", what is their sum?",
+        4 * (i + 2),
+        "Multiply the mean by the number of observations.",
+      ],
+      (i) => [
+        "A sample has mean " +
+          i +
+          ". Add 7 to each value and find the new mean.",
+        i + 7,
+        "The mean shifts by the same amount as every observation.",
+      ],
+      (i) => [
+        "Find the median of 1, " + (i + 2) + ", " + (i + 6) + ", 25.",
+        i + 4,
+        "Average the two central values.",
+      ],
+      (i) => [
+        "A sample has standard deviation " + (i + 1) + ". Find its variance.",
+        (i + 1) ** 2,
+        "Variance is the square of the standard deviation.",
+      ],
+      (i) => [
+        "In a group of 20, " + i + " use the bus. What percentage is that?",
+        5 * i,
+        "Each of the 20 people represents 5 percent.",
+      ],
+      (i) => [
+        "An observation is " +
+          (30 + 2 * i) +
+          " with mean 30 and standard deviation 2. Find its z-score.",
+        i,
+        "Subtract the mean and divide by the standard deviation.",
+      ],
+    ],
+    Hard: [
+      (i) => [
+        "A set has mean " +
+          (i + 5) +
+          " for 3 values. Two are 4 and 8. Find the third.",
+        3 * i + 3,
+        "Multiply the mean by 3 and subtract 12.",
+      ],
+      (i) => [
+        "Q3 = 30 and IQR = " +
+          2 * i +
+          ". Find the upper outlier fence using the 1.5 IQR rule.",
+        30 + 3 * i,
+        "Add 1.5 times the IQR to Q3.",
+      ],
+      (i) => [
+        "If SD(X) = " + i + ", find SD(5 - 3X).",
+        3 * i,
+        "The shift has no effect. Multiply by the absolute scale factor 3.",
+      ],
+      (i) => [
+        "Two equal-sized groups have means " +
+          i +
+          " and " +
+          (i + 12) +
+          ". Find the combined mean.",
+        i + 6,
+        "Equal group sizes give both means equal weight.",
+      ],
+      (i) => [
+        "Three observations average " +
+          i +
+          ". A fourth value of " +
+          (i + 8) +
+          " is added. Find the new mean.",
+        i + 2,
+        "The added value exceeds the old mean by 8. Spread this excess over four values.",
+      ],
+      (i) => [
+        "If Var(X) = " + i + ", what is Var(2X + 7)?",
+        4 * i,
+        "Variance scales by the square of the multiplier.",
+      ],
+    ],
+  },
+};

@@ -1,4 +1,5 @@
-import { expand, extras } from "./banks";
+import { buildBank, counts } from "./curriculum/index";
+import { sharedSchema } from "./game";
 import { courses, courseCards } from "./courses";
 import { initializeAnalytics, recordVisit } from "./analytics";
 import mammoth from "mammoth";
@@ -66,30 +67,34 @@ const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
 const get = (sql: string, ...args: (string | number)[]) =>
   db.prepare(sql).get(...args) as any;
 // Merge by prompt so saved choice order, question ratings and active matches remain intact.
+const sizes = new Map<string, Record<string, number>>();
 for (const [subject, title, source] of [...starters, ...courses]) {
   const saved = get(
     "SELECT cards FROM decks WHERE id=? AND owner IS NULL",
     subject,
   );
-  const original: Card[] = saved
-    ? JSON.parse(saved.cards)
-    : starters.some(([id]) => id === subject)
-      ? glossary(source)
-      : courseCards(source);
-  const known = new Set(original.map((c) => c.prompt));
-  const additions = extras[subject]
-    ? expand(extras[subject]).filter((c) => !known.has(c.prompt))
-    : [];
-  if (!saved || additions.length) {
-    const cards = deck.parse([...original, ...additions]);
+  const prior = new Map<string, Card>(
+    (saved ? JSON.parse(saved.cards) : []).map((c: Card) => [c.prompt, c]),
+  );
+  const base = starters.some(([id]) => id === subject)
+    ? glossary(source)
+    : courseCards(source);
+  const cards = buildBank(subject, base).map((card) => {
+    const old = prior.get(card.prompt);
+    if (old && old.choices[old.answer] === card.choices[card.answer])
+      return { ...card, choices: old.choices, answer: old.answer };
+    return card;
+  });
+  const encoded = JSON.stringify(cards);
+  if (encoded !== saved?.cards)
     run(
       "INSERT INTO decks VALUES(?,NULL,?,?,?) ON CONFLICT(id) DO UPDATE SET cards=excluded.cards WHERE decks.owner IS NULL",
       subject,
       title,
       subject,
-      JSON.stringify(cards),
+      encoded,
     );
-  }
+  sizes.set(subject, counts(cards));
 }
 db.exec(
   "CREATE TABLE IF NOT EXISTS exposure(player TEXT, deck TEXT, question TEXT, PRIMARY KEY(player,deck,question))",
@@ -98,6 +103,9 @@ db.exec(`CREATE VIEW IF NOT EXISTS deck_players AS
 SELECT json_extract(m.state,'$.deckId') AS deck, count(DISTINCT r.key) AS players
 FROM matches m,json_each(m.state,'$.rounds') r
 WHERE json_extract(r.value,'$.index')=7 GROUP BY deck`);
+function baseline(card: Card) {
+  return card.level === "Easy" ? 850 : card.level === "Hard" ? 1150 : 1000;
+}
 function fingerprint(card: Card) {
   return createHash("sha256")
     .update(JSON.stringify([card.prompt, card.choices, card.answer]))
@@ -137,6 +145,7 @@ type Round = {
 };
 type Match = {
   deckId?: string;
+  level?: string;
   cards: Card[];
   ranked: boolean;
   untimed?: boolean;
@@ -194,7 +203,8 @@ app.post("/api/:op", async (req, res) => {
         .prepare(
           "SELECT id,title,subject,json_array_length(cards) AS count, CASE WHEN owner IS NULL THEN coalesce((SELECT players FROM deck_players WHERE deck=decks.id),0) END AS players,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
         )
-        .all(name),
+        .all(name)
+        .map((d) => ({ ...d, levels: sizes.get(String(d.id)) })),
       matches: db
         .prepare(
           `SELECT m.id,m.title,m.host,m.guest,
@@ -372,14 +382,23 @@ FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.row
         .all(name, d.id)
         .map((r) => [r.question, Number(r.seen)]),
     );
-    const pool = deck.parse(JSON.parse(d.cards)).map((card) => ({
+    const level = z
+      .enum(["Mixed", "Easy", "Medium", "Hard"])
+      .parse(b.level ?? "Mixed");
+    const available = sharedSchema
+      .parse(JSON.parse(d.cards))
+      .filter((card) => level === "Mixed" || card.level === level);
+    if (available.length < 7)
+      return fail("This level needs at least seven questions.");
+    const pool = available.map((card) => ({
       card,
       seen: recent.get(card.prompt) ?? 0,
-      difficulty: ratings.get(fingerprint(card)) ?? 1000,
+      difficulty: ratings.get(fingerprint(card)) ?? baseline(card),
     }));
     const key = id(),
       state: Match = {
         deckId: d.id,
+        level,
         cards: selectRound(pool, b.ranked ? 1000 : profile(name).rating),
         ranked: !!b.ranked,
         untimed: !b.ranked && b.untimed === true,
@@ -400,7 +419,12 @@ FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.row
   if (name !== m.host && name !== m.guest) {
     if (!state.ranked || m.guest) return fail("This round is private or full.");
     if (op !== "join")
-      return res.json({ invite: true, title: m.title, host: m.host });
+      return res.json({
+        invite: true,
+        title: m.title,
+        host: m.host,
+        level: state.level,
+      });
     m.guest = name;
     state.rounds[name] = fresh();
   }
@@ -451,7 +475,7 @@ FROM ratings r JOIN matches m ON m.id=r.match_id WHERE r.player=? ORDER BY r.row
         state.deckId,
         key,
       );
-      const difficulty = previous?.difficulty ?? 1000;
+      const difficulty = previous?.difficulty ?? baseline(q);
       const next =
         difficulty +
         elo(
@@ -543,6 +567,8 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
     review,
     title: m.title,
     ranked: state.ranked,
+    level: state.level,
+    questionLevel: current?.level,
     untimed: !!state.untimed,
     rival,
     opponentScore: r.delta !== undefined ? other.score : undefined,

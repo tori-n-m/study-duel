@@ -20,6 +20,7 @@ import "@fontsource-variable/dm-sans";
 import "./style.css";
 import type { Card } from "./game";
 type Listing = {
+  levels?: Record<string, number>;
   share?: string;
   id: string;
   title: string;
@@ -53,6 +54,8 @@ type ReviewItem = {
   why: string;
 };
 type Game = {
+  level?: string;
+  questionLevel?: string;
   review?: ReviewItem[];
   index: number;
   title: string;
@@ -372,6 +375,7 @@ function App() {
   useEffect(() => {
     if (error) alertRef.current?.focus();
   }, [error]);
+  const [level, setLevel] = useState("Mixed");
   const [selected, D] = useState<Listing>();
   const auth = (
     <form
@@ -430,7 +434,7 @@ function App() {
   function start(d: Listing, ranked: boolean, untimed = false) {
     if (!user) return P("login");
     run(async () =>
-      go((await api("start", { deck: d.id, ranked, untimed })).id),
+      go((await api("start", { deck: d.id, ranked, untimed, level })).id),
     );
   }
   const share = (
@@ -541,7 +545,12 @@ function App() {
             <div className="roundBar">
               <Swords size={20} />
               <strong>{g.title}</strong>
-              <small>{g.ranked ? "Ranked" : "Practice"}</small>
+              <small>
+                {g.ranked ? "Ranked" : "Practice"}
+                {g.questionLevel || g.level
+                  ? " / " + (g.questionLevel ?? g.level)
+                  : ""}
+              </small>
             </div>
             {(g.invite || g.index === 7) && (
               <div className="roundMedal">
@@ -694,6 +703,28 @@ function App() {
               Deck library
             </button>
             <DeckBanner deck={selected} />
+            {selected.levels &&
+              Object.values(selected.levels).every((n) => n >= 7) && (
+                <div
+                  className="levels"
+                  role="group"
+                  aria-label="Round difficulty"
+                >
+                  {Object.entries({
+                    Mixed: selected.count,
+                    ...selected.levels,
+                  }).map(([key, n]) => (
+                    <button
+                      key={key}
+                      aria-pressed={key === level}
+                      onClick={() => setLevel(key)}
+                    >
+                      {key}
+                      <small>{n} questions</small>
+                    </button>
+                  ))}
+                </div>
+              )}
             <div className="modes">
               <h3>Choose a mode</h3>
               <button

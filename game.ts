@@ -23,17 +23,24 @@ export const card = z.object({
   choices: z.array(line).length(4),
   answer: z.number().int().min(0).max(3),
   why: line,
+  level: z.enum(["Easy", "Medium", "Hard"]).optional(),
+  family: z.string().optional(),
 });
 export type Card = z.infer<typeof card>;
-export const deck = z
-  .array(card)
-  .min(7)
-  .max(50)
-  .refine(
-    (a) =>
-      new Set(a.map((q) => q.prompt.toLowerCase())).size === a.length &&
-      a.every((q) => new Set(q.choices.map((c) => c.toLowerCase())).size === 4),
-  );
+const schema = (max: number) =>
+  z
+    .array(card)
+    .min(7)
+    .max(max)
+    .refine(
+      (a) =>
+        new Set(a.map((q) => q.prompt.toLowerCase())).size === a.length &&
+        a.every(
+          (q) => new Set(q.choices.map((c) => c.toLowerCase())).size === 4,
+        ),
+    );
+export const deck = schema(50),
+  sharedSchema = schema(200);
 export class ImportError extends Error {}
 export function glossary(text: string, format = "txt") {
   if (text.length > 100000)
@@ -124,10 +131,17 @@ export function selectRound(
   const recycled = pool
     .filter((item) => item.seen)
     .sort((a, b) => a.seen! - b.seen!);
-  const selected = [
-    ...fresh.slice(0, 5),
-    ...shuffle(fresh.slice(5)).slice(0, 2),
-  ];
+  const selected: typeof fresh = [];
+  const families = new Set<string>();
+  for (let i = 0; i < 7 && fresh.length; i++) {
+    if (i === 5) fresh.splice(0, fresh.length, ...shuffle(fresh));
+    const at = fresh.findIndex(
+      (q) => !q.card.family || !families.has(q.card.family),
+    );
+    const [item] = fresh.splice(Math.max(0, at), 1);
+    selected.push(item);
+    if (item.card.family) families.add(item.card.family);
+  }
   selected.push(...recycled.slice(0, 7 - selected.length));
   return shuffle(selected).map((item) => item.card);
 }
