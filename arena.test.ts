@@ -27,6 +27,7 @@ function setup() {
   const act = (name: string, action: string, time = 0, index = 0, choice = 0) =>
     game.play(name, request.parse({ action, code, index, choice }), time);
   act("b", "join");
+  act("b", "ready");
   return { act, db, game };
 }
 it("locks one answer, hides keys, eliminates after three misses and settles just once", () => {
@@ -63,6 +64,7 @@ it("handles timeouts and server recovery without a client", () => {
 it("plays seven questions and removes eliminated players from play", () => {
   const { act, game } = setup();
   act("c", "join");
+  act("c", "ready");
   act("a", "start");
   for (let i = 0; i < 7; i++) {
     const t = i * 5000 + 1;
@@ -72,6 +74,10 @@ it("plays seven questions and removes eliminated players from play", () => {
     if (i > 2) expect(c).not.toHaveProperty("prompt");
   }
   game.tick(36000);
+  const out = act("c", "view", 37000);
+  expect(out).toHaveProperty("review.length", 3);
+  expect(out).not.toHaveProperty("players.0.picks");
+  expect(act("a", "view", 37000)).toHaveProperty("review.length", 7);
   expect(act("a", "view", 37000)).toMatchObject({
     phase: "finished",
     players: [
@@ -97,4 +103,31 @@ it("only resumes a member's unexpired lobby or active game and prevents overlapp
   game.tick(100000);
   expect(game.current("a", 100001)).toBeUndefined();
   expect(game.current("c", 1800002)).toBeUndefined();
+});
+
+it("blocks starts until each guest confirms and expires unattended confirmations", () => {
+  const { act } = setup();
+  act("b", "unready", 1);
+  expect(act("a", "start", 2)).toHaveProperty("error");
+  act("b", "ready", 3);
+  expect(act("a", "start", 11000)).toHaveProperty("error");
+  act("b", "ready", 11001);
+  act("b", "view", 17000);
+  expect(act("a", "start", 23000)).toMatchObject({ phase: "question" });
+});
+it("only lets the host remove unready guests before play", () => {
+  const { game, act } = setup();
+  const code = game.current("a", 0)?.code;
+  const remove = request.parse({ action: "remove", target: "b", code });
+  expect(game.play("a", remove, 1)).toHaveProperty("error");
+  act("b", "unready", 2);
+  act("c", "join", 3);
+  expect(game.play("c", remove, 4)).toHaveProperty("error");
+  game.play("a", remove, 5);
+  expect(game.current("b", 6)).toBeUndefined();
+  act("b", "join", 7);
+  act("b", "ready", 8);
+  act("c", "ready", 8);
+  act("a", "start", 9);
+  expect(game.play("a", remove, 12000)).toHaveProperty("error");
 });

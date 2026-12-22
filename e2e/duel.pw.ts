@@ -339,6 +339,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await guest.goto(page.url());
   await register(guest, "knightguest");
   await guest.getByText("Join knockout").click();
+  await guest.getByText("Ready to play").click();
   await page.getByText("Start knockout").click();
   await expect(guest.locator(".choice")).toHaveCount(4);
   expect(await guest.locator(".knock h3").first().innerText()).toEqual(
@@ -367,6 +368,8 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     await expect(page.locator("[data-correct=true]")).toHaveCount(1);
   }
   await expect(guest.locator(".liveResult")).toContainText("Elo");
+  await guest.getByText(/Review answers/).click();
+  await expect(guest.locator(".answer-review").first()).toBeVisible();
   const response = await guest.request.post("/api/ratings", { data: {} });
   expect((await response.json()).history).toMatchObject([
     { entrants: 2, place: expect.any(Number) },

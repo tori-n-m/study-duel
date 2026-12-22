@@ -78,7 +78,7 @@ Additional course references include [Harvard CS50P](https://cs50.harvard.edu/py
 
 ## Live Knockout
 
-Sign in, choose a shared deck and difficulty, and select **Live Knockout**. Copy the invite link and open it in another browser profile on the same PC. The preview listens on loopback only. A separate account must accept the invitation. The first player hosts and can start with 2 to 16 players. If the host leaves through the lobby button, the next player takes over. Unstarted invitations expire after 30 minutes.
+Sign in, choose a shared deck and difficulty, and select **Live Knockout**. Copy the invite link and open it in another browser profile on the same PC. The preview listens on loopback only. A separate account must accept the invitation. The first player hosts and can start with 2 to 16 players. Guests confirm with **Ready to play**. Readiness expires after ten seconds without lobby updates. The host can remove unready guests before starting. After play, **Review answers** shows your own questions and explanations, with a missed-only filter. If the host leaves through the lobby button, the next player takes over. Unstarted invitations expire after 30 minutes.
 
 Every player starts with three lives. Each question closes after 15 seconds or once all remaining players lock in. Wrong or missing answers cost one life. A 4.5-second review shows the solution and explanation. After elimination the server withholds future questions and ignores further answers. The game ends after seven questions or when fewer than two players remain.
 

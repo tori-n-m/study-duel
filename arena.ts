@@ -9,6 +9,8 @@ type Player = {
   score: number;
   out?: number;
   pick?: number;
+  picks?: Record<number, number>;
+  readyUntil?: number;
   delta?: number;
   place?: number;
 };
@@ -24,7 +26,18 @@ type Room = {
   until: number;
 };
 export const request = z.object({
-  action: z.enum(["create", "join", "view", "start", "answer", "leave"]),
+  action: z.enum([
+    "create",
+    "join",
+    "view",
+    "start",
+    "answer",
+    "leave",
+    "ready",
+    "unready",
+    "remove",
+  ]),
+  target: z.string().optional(),
   code: z.string().optional(),
   deck: z.string().optional(),
   level: z.enum(["Mixed", "Easy", "Medium", "Hard"]).default("Mixed"),
@@ -121,6 +134,7 @@ export function arena(db: DatabaseSync) {
       if (r.phase === "question") {
         if (now < r.until && alive.some((p) => p.pick === undefined)) break;
         for (const p of alive) {
+          (p.picks ??= {})[r.index] = p.pick ?? -1;
           if (p.pick === r.cards[r.index].answer) p.score++;
           else if (--p.lives === 0) p.out = r.index + 1;
         }
@@ -234,11 +248,42 @@ export function arena(db: DatabaseSync) {
         else db.prepare("DELETE FROM rooms WHERE code=?").run(r.code);
         return { left: true };
       }
+      const ready = (p: Player) => (p.readyUntil ?? 0) > now;
+      if (waiting && me !== r.players[0]) {
+        if (b.action === "unready") {
+          delete me.readyUntil;
+          save(r);
+        }
+        if (
+          b.action === "ready" ||
+          (b.action === "view" && ready(me) && me.readyUntil! - now < 6000)
+        ) {
+          me.readyUntil = now + 10000;
+          save(r);
+        }
+      }
+      if (b.action === "remove") {
+        const guest = r.players.find((p) => p.name === b.target);
+        if (
+          !waiting ||
+          me !== r.players[0] ||
+          !guest ||
+          guest === me ||
+          ready(guest)
+        )
+          return {
+            error: "Only the host can remove an unready guest before play.",
+          };
+        r.players = r.players.filter((p) => p !== guest);
+        save(r);
+      }
       if (b.action === "start" && waiting) {
         if (me !== r.players[0] || r.players.length < 2)
           return {
             error: "Only the host can start with at least two players.",
           };
+        if (!r.players.slice(1).every(ready))
+          return { error: "Wait for every guest to confirm they are ready." };
         ask(r, now);
         save(r);
       }
@@ -265,11 +310,28 @@ export function arena(db: DatabaseSync) {
         index: r.index,
         remaining: r.until - now,
         host: r.players[0].name,
-        players: r.players.map(({ pick, ...p }) => ({
+        players: r.players.map(({ pick, picks, readyUntil, ...p }) => ({
+          ready: (readyUntil ?? 0) > now,
           ...p,
           locked: pick !== undefined,
         })),
         pick: me.pick,
+        ...(done && me.picks
+          ? {
+              review: Object.entries(me.picks).map(([key, choice]) => {
+                const i = Number(key),
+                  c = r.cards[i];
+                return {
+                  number: i + 1,
+                  prompt: c.prompt,
+                  selected: c.choices[choice] ?? null,
+                  answer: c.choices[c.answer],
+                  correct: choice === c.answer,
+                  why: c.why,
+                };
+              }),
+            }
+          : {}),
         ...(card && !done && (me.lives || (review && me.out === r.index + 1))
           ? {
               prompt: card.prompt,

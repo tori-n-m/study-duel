@@ -1,3 +1,4 @@
+import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio } from "lucide-react";
 type Player = {
@@ -5,6 +6,7 @@ type Player = {
   score: number;
   lives: number;
   locked: boolean;
+  ready: boolean;
   out?: number;
   place?: number;
   delta?: number;
@@ -13,6 +15,7 @@ type State = {
   title: string;
   level: string;
   invite?: boolean;
+  review?: ReviewItem[];
   phase: string;
   host: string;
   index: number;
@@ -39,12 +42,13 @@ export function Arena({
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
   const seq = useRef(0);
-  async function send(action: string, choice?: number) {
+  async function send(action: string, choice?: number, target?: string) {
     const token = ++seq.current;
     if (action !== "view") lock(true);
     try {
       const next = await api("arena", {
         action,
+        target,
         choice,
         code,
         index: room?.index,
@@ -130,13 +134,24 @@ export function Arena({
                   {room.host === name ? (
                     <button
                       className="primary"
-                      disabled={busy || room.players.length < 2}
+                      disabled={
+                        busy ||
+                        room.players.length < 2 ||
+                        room.players.slice(1).some((p) => !p.ready)
+                      }
                       onClick={() => send("start")}
                     >
                       Start knockout
                     </button>
                   ) : (
-                    <p>Waiting for the host to start…</p>
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      aria-pressed={me?.ready}
+                      onClick={() => send(me?.ready ? "unready" : "ready")}
+                    >
+                      {me?.ready ? "Ready · Cancel" : "Ready to play"}
+                    </button>
                   )}
                 </>
               )}
@@ -145,11 +160,14 @@ export function Arena({
           {me && (
             <>
               {done ? (
-                <div className="liveResult" role="status">
-                  <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
-                  {me.delta! > 0 ? "+" : ""}
-                  {me.delta} Elo
-                </div>
+                <>
+                  <div className="liveResult" role="status">
+                    <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
+                    {me.delta! > 0 ? "+" : ""}
+                    {me.delta} Elo
+                  </div>
+                  {room.review && <Review items={room.review} />}
+                </>
               ) : (
                 !waiting && (
                   <>
@@ -160,6 +178,16 @@ export function Arena({
                         {Math.max(0, Math.ceil(room.remaining / 1000))}s
                       </span>
                     </div>
+                    <progress
+                      className="liveTime"
+                      aria-label={
+                        review
+                          ? "Review time remaining"
+                          : "Answer time remaining"
+                      }
+                      max={review ? 4500 : 15000}
+                      value={Math.max(0, room.remaining)}
+                    />
                     {!me.lives && (
                       <p role="status">
                         Eliminated. You’re out of play. Stay for the final
@@ -226,7 +254,9 @@ export function Arena({
                       {waiting
                         ? p.name === room.host
                           ? "Host"
-                          : "Ready"
+                          : p.ready
+                            ? "Ready"
+                            : "Not ready"
                         : done
                           ? p.score + " correct"
                           : !p.lives
@@ -236,6 +266,19 @@ export function Arena({
                               p.score +
                               " pts" +
                               (p.locked && !review ? " ✓" : "")}
+                      {waiting &&
+                        room.host === name &&
+                        p.name !== name &&
+                        !p.ready && (
+                          <button
+                            disabled={busy}
+                            className="block underline"
+                            aria-label={"Remove " + p.name}
+                            onClick={() => send("remove", undefined, p.name)}
+                          >
+                            Remove
+                          </button>
+                        )}
                     </span>
                   </div>
                 ))}
