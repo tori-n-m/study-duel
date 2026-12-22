@@ -16,6 +16,8 @@ Create a local account and pick a starter deck. For a custom deck, click New dec
     Six: six
     Sept: seven
 
+To share a custom deck, select **Share a copy** and create a deck link. Signed-in recipients can save an independent copy with all questions, answers and explanations. Saving edits to the original or revoking its link stops new copies. Existing copies remain usable. Local links only work on the same computer.
+
 For a local duel, open the copied challenge in a private window on the same computer and create another account. Return to the original window and refresh to see the result.
 
 Download a PNG result card after solo practice or once both ranked players finish. Signed-in players can view the top ten for each accessible deck. New ranked wins earn three standings points and draws earn one. Accuracy breaks ties. Older matches without deck IDs are excluded.
@@ -28,7 +30,7 @@ Optional AI generation defaults to gemini-3.1-flash-lite and reads GEMINI_API_KE
 
 ## Verification
 
-Run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for two isolated browser scenarios against an in-memory database.
+Run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for isolated browser and API scenarios against an in-memory database.
 
 ## Before public beta
 

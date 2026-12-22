@@ -124,3 +124,55 @@ test("a retry cannot score twice or skip the next question's feedback", async ({
   expect(current.index).toBe(1);
   expect(current.feedback).toBeDefined();
 });
+
+test("owner can share a deck copy and invalidate the link without affecting copies", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await page.getByText("New deck").click();
+  await register(page, "author123");
+  await page.getByText("New deck").click();
+  await page.getByLabel("Deck title").fill("Shared glossary");
+  await page
+    .locator("textarea")
+    .fill(
+      "A: alpha\nB: beta\nC: charlie\nD: delta\nE: echo\nF: foxtrot\nG: golf",
+    );
+  await page.getByText("Preview questions").click();
+  await page.getByText("Save deck").click();
+  await page.getByText("Shared glossary").click();
+  await page.getByText("Share a copy").click();
+  await page.getByText("Create deck link").click();
+  const url = await page.getByLabel("Deck link").inputValue();
+  const guest = await browser.newPage();
+  await guest.goto(url);
+  await register(guest, "reader123");
+  await guest.getByText("Save a copy").click();
+  await expect(guest.getByText("Shared glossary")).toBeVisible();
+  const home = await (
+    await page.request.post("/api/home", { data: {} })
+  ).json();
+  const id = home.decks.find(
+    (d: { title: string }) => d.title === "Shared glossary",
+  ).id;
+  for (const op of ["edit", "share", "revoke"]) {
+    expect(
+      (await guest.request.post("/api/" + op, { data: { id } })).status(),
+    ).toBe(400);
+  }
+  await page.getByText("Revoke link").click();
+  await expect(page.getByText("Link revoked.")).toBeVisible();
+  expect(
+    (
+      await guest.request.post("/api/copyShare", {
+        data: { token: url.split("/").pop() },
+      })
+    ).status(),
+  ).toBe(400);
+  await guest.reload();
+  await guest.getByText("Shared glossary").click();
+  await guest.getByText("Edit deck").click();
+  await expect(guest.locator("fieldset")).toHaveCount(7);
+  await guest.close();
+});

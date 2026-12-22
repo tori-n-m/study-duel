@@ -49,6 +49,8 @@ const db = new DatabaseSync(process.env.DUEL_DB || join(dir, "game.sqlite"));
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,rating INTEGER DEFAULT 1000,games INTEGER DEFAULT 0,streak INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS decks(id TEXT PRIMARY KEY,owner TEXT,title TEXT,subject TEXT,cards TEXT);
+CREATE TABLE IF NOT EXISTS shares(deck TEXT PRIMARY KEY,token TEXT UNIQUE NOT NULL);
+CREATE TRIGGER IF NOT EXISTS revoke_on_edit AFTER UPDATE OF title,cards ON decks BEGIN DELETE FROM shares WHERE deck=OLD.id; END;
 CREATE TABLE IF NOT EXISTS standings(deck TEXT,player TEXT,wins INTEGER,draws INTEGER,played INTEGER,correct INTEGER,PRIMARY KEY(deck,player));
 CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
 const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
@@ -143,7 +145,7 @@ app.post("/api/:op", async (req, res) => {
       ai: !!process.env.GEMINI_API_KEY,
       decks: db
         .prepare(
-          "SELECT id,title,subject,json_array_length(cards) AS count FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
+          "SELECT id,title,subject,json_array_length(cards) AS count,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
         )
         .all(name),
       matches: db
@@ -153,6 +155,38 @@ app.post("/api/:op", async (req, res) => {
         .all(name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "share" || op === "revoke") {
+    if (!get("SELECT id FROM decks WHERE id=? AND owner=?", b.id, name))
+      return fail("Only the owner can share this deck.");
+    if (op === "revoke") {
+      run("DELETE FROM shares WHERE deck=?", b.id);
+      return res.json({});
+    }
+    run("INSERT OR IGNORE INTO shares VALUES(?,?)", b.id, id());
+    return res.json(get("SELECT token FROM shares WHERE deck=?", b.id));
+  }
+  if (op === "previewShare" || op === "copyShare") {
+    const source = get(
+      "SELECT title,cards FROM decks JOIN shares ON shares.deck=decks.id WHERE shares.token=?",
+      b.token,
+    );
+    if (!source) return fail("This link has expired or was revoked.");
+    if (op === "previewShare")
+      return res.json({
+        title: source.title,
+        count: JSON.parse(source.cards).length,
+      });
+    const key = id();
+    run(
+      "INSERT INTO decks VALUES(?,?,?,?,?)",
+      key,
+      name,
+      source.title,
+      "My notes",
+      source.cards,
+    );
+    return res.json({ id: key });
+  }
   if (op === "board") {
     if (
       !get(

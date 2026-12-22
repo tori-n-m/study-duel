@@ -19,6 +19,7 @@ import "@fontsource-variable/dm-sans";
 import "./style.css";
 import type { Card } from "./game";
 type Listing = {
+  share?: string;
   id: string;
   title: string;
   count: number;
@@ -49,6 +50,7 @@ type Game = {
   opponentScore?: number;
 };
 const match = location.hash.slice(1);
+const shareToken = match.startsWith("deck/") ? match.slice(5) : null;
 const go = (id = "") => {
   location.hash = id;
   location.reload();
@@ -120,7 +122,64 @@ function Board({ deck }: { deck: string }) {
   );
 }
 type EditDeck = { id: string; title: string; cards: Card[]; version: string };
+function ShareDeck({ deck }: { deck: Listing }) {
+  const [token, set] = useState(deck.share);
+  const [pending, busy] = useState(false);
+  const [message, status] = useState("");
+  const url = location.origin + "/#deck/" + token;
+  async function toggle() {
+    busy(true);
+    status("");
+    try {
+      const result = await api(token ? "revoke" : "share", { id: deck.id });
+      deck.share = result.token;
+      set(result.token);
+      status(result.token ? "Link ready." : "Link revoked.");
+    } catch {
+      status("Could not update sharing. Please retry.");
+    } finally {
+      busy(false);
+    }
+  }
+  return (
+    <details className="my-4">
+      <summary className="cursor-pointer font-bold">Share a copy</summary>
+      <p>
+        Anyone signed in with the link can copy all questions, answers and
+        explanations. Editing this deck expires the link. Copies already saved
+        stay independent. Local links work only on this computer.
+      </p>
+      {token && (
+        <>
+          <input
+            readOnly
+            aria-label="Deck link"
+            value={url}
+            onFocus={(e) => e.target.select()}
+          />
+          <button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(url);
+                status("Link copied.");
+              } catch {
+                status("Select and copy the link above.");
+              }
+            }}
+          >
+            Copy link
+          </button>
+        </>
+      )}
+      <button disabled={pending} onClick={toggle}>
+        {token ? "Revoke link" : "Create deck link"}
+      </button>
+      <div role="status">{message}</div>
+    </details>
+  );
+}
 function App() {
+  const [shared, preview] = useState<{ title: string; count: number }>();
   const [editing, setEditing] = useState<EditDeck>();
   const [home, H] = useState<Home>(),
     [game, G] = useState<Game>(),
@@ -155,7 +214,9 @@ function App() {
     run(async () => {
       const h = await api("home");
       H(h);
-      if (match && h.user) await play("view");
+      if (h.user && shareToken)
+        preview(await api("previewShare", { token: shareToken }));
+      else if (match && h.user) await play("view");
     });
   }, []);
   useEffect(() => {
@@ -186,7 +247,7 @@ function App() {
       <h2>{signup ? "Create your player" : "Welcome back"}</h2>
       <p>
         {match
-          ? "Sign in to open your challenge."
+          ? "Sign in to open your invitation."
           : "Save your decks, scores and win streak."}
       </p>
       <input
@@ -285,6 +346,28 @@ function App() {
         )}
         {!home ? null : !user && (match || page === "login") ? (
           auth
+        ) : shared ? (
+          <article>
+            <small>Shared deck</small>
+            <h2>{shared.title}</h2>
+            <p>
+              {shared.count} questions � Save an independent copy to edit and
+              practice.
+            </p>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() =>
+                run(async () => {
+                  await api("copyShare", { token: shareToken });
+                  go();
+                })
+              }
+            >
+              Save a copy
+            </button>
+            <a href="/"> Cancel</a>
+          </article>
         ) : page === "create" ? (
           <Create editing={editing} ai={home.ai} run={run} busy={busy} />
         ) : g ? (
@@ -397,6 +480,9 @@ function App() {
           <article>
             <small>{selected.subject}</small>
             <h2>{selected.title}</h2>
+            {user && selected.subject === "My notes" && (
+              <ShareDeck key={selected.id} deck={selected} />
+            )}
             {user && selected.subject === "My notes" && (
               <button
                 onClick={() =>
