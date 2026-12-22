@@ -1,5 +1,9 @@
 import { useState, type CSSProperties } from "react";
 import {
+  Terminal,
+  Target,
+  ChartSpline,
+  Scale,
   Calculator,
   Atom,
   HeartPulse,
@@ -33,6 +37,10 @@ type Deck = {
   players?: number;
 };
 const subjects: Record<string, [LucideIcon, string, string, string]> = {
+  Programming: [Terminal, "#c8f7ea", "#135841", "Technology"],
+  Marketing: [Target, "#ffd9cb", "#8d321b", "Business"],
+  Macroeconomics: [ChartSpline, "#c6e4ff", "#144c80", "Social science"],
+  "American Government": [Scale, "#e4deff", "#503797", "Social science"],
   "College Algebra": [Calculator, "#d7e6ff", "#254e9b", "Math"],
   Physics: [Atom, "#d0f3f8", "#12556c", "Science"],
   "Anatomy & Physiology": [HeartPulse, "#ffd7dd", "#912543", "Science"],

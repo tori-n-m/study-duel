@@ -1,3 +1,4 @@
+import { surveyCourses } from "./survey";
 import { collegeCourses } from "./college";
 import { deck, shuffle } from "./game";
 
@@ -18,6 +19,7 @@ export function courseCards(rows: string) {
 
 export const courses = [
   ...collegeCourses,
+  ...surveyCourses,
   [
     "Biology",
     "Cell biology",

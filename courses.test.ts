@@ -17,3 +17,15 @@ it.each(courses)(
     );
   },
 );
+
+it("requires six fields and a unique prompt on every authored row", () => {
+  const prompts = new Set<string>();
+  for (const [subject, title, source] of courses) {
+    for (const row of source.trim().split("\n")) {
+      const fields = row.trim().split("|");
+      expect(fields, subject + " " + title).toHaveLength(6);
+      expect(prompts.has(fields[0])).toBe(false);
+      prompts.add(fields[0]);
+    }
+  }
+});
