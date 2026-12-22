@@ -6,7 +6,8 @@
     "test": "vitest run",
     "dev": "node --use-system-ca --import tsx server.ts",
     "build": "tsc --noEmit && vite build",
-    "start": "node --use-system-ca --import tsx server.ts --production"
+    "start": "node --use-system-ca --import tsx server.ts --production",
+    "stats": "tsx report.ts"
   },
   "keywords": [],
   "author": "",

@@ -1,3 +1,4 @@
+import { initializeAnalytics, recordVisit } from "./analytics";
 import mammoth from "mammoth";
 import { ImportError } from "./game";
 import { execFileSync } from "node:child_process";
@@ -56,6 +57,7 @@ CREATE TRIGGER IF NOT EXISTS revoke_on_edit AFTER UPDATE OF title,cards ON decks
 CREATE TABLE IF NOT EXISTS question_stats(deck TEXT, fingerprint TEXT, attempts INTEGER, correct INTEGER, difficulty INTEGER, PRIMARY KEY(deck,fingerprint));
 CREATE TABLE IF NOT EXISTS standings(deck TEXT,player TEXT,wins INTEGER,draws INTEGER,played INTEGER,correct INTEGER,PRIMARY KEY(deck,player));
 CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
+initializeAnalytics(db);
 const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
   db.prepare(sql).run(...args);
 const get = (sql: string, ...args: (string | number)[]) =>
@@ -147,6 +149,7 @@ app.post("/api/:op", async (req, res) => {
     run("DELETE FROM sessions WHERE token=?", token);
     return res.clearCookie("duel").json({});
   }
+  if (name && (op === "home" || op === "answer")) recordVisit(db, name);
   if (op === "home")
     return res.json({
       user: profile(name),

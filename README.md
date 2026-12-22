@@ -30,6 +30,12 @@ React, TypeScript, Tailwind and Vite serve the UI. A single Express process uses
 
 Optional AI generation defaults to gemini-3.1-flash-lite and reads GEMINI_API_KEY and GEMINI_MODEL from the server environment or a local ignored .env file. On Windows, the default local server can also load a Windows user-encrypted SecureString exported with Export-Clixml to ~/.study-duel/gemini.xml. An environment key takes priority. An explicit DUEL_DB disables the Windows fallback. Restart after configuring. When selected, this sends source material to Google Gemini and may incur usage fees. Supports TXT, DOCX, PDF, JPEG and PNG up to 5 MB. Text input uses the first 40,000 characters. Check generated facts before saving. The glossary path works offline.
 
+## Local analytics
+
+Run `npm run stats` after starting the updated app. This read-only report shows account and custom deck totals, completed practice rounds, challenges created, accepted and completed, and day-seven retention. Acceptance means a second player joined. Retention counts players who opened the signed-in app or submitted an answer on the seventh UTC calendar day after registration. Only cohorts whose seventh day has ended are eligible. Accounts created before tracking began are excluded from retention. A null percentage means there is no eligible denominator yet.
+
+The database stores registration and activity dates by player locally. The report prints aggregate counts only. No analytics service is contacted.
+
 ## Verification
 
 Run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for isolated browser and API scenarios against an in-memory database.
