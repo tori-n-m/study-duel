@@ -222,7 +222,40 @@ export function arena(
                 r.players.length < (r.duel ? 2 : 16),
             );
           if (options.length) {
-            const match = options[Math.floor(Math.random() * options.length)];
+            // Never delay a match for Elo. When several competitive rooms
+            // are already available, prefer the closest average rating.
+            const candidates = shuffle(options);
+            let match = candidates[0];
+            if (!b.casual && candidates.length > 1) {
+              const ratings = new Map(
+                db
+                  .prepare(
+                    "SELECT name,rating FROM users WHERE name IN (SELECT value FROM json_each(?))",
+                  )
+                  .all(
+                    JSON.stringify([
+                      name,
+                      ...candidates.flatMap((room) =>
+                        room.players.map((p) => p.name),
+                      ),
+                    ]),
+                  )
+                  .map((row) => [String(row.name), Number(row.rating)]),
+              );
+              const target = ratings.get(name) ?? 1000;
+              const gap = (room: Room) =>
+                Math.abs(
+                  target -
+                    room.players.reduce(
+                      (sum, p) => sum + (ratings.get(p.name) ?? 1000),
+                      0,
+                    ) /
+                      room.players.length,
+                );
+              match = candidates.reduce((best, room) =>
+                gap(room) < gap(best) ? room : best,
+              );
+            }
             match.players.push(player);
             save(match);
             return { code: match.code };

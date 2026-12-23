@@ -389,3 +389,30 @@ it("counts a shared first as a draw against each tied player and settles once", 
       .all(),
   ).toEqual([]);
 });
+it.each([true, false])(
+  "prefers closer competitive opponents across available rooms, duel=%s",
+  (duel) => {
+    const { db, game, act } = setup();
+    act("a", "leave");
+    act("b", "leave");
+    db.exec(
+      "UPDATE users SET rating=CASE name WHEN 'a' THEN 900 WHEN 'b' THEN 1550 ELSE 1500 END",
+    );
+    const queue = request.parse({
+      action: "random",
+      deck: "x",
+      duel,
+      casual: false,
+    });
+    const first = game.play("a", queue, 1).code;
+    game.play("a", request.parse({ action: "pauseSearch", code: first }), 2);
+    const second = game.play("b", queue, 3).code;
+    expect(second).not.toBe(first);
+    game.play("a", request.parse({ action: "resumeSearch", code: first }), 4);
+    expect(game.play("c", queue, 5).code).toBe(second);
+    game.play("c", request.parse({ action: "leave", code: second }), 6);
+    db.exec("UPDATE users SET rating=910 WHERE name='c'");
+    expect(game.play("c", queue, 7).code).toBe(first);
+    expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(0);
+  },
+);
