@@ -194,14 +194,6 @@ export function arena(db: DatabaseSync) {
           (c) => b.level === "Mixed" || c.level === b.level,
         );
         if (cards.length < 7) return { error: "Choose another difficulty." };
-        const seen = new Map(
-          db
-            .prepare(
-              "SELECT rowid AS seen,question FROM exposure WHERE player=? AND deck=?",
-            )
-            .all(name, b.deck!)
-            .map((row) => [String(row.question), Number(row.seen)]),
-        );
         const code = randomBytes(5).toString("hex").toUpperCase();
         save({
           code,
@@ -209,14 +201,7 @@ export function arena(db: DatabaseSync) {
           deck: b.deck!,
           level: b.level,
           players: [player],
-          cards: selectRound(
-            cards.map((card) => ({
-              card,
-              difficulty: 1000,
-              seen: seen.get(card.prompt) ?? 0,
-            })),
-            1000,
-          ),
+          cards: [],
           index: -1,
           phase: "waiting",
           until: now + 1800000,
@@ -294,6 +279,34 @@ export function arena(db: DatabaseSync) {
           };
         if (!r.players.slice(1).every(ready))
           return { error: "Wait for every guest to confirm they are ready." };
+        // Only draw once the final roster is known. Prefer questions nobody
+        // has seen, then minimize repeat viewers and break ties by recency.
+        const deck = db
+          .prepare("SELECT cards FROM decks WHERE owner IS NULL AND id=?")
+          .get(r.deck);
+        if (!deck) return { error: "Deck unavailable." };
+        const pool = (JSON.parse(String(deck.cards)) as Card[]).filter(
+          (card) => r.level === "Mixed" || card.level === r.level,
+        );
+        if (pool.length < 7) return { error: "Choose another difficulty." };
+        const repeats = db
+          .prepare(
+            `SELECT question FROM exposure
+          WHERE deck=? AND player IN (SELECT value FROM json_each(?))
+          GROUP BY question ORDER BY COUNT(DISTINCT player), MAX(rowid)`,
+          )
+          .all(r.deck, JSON.stringify(r.players.map((p) => p.name)));
+        const seen = new Map(
+          repeats.map((row, i) => [String(row.question), i + 1]),
+        );
+        r.cards = selectRound(
+          pool.map((card) => ({
+            card,
+            difficulty: 1000,
+            seen: seen.get(card.prompt) ?? 0,
+          })),
+          1000,
+        );
         ask(r, now);
         save(r);
       }

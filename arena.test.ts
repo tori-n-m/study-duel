@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { arena, request } from "./arena";
-function setup() {
+function setup(size = 7) {
   const db = new DatabaseSync(":memory:");
   db.exec(`CREATE TABLE users(name TEXT,rating INTEGER,games INTEGER,streak INTEGER);
  INSERT INTO users VALUES('a',1000,0,0),('b',1000,0,0),('c',1000,0,0);
@@ -10,7 +10,7 @@ function setup() {
  CREATE TABLE ratings(player,match_id,before,after,rival_rating,finished,PRIMARY KEY(player,match_id));`);
   db.prepare("INSERT INTO decks VALUES('x','Test',?,NULL)").run(
     JSON.stringify(
-      Array.from({ length: 7 }, (_, i) => ({
+      Array.from({ length: size }, (_, i) => ({
         prompt: "Q" + i,
         answer: 0,
         choices: ["a", "b", "c", "d"],
@@ -166,4 +166,16 @@ it("settles a full 16-player lobby once and keeps each rating breakdown private"
     db.prepare("SELECT COUNT(*) AS n FROM users WHERE games=1").get()?.n,
   ).toBe(16);
   expect(db.prepare("SELECT COUNT(*) AS n FROM ratings").get()?.n).toBe(16);
+});
+
+it("draws a shared round at start using the final roster's exposure", () => {
+  const { act, db } = setup(10);
+  db.exec(
+    "INSERT INTO exposure VALUES('a','x','Q0'),('b','x','Q1'),('b','x','Q2'),('c','x','Q3')",
+  );
+  act("a", "start");
+  const drawn = JSON.parse(
+    String(db.prepare("SELECT state FROM rooms").get()?.state),
+  ).cards.map((c: { prompt: string }) => c.prompt);
+  expect(drawn.sort()).toEqual(["Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9"]);
 });
