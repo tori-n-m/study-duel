@@ -115,7 +115,18 @@ export function PhoneJoin() {
     lock("join");
     warn("");
     try {
-      const data = await post("phone", { action, code: pin, nickname });
+      const data = await post("phone", { action, code: pin, nickname }).catch(
+        async (error) => {
+          if (action !== "enter" || !(error instanceof TypeError)) throw error;
+          // The join may already have succeeded. Check membership once without
+          // repeating the join or creating a second guest.
+          try {
+            return await post("phone", { action: "resume", code: pin });
+          } catch {
+            throw error;
+          }
+        },
+      );
       history.replaceState(null, "", "/join?pin=" + pin);
       set(data);
     } catch (e) {

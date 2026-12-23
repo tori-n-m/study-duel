@@ -735,6 +735,12 @@ test("one shared join address routes two different live codes", async ({
       await expect(visitor.getByText("Find players")).toBeEnabled();
       await visitor.unroute("**/api/phone");
       await visitor.getByRole("button", { name: "Enter code" }).click();
+      await visitor.route("**/api/phone", async (route) => {
+        if (route.request().postDataJSON()?.action !== "enter")
+          return route.continue();
+        await route.fetch();
+        await route.abort();
+      });
     }
     await visitor.getByLabel("Game code").fill(pin);
     await expect(visitor.locator(".lobbyPreview")).toContainText(
@@ -745,6 +751,7 @@ test("one shared join address routes two different live codes", async ({
     await expect(
       visitor.getByText(name, { exact: true }).first(),
     ).toBeVisible();
+    await visitor.unroute("**/api/phone");
     await visitor.getByText("Leave lobby").click();
     await expect(visitor.getByText(/Playing as River/)).toBeVisible();
   }
