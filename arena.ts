@@ -555,5 +555,16 @@ export function arena(
       )
       .get(name);
   }
-  return { tick, play, current, latest };
+  function recentRatings(name: string) {
+    if (!name) return [];
+    return db
+      .prepare(
+        `SELECT json_extract(a.state,'$.title') AS title,
+      json_extract(a.state,'$.duel') AS duel, r.before, r.after, r.finished
+      FROM ratings r JOIN rooms a ON a.code=r.match_id
+      WHERE r.player=? ORDER BY r.rowid DESC LIMIT 5`,
+      )
+      .all(name);
+  }
+  return { tick, play, current, latest, recentRatings };
 }

@@ -128,6 +128,7 @@ export function phoneRooms(
             ?.rating,
           resume,
           recent,
+          history: live.recentRatings(name),
           decks: db
             .prepare(
               "SELECT id,title FROM decks WHERE owner IS NULL ORDER BY title",

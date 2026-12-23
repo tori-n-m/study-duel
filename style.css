@@ -2417,3 +2417,40 @@ section button:focus-visible {
   padding: 6px;
   font-weight: 700;
 }
+
+.phoneRatings {
+  margin-top: 10px;
+  background: white;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+}
+.phoneRatings summary {
+  cursor: pointer;
+  color: #45318a;
+  font-weight: 750;
+}
+.phoneRatings li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 14px;
+}
+.phoneRatings small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.phoneRatings b {
+  font-variant-numeric: tabular-nums;
+}
+.phoneRatings b[data-gain="1"] {
+  color: #065f46;
+}
+.phoneRatings b[data-gain="-1"] {
+  color: #9f1239;
+}

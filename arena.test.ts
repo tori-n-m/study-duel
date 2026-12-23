@@ -473,3 +473,30 @@ it("distinguishes an idle random host from a deliberate search pause", () => {
     searchPaused: true,
   });
 });
+
+it("shows only the signed-in player's live Elo history, newest five first", () => {
+  const { act, db, game } = setup();
+  act("a", "start");
+  for (let i = 0; i < 3; i++) {
+    act("a", "answer", i * 5000 + 1, i, 0);
+    act("b", "answer", i * 5000 + 1, i, 1);
+  }
+  game.tick(16000);
+  expect(game.recentRatings("c")).toEqual([]);
+  expect(game.recentRatings("a")).toEqual([
+    { title: "Test", duel: null, before: 1000, after: 1016, finished: 16000 },
+  ]);
+  expect(game.recentRatings("b")[0].after).toBe(984);
+  for (let i = 1; i <= 6; i++) {
+    db.prepare("INSERT INTO rooms SELECT ?,state,0 FROM rooms LIMIT 1").run(
+      "extra" + i,
+    );
+    db.prepare("INSERT INTO ratings VALUES('a',?,1000,1010,1000,?)").run(
+      "extra" + i,
+      16000 + i,
+    );
+  }
+  expect(game.recentRatings("a").map((row) => row.finished)).toEqual([
+    16006, 16005, 16004, 16003, 16002,
+  ]);
+});

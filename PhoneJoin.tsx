@@ -78,6 +78,13 @@ export function PhoneJoin() {
     duel?: number;
     resume?: string;
     recent?: string;
+    history?: {
+      title: string;
+      duel: number;
+      before: number;
+      after: number;
+      finished: number;
+    }[];
     title?: string;
   }>({});
   const [profileState, profileStatus] = useState<
@@ -182,6 +189,31 @@ export function PhoneJoin() {
                 Random battle
               </button>
             </div>
+          )}
+          {profile.history && profile.history.length > 0 && (
+            <details className="phoneRatings">
+              <summary>Recent competitive games</summary>
+              <ol>
+                {profile.history.map((game, index) => {
+                  const delta = game.after - game.before;
+                  return (
+                    <li key={index}>
+                      <div>
+                        <strong>{game.title}</strong>
+                        <small>
+                          {game.duel ? "Duel" : "Knockout"} · {game.before} →{" "}
+                          {game.after} Elo
+                        </small>
+                      </div>
+                      <b data-gain={Math.sign(delta)}>
+                        {delta > 0 ? "+" : ""}
+                        {delta}
+                      </b>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
           )}
           <Friends phone />
         </div>
