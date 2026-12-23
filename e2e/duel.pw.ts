@@ -394,16 +394,20 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     "aria-pressed",
     "true",
   );
-  await expect(guest.getByText(/Answer locked/)).toBeVisible();
+  await expect(guest.getByText("Answer locked · A")).toBeVisible();
+  await expect(guest.locator("#liveKeys")).toHaveCount(0);
   await guest.goto("/");
   await guest.getByRole("link", { name: /Resume Knockout/ }).click();
   await expect(guest.locator(".choice").first()).toBeDisabled();
+  await expect(guest.getByText("Answer locked · A")).toBeVisible();
   await page.locator(".choice").first().press("d");
   await expect(page.locator(".choice").last()).toHaveAttribute(
     "aria-pressed",
     "true",
   );
   await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
+  await expect(guest.locator(".liveStrip").last()).toContainText("Next in");
+  await expect(guest.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
   for (let i = 1; i <= 7; i++) {
     await expect(
       page.locator(".liveResult, .knock .choice:enabled").first(),

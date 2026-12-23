@@ -188,6 +188,8 @@ export function Arena({
   }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
+  const accepting =
+    room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
   const answered = contenders.filter((player) => player.locked).length;
   const tied =
     done &&
@@ -554,8 +556,16 @@ export function Arena({
                       <span>
                         {room.duel
                           ? me.score + " correct"
-                          : me.lives + " lives"}{" "}
-                        · {Math.ceil(remaining / 1000)}s
+                          : me.lives === 1
+                            ? "1 life"
+                            : me.lives + " lives"}{" "}
+                        ·{" "}
+                        {review
+                          ? room.index === 6 || contenders.length < 2
+                            ? "Results in "
+                            : "Next in "
+                          : ""}
+                        {Math.ceil(remaining / 1000)}s
                       </span>
                     </div>
                     <progress
@@ -582,7 +592,12 @@ export function Arena({
                     {!review && (me.locked || !me.lives) && (
                       <div role="status" className="answerProgress">
                         <strong>
-                          {me.lives ? "Answer locked" : "Watching"}
+                          {me.lives
+                            ? "Answer locked" +
+                              (room.pick === undefined
+                                ? ""
+                                : " · " + "ABCD"[room.pick])
+                            : "Watching"}
                         </strong>
                         <span>
                           {answered} of {contenders.length} answered
@@ -602,7 +617,7 @@ export function Arena({
                           role="group"
                           className="knockQuestion"
                           aria-labelledby="livePrompt"
-                          aria-describedby="liveKeys"
+                          aria-describedby={accepting ? "liveKeys" : undefined}
                           onKeyDown={(e) => {
                             if (
                               e.repeat ||
@@ -612,10 +627,7 @@ export function Arena({
                               e.shiftKey ||
                               e.nativeEvent.isComposing ||
                               busy ||
-                              review ||
-                              !remaining ||
-                              me.locked ||
-                              !me.lives
+                              !accepting
                             )
                               return;
                             const i = "abcd".indexOf(e.key.toLowerCase());
@@ -630,17 +642,21 @@ export function Arena({
                           }}
                         >
                           <h3 id="livePrompt">{room.prompt}</h3>
-                          <span id="liveKeys" className="liveKeys">
-                            Choose with A–D or 1–4
-                          </span>
+                          {accepting && (
+                            <span id="liveKeys" className="liveKeys">
+                              Choose with A–D or 1–4
+                            </span>
+                          )}
                           {room.choices?.map((c, i) => (
                             <button
                               key={room.index + "-" + i}
                               className="choice"
-                              disabled={
-                                busy || review || me.locked || !remaining
+                              disabled={busy || !accepting}
+                              aria-keyshortcuts={
+                                accepting
+                                  ? "ABCD"[i] + " " + (i + 1)
+                                  : undefined
                               }
-                              aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
                               aria-pressed={room.pick === i}
                               data-correct={room.answer === i}
                               data-wrong={
@@ -667,6 +683,9 @@ export function Arena({
                                   : room.pick === room.answer
                                     ? "Correct"
                                     : "Miss"}{" "}
+                                ·{" "}
+                                {room.answer !== undefined &&
+                                  "ABCD"[room.answer]}{" "}
                                 · {room.choices?.[room.answer!]}
                               </strong>
                               <p>{room.why}</p>
