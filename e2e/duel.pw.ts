@@ -935,6 +935,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
         route.request().postDataJSON().action === "profile"
           ? {
               name: "Tester",
+              resume: "123456",
               rating: 1004,
               decks: [],
               history: [
@@ -954,13 +955,34 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                 },
               ],
             }
-          : { people: [], sent: [], invites: [], code: "TESTPLAYER" },
+          : {
+              people: [],
+              sent: [],
+              invites: [
+                {
+                  sender: "Sam",
+                  title: "Algebra",
+                  level: "Easy",
+                  room: "654321",
+                  duel: 1,
+                  casual: 1,
+                },
+              ],
+              code: "TESTPLAYER",
+            },
     }),
   );
   await page.route("**/join", async (route) =>
     route.fulfill({ response: await page.request.get("/") }),
   );
   await page.goto("/join");
+  await page.locator(".friendsPanel summary").click();
+  await expect(page.getByText(/Leave your current lobby/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Dismiss invitation from Sam" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: /Casual duel/ })).toHaveCount(0);
+  await expect(page.locator('a[href="/join?pin=123456"]')).toBeVisible();
   const history = page.locator(".phoneRatings");
   await history.getByText("Recent competitive games").click();
   await expect(history.locator("summary")).toContainText("+4 Elo");

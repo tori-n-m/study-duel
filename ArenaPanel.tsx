@@ -291,6 +291,7 @@ export function Arena({
                 )}
                 {waiting && (
                   <Friends
+                    inLobby={!room.invite}
                     phone={phone}
                     room={room.host === name ? code : undefined}
                     roster={room.players.map((player) => player.name)}

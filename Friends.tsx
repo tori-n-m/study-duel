@@ -17,11 +17,13 @@ export function Friends({
   room,
   phone = false,
   compact = false,
+  inLobby = false,
   roster = [],
 }: {
   room?: string;
   phone?: boolean;
   compact?: boolean;
+  inLobby?: boolean;
   roster?: string[];
 }) {
   const [data, set] = useState<Social>(),
@@ -216,25 +218,40 @@ export function Friends({
                 Add friend
               </button>
             </div>
-            {data.invites.map((i) => (
-              <div className="friendLine" key={i.room}>
-                <a
-                  className="underline"
-                  href={(phone ? "/join?pin=" : "/?room=") + i.room}
-                >
-                  {i.sender} · {i.title} · {i.level} ·{" "}
-                  {i.casual ? "Casual" : "Competitive"}{" "}
-                  {i.duel ? "duel" : "Knockout"}
-                </a>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => run("dismiss", "", i.room)}
-                >
-                  Dismiss
-                </button>
-              </div>
-            ))}
+            {inLobby && data.invites.length > 0 && (
+              <p>Leave your current lobby before joining another game.</p>
+            )}
+            {data.invites.map((i) => {
+              const label = [
+                i.sender,
+                i.title,
+                i.level,
+                (i.casual ? "Casual" : "Competitive") +
+                  (i.duel ? " duel" : " Knockout"),
+              ].join(" · ");
+              return (
+                <div className="friendLine" key={i.room}>
+                  {inLobby ? (
+                    <span>{label}</span>
+                  ) : (
+                    <a
+                      className="underline"
+                      href={(phone ? "/join?pin=" : "/?room=") + i.room}
+                    >
+                      {label}
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={"Dismiss invitation from " + i.sender}
+                    disabled={busy}
+                    onClick={() => run("dismiss", "", i.room)}
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              );
+            })}
             {data.people.some((p) => !incoming(p)) && (
               <div className="friendLine">
                 <input

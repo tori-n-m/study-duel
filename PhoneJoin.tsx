@@ -255,7 +255,7 @@ export function PhoneJoin() {
               </ol>
             </details>
           )}
-          <Friends phone />
+          <Friends phone inLobby={!!profile.resume} />
         </div>
       )}
       {player ? (
