@@ -394,6 +394,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     data: { action: "view", code: new URL(resultURL).searchParams.get("room") },
   });
   const review = (await answers.json()).review as {
+    choices: string[];
     answer: string;
     correct: boolean;
   }[];
@@ -402,6 +403,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await guest.locator(".retryStart").click();
   const panel = guest.locator(".retryPanel");
   const options = panel.locator(".choice");
+  const order = await options.allTextContents();
+  expect(order).not.toEqual(batch[0].choices);
+  expect([...order].sort()).toEqual([...batch[0].choices].sort());
   await options
     .nth((await options.first().innerText()).trim() === batch[0].answer ? 1 : 0)
     .click();
@@ -415,6 +419,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   }
   await panel.getByText("Finish practice").click();
   await panel.getByText("Retry remaining (1)").click();
+  expect(await options.allTextContents()).not.toEqual(order);
   await panel
     .getByRole("button", { name: batch[0].answer, exact: true })
     .click();

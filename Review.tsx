@@ -63,10 +63,28 @@ export function Review({ items }: { items: ReviewItem[] }) {
   );
 }
 
+// Shuffle once per practice pass so rerenders never move an option under a tap.
+function practiceCards(items: ReviewItem[]) {
+  return items.map((item) => {
+    const choices = [...item.choices];
+    for (let i = choices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [choices[i], choices[j]] = [choices[j], choices[i]];
+    }
+    if (
+      choices.length > 1 &&
+      choices.every((choice, i) => choice === item.choices[i])
+    ) {
+      choices.push(choices.shift()!);
+    }
+    return { ...item, choices };
+  });
+}
+
 function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
   const [index, move] = useState(0);
   const [pick, select] = useState<string>();
-  const [batch, setBatch] = useState(items);
+  const [batch, setBatch] = useState(() => practiceCards(items));
   const [missed, addMiss] = useState<ReviewItem[]>([]);
   const score = batch.length - missed.length;
   const card = batch[index];
@@ -128,7 +146,7 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
             <button
               className="primary"
               onClick={() => {
-                setBatch(missed);
+                setBatch(practiceCards(missed));
                 addMiss([]);
                 move(0);
                 select(undefined);
