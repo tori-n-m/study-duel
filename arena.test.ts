@@ -237,7 +237,15 @@ it.each([true, false])(
       play("a", "answer", 10 + 5000 * i, i);
       play("b", "answer", 10 + 5000 * i, i, 1);
     }
+    expect(game.latest("a")).toBeUndefined();
     game.tick(50000);
+    expect(game.latest("a")).toMatchObject({
+      code,
+      casual: 1,
+      duel: Number(duel),
+    });
+    expect(game.latest("b")?.code).toBe(code);
+    expect(game.latest("c")).toBeUndefined();
     expect(play("a", "view", 50001)).toMatchObject({
       phase: "finished",
       casual: true,

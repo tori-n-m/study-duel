@@ -468,5 +468,18 @@ export function arena(db: DatabaseSync) {
       };
     });
   }
-  return { tick, play, current };
+  function latest(name: string) {
+    if (!name) return undefined;
+    return db
+      .prepare(
+        `SELECT code,json_extract(state,'$.title') AS title,
+      json_extract(state,'$.duel') AS duel,json_extract(state,'$.casual') AS casual
+      FROM rooms WHERE active=0 AND json_extract(state,'$.phase')='finished'
+      AND NOT coalesce(json_extract(state,'$.abandoned'),0)
+      AND EXISTS(SELECT 1 FROM json_each(state,'$.players') WHERE json_extract(value,'$.name')=?)
+      ORDER BY rowid DESC LIMIT 1`,
+      )
+      .get(name);
+  }
+  return { tick, play, current, latest };
 }

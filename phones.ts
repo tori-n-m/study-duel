@@ -101,16 +101,11 @@ export function phoneRooms(
       if (b.action === "profile") {
         if (!name) return res.json({});
         const active = live.current(name);
-        const last = db
-          .prepare(
-            "SELECT match_id FROM ratings WHERE player=? ORDER BY rowid DESC LIMIT 1",
-          )
-          .get(name);
+        const last = live.latest(name);
         const recent =
           last &&
           [...links].find(
-            ([, link]) =>
-              link.code === last.match_id && link.expires > Date.now(),
+            ([, link]) => link.code === last.code && link.expires > Date.now(),
           )?.[0];
         const resume =
           active &&

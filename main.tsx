@@ -35,6 +35,7 @@ type Listing = {
   host?: string;
 };
 type Home = {
+  latest?: { code: string; title: string; duel?: number; casual?: number };
   room?: { duel?: number; code: string; title: string; active: number };
   user?: { name: string; rating: number; streak: number };
   ai: boolean;
@@ -844,6 +845,15 @@ function App() {
                   </small>
                 </span>
                 <ArrowRight />
+              </a>
+            )}
+            {!home.room && home.latest && (
+              <a
+                className="block text-center underline mb-4"
+                href={"/?room=" + home.latest.code}
+              >
+                Review last {home.latest.casual ? "casual" : "competitive"}{" "}
+                {home.latest.duel ? "duel" : "Knockout"} · {home.latest.title}
               </a>
             )}
             <Library

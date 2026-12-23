@@ -231,6 +231,7 @@ app.post("/api/:op", async (req, res) => {
     return res.json({
       user: profile(name),
       room: live.current(name),
+      latest: live.latest(name),
       ai: !!process.env.GEMINI_API_KEY,
       decks: db
         .prepare(
