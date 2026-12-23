@@ -72,7 +72,7 @@ export function Arena({
         return;
       }
       if (next.left) {
-        location.href = "/";
+        location.href = phone ? "/join" : "/";
         return;
       }
       retryCount(0);
@@ -99,20 +99,31 @@ export function Arena({
   useEffect(() => {
     if (done || busy || (!failures && (room?.invite || (!room && error))))
       return;
-    if (failures) {
-      const reconnect = () => void send("view");
-      const timer = setTimeout(
-        reconnect,
-        Math.min(8000, 750 * 2 ** Math.min(4, failures - 1)),
+    // The server keeps time. Refresh on return instead of polling a sleeping phone.
+    let timer: number | undefined;
+    let pending = false;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      if (document.hidden || pending) return;
+      pending = true;
+      void send("view");
+    };
+    if (!document.hidden)
+      timer = window.setTimeout(
+        refresh,
+        failures
+          ? Math.min(8000, 750 * 2 ** Math.min(4, failures - 1))
+          : room
+            ? 900
+            : 0,
       );
-      window.addEventListener("online", reconnect);
-      return () => {
-        clearTimeout(timer);
-        window.removeEventListener("online", reconnect);
-      };
-    }
-    const t = setTimeout(() => send("view"), room ? 900 : 0);
-    return () => clearTimeout(t);
+    document.addEventListener("visibilitychange", refresh);
+    if (failures) window.addEventListener("online", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
   }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
   const question = useRef<HTMLDivElement>(null);
@@ -520,7 +531,7 @@ export function Arena({
           Leave lobby
         </button>
       ) : (
-        <a href="/">Return home</a>
+        <a href={phone ? "/join" : "/"}>Return home</a>
       )}
     </article>
   );

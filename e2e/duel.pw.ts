@@ -488,6 +488,30 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await phone.getByLabel("Game code").fill(pin);
   await phone.getByText("Join game").click();
   await phone.getByText("Ready to play").click();
+  await expect(phone.getByText("Ready · Cancel")).toBeVisible();
+  // Simulate a phone locking while a lobby is open.
+  await phone.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  let polls = 0;
+  phone.on("request", (req) => {
+    if (
+      req.url().endsWith("/api/phone") &&
+      req.postDataJSON()?.action === "view"
+    )
+      polls++;
+  });
+  await phone.waitForTimeout(1200);
+  expect(polls).toBe(0);
+  await phone.evaluate(() => {
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(() => polls).toBeGreaterThan(0);
   const second = await browser.newPage();
   await second.goto(url + "?pin=" + pin);
   await expect(second.getByLabel("Game code")).toHaveValue(pin);
