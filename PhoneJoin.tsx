@@ -35,7 +35,27 @@ async function post(op: string, body: object) {
   if (!res.ok) throw Error(data.error || "Unable to connect.");
   return data;
 }
+const battleKey = "studyDuel.lastBattle";
+const levels = ["Mixed", "Easy", "Medium", "Hard"];
+function lastBattle() {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(battleKey) ?? "null");
+    if (
+      typeof value?.deck === "string" &&
+      levels.includes(value.level) &&
+      typeof value.duel === "boolean"
+    )
+      return {
+        deck: String(value.deck),
+        level: String(value.level),
+        duel: Boolean(value.duel),
+      };
+  } catch {
+    /* Storage can be blocked in private browsing. */
+  }
+}
 export function PhoneJoin() {
+  const [previous] = useState(lastBattle);
   const [pin, change] = useState(
     () =>
       new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
@@ -49,7 +69,7 @@ export function PhoneJoin() {
     duel: boolean;
   }>();
   const [random, chooseRandom] = useState(false);
-  const [duel, chooseDuel] = useState(true);
+  const [duel, chooseDuel] = useState(previous?.duel ?? true);
   const [casual, chooseCasual] = useState(true);
   const [profile, remember] = useState<{
     decks?: { id: string; title: string }[];
@@ -274,6 +294,17 @@ export function PhoneJoin() {
                     duel,
                     casual,
                   });
+                  // Always require an explicit competitive selection on the next visit.
+                  try {
+                    sessionStorage.setItem(
+                      battleKey,
+                      JSON.stringify({
+                        deck: d.get("deck"),
+                        level: d.get("level"),
+                        duel,
+                      }),
+                    );
+                  } catch {}
                   location.href = "/join?pin=" + result.code;
                 } catch (err) {
                   queueWarn((err as Error).message);
@@ -284,7 +315,15 @@ export function PhoneJoin() {
               <h2>Random battle</h2>
               <label>
                 Subject
-                <select disabled={!!busy} name="deck">
+                <select
+                  disabled={!!busy}
+                  name="deck"
+                  defaultValue={
+                    profile.decks?.some((deck) => deck.id === previous?.deck)
+                      ? previous?.deck
+                      : undefined
+                  }
+                >
                   {profile.decks?.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.title}
@@ -294,8 +333,12 @@ export function PhoneJoin() {
               </label>
               <label>
                 Difficulty
-                <select disabled={!!busy} name="level">
-                  {["Mixed", "Easy", "Medium", "Hard"].map((v) => (
+                <select
+                  disabled={!!busy}
+                  name="level"
+                  defaultValue={previous?.level}
+                >
+                  {levels.map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>

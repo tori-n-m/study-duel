@@ -689,8 +689,12 @@ test("one shared join address routes two different live codes", async ({
   expect(
     await visitor.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
-  await visitor.getByRole("button", { name: "Casual" }).click();
-  await visitor.getByRole("button", { name: "Duel", exact: true }).click();
+  const [subject] = await visitor
+    .getByRole("combobox", { name: "Subject" })
+    .selectOption({ index: 1 });
+  await visitor
+    .getByRole("combobox", { name: "Difficulty" })
+    .selectOption("Hard");
   await visitor.getByText("Find players").click();
   const hostCode = visitor.locator(".mobileHostCode output");
   await expect(hostCode).toHaveText(/^\d{6}$/);
@@ -705,8 +709,9 @@ test("one shared join address routes two different live codes", async ({
         (await hostCode.innerText()),
     );
   await expect(guest.locator(".lobbyPreview")).toContainText(
-    "Casual · No Elo change",
+    "Competitive · Elo at stake",
   );
+  await expect(guest.locator(".lobbyPreview")).toContainText("Knockout · Hard");
   await guest.getByLabel("Nickname").fill("Oak");
   await guest.getByText("Join game").click();
   await expect(visitor.getByText(/Oak#/).first()).toBeVisible();
@@ -718,6 +723,19 @@ test("one shared join address routes two different live codes", async ({
   await guest.close();
   await visitor.getByText("Leave lobby").click();
   await expect(visitor.getByText(/Playing as River/)).toBeVisible();
+  await visitor.getByRole("button", { name: "Random battle" }).click();
+  await expect(visitor.getByRole("combobox", { name: "Subject" })).toHaveValue(
+    subject,
+  );
+  await expect(
+    visitor.getByRole("combobox", { name: "Difficulty" }),
+  ).toHaveValue("Hard");
+  await expect(
+    visitor.getByRole("button", { name: "Knockout" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(visitor.locator(".battleBrief")).toContainText(
+    "Casual · No Elo change",
+  );
   await page.getByText("Stop hosting").click();
   await expect(page.locator(".hostingBar")).toHaveCount(0);
   await visitor.close();
