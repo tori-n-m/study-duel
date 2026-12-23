@@ -278,12 +278,22 @@ it("requires friendship acceptance, rejects third duel players and honors remova
   const invite = { action: "invite", room, target: "b" };
   expect(social("a", invite).error).toBeTruthy();
   social("b", { action: "accept", target: "a" });
+  expect(social("a", invite).sent).toEqual(["b"]);
+  const withdraw = { ...invite, action: "withdraw" };
+  social("c", withdraw);
+  expect(social("b", { action: "list" }).invites).toHaveLength(1);
+  expect(social("a", withdraw).sent).toEqual([]);
+  expect(social("b", { action: "list" }).invites).toHaveLength(0);
   social("a", invite);
+  game.play("c", request.parse({ action: "join", code: room }));
+  expect(social("b", { action: "list" }).invites).toHaveLength(0);
+  game.play("c", request.parse({ action: "leave", code: room }));
   expect(social("b", { action: "list" }).invites).toMatchObject([
     { room, duel: 1 },
   ]);
   expect(social("c", { action: "list" }).invites).toHaveLength(0);
   social("b", { action: "remove", target: "a" });
+  expect(social("b", { action: "accept", target: "a" }).error).toBeTruthy();
   expect(social("b", { action: "list" }).invites).toHaveLength(0);
   const join = request.parse({ action: "join", code: room });
   game.play("b", join);

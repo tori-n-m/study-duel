@@ -15,6 +15,7 @@ export function friends(db: DatabaseSync) {
           "accept",
           "remove",
           "invite",
+          "withdraw",
           "dismiss",
         ]),
         target: z.string().max(40).default(""),
@@ -48,10 +49,17 @@ export function friends(db: DatabaseSync) {
         return { error: "Already friends or a request is pending." };
       db.prepare("INSERT INTO friendships VALUES(?,?,0)").run(name, peer);
     }
-    if (action === "accept")
+    if (action === "accept") {
+      if (!relation || relation.recipient !== name)
+        return { error: "This friend request is no longer available." };
       db.prepare(
         "UPDATE friendships SET accepted=1 WHERE sender=? AND recipient=?",
       ).run(peer, name);
+    }
+    if (action === "withdraw")
+      db.prepare(
+        "DELETE FROM invitations WHERE sender=? AND recipient=? AND room=?",
+      ).run(name, peer, room);
     if (action === "remove") {
       db.prepare("DELETE FROM friendships WHERE " + pair).run(...args);
       db.prepare("DELETE FROM invitations WHERE " + pair).run(...args);
@@ -91,9 +99,19 @@ export function friends(db: DatabaseSync) {
       .all(name, name, name, name);
     const invites = db
       .prepare(
-        `SELECT i.sender,i.room,json_extract(r.state,'$.title') AS title,json_extract(r.state,'$.duel') AS duel,json_extract(r.state,'$.casual') AS casual,json_extract(r.state,'$.level') AS level FROM invitations i JOIN rooms r ON r.code=i.room WHERE i.recipient=? AND json_extract(r.state,'$.phase')='waiting' AND json_extract(r.state,'$.until')>? AND json_extract(r.state,'$.players[0].name')=i.sender AND NOT EXISTS (SELECT 1 FROM json_each(r.state,'$.players') p WHERE json_extract(p.value,'$.name')=?)`,
+        `SELECT i.sender,i.room,json_extract(r.state,'$.title') AS title,json_extract(r.state,'$.duel') AS duel,json_extract(r.state,'$.casual') AS casual,json_extract(r.state,'$.level') AS level FROM invitations i JOIN rooms r ON r.code=i.room WHERE i.recipient=? AND json_extract(r.state,'$.phase')='waiting' AND json_extract(r.state,'$.until')>? AND json_extract(r.state,'$.players[0].name')=i.sender
+        AND json_array_length(r.state,'$.players') < CASE WHEN json_extract(r.state,'$.duel') THEN 2 ELSE 16 END
+        AND NOT EXISTS (SELECT 1 FROM json_each(r.state,'$.players') p WHERE json_extract(p.value,'$.name')=?)`,
       )
       .all(name, Date.now(), name);
-    return { code, people, invites };
+    const sent = room
+      ? db
+          .prepare(
+            "SELECT recipient FROM invitations WHERE sender=? AND room=?",
+          )
+          .all(name, room)
+          .map((row) => String(row.recipient))
+      : [];
+    return { code, people, invites, sent };
   };
 }

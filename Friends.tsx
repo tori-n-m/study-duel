@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { Users, Copy } from "lucide-react";
 type Social = {
   code: string;
+  sent: string[];
   people: { name: string; accepted: number; incoming: number }[];
   invites: {
     sender: string;
@@ -16,10 +17,12 @@ export function Friends({
   room,
   phone = false,
   compact = false,
+  roster = [],
 }: {
   room?: string;
   phone?: boolean;
   compact?: boolean;
+  roster?: string[];
 }) {
   const [data, set] = useState<Social>(),
     [msg, tell] = useState(""),
@@ -78,6 +81,7 @@ export function Friends({
           (
             {
               invite: "Invitation sent",
+              withdraw: "Invitation withdrawn",
               request: "Friend request sent",
               accept: "Friend added",
               dismiss: "Invite dismissed",
@@ -220,14 +224,26 @@ export function Friends({
               <div key={p.name} className="friendLine">
                 <strong>{p.name}</strong>
                 {p.accepted ? (
-                  room ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => run("invite", p.name)}
-                    >
-                      Invite
-                    </button>
+                  room && roster.includes(p.name) ? (
+                    <span>In lobby</span>
+                  ) : room ? (
+                    data.sent?.includes(p.name) ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => run("withdraw", p.name)}
+                      >
+                        Withdraw invite
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => run("invite", p.name)}
+                      >
+                        Invite
+                      </button>
+                    )
                   ) : null
                 ) : p.incoming ? (
                   <button

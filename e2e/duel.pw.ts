@@ -614,6 +614,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.locator(".friendsPanel summary").click();
   await guest.getByRole("button", { name: "Accept" }).click();
   await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Withdraw invite" }),
+  ).toBeVisible();
   await guest.getByRole("link", { name: /Casual duel/ }).click();
   await guest.getByText("Join duel").click();
   await guest.getByText("Ready to play").click();

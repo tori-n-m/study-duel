@@ -232,6 +232,7 @@ export function Arena({
                   <Friends
                     phone={phone}
                     room={room.host === name ? code : undefined}
+                    roster={room.players.map((player) => player.name)}
                   />
                 )}
                 {room.invite ? (
