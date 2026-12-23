@@ -501,6 +501,37 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
       await phone.request.post("http://127.0.0.1:5300/api/home", { data: {} })
     ).status(),
   ).toBe(404);
+  const input = phone.getByLabel("Game code");
+  async function pasteCode(value: string) {
+    await input.evaluate((el, text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      el.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, value);
+  }
+  await pasteCode(url);
+  await expect(input).toHaveValue("");
+  await expect(phone.getByRole("alert")).toContainText("six-digit");
+  await pasteCode(pin.slice(0, 3) + "-" + pin.slice(3));
+  await expect(input).toHaveValue(pin);
+  await pasteCode(url + "?pin=" + pin);
+  await expect(input).toHaveValue(pin);
+  await phone.getByLabel("Nickname").fill("!");
+  await expect(phone.getByLabel("Nickname")).toHaveJSProperty(
+    "willValidate",
+    true,
+  );
+  expect(
+    await phone
+      .getByLabel("Nickname")
+      .evaluate((el) => (el as HTMLInputElement).checkValidity()),
+  ).toBe(false);
   await phone.getByLabel("Game code").fill("000000");
   await phone.getByLabel("Nickname").fill("Sky");
   await phone.getByText("Join game").click();

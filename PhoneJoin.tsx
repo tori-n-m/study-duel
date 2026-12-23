@@ -289,7 +289,25 @@ export function PhoneJoin() {
               pattern="[0-9]{6}"
               value={pin}
               placeholder="6 digits"
+              onPaste={(e) => {
+                e.preventDefault();
+                const text = e.clipboardData.getData("text").trim();
+                const explicit = text.match(
+                  /(?:game code\s*:\s*|[?&]pin=)([0-9]{6})(?![0-9])/i,
+                );
+                const digits = text.replace(/[\s-]/g, "");
+                const code =
+                  explicit?.[1] ?? (/^\d{6}$/.test(digits) ? digits : "");
+                history.replaceState(null, "", "/join");
+                change(code);
+                warn(
+                  code
+                    ? ""
+                    : "Paste a six-digit game code or an invitation that includes one.",
+                );
+              }}
               onChange={(e) => {
+                if (location.search) history.replaceState(null, "", "/join");
                 const raw = e.target.value;
                 const invite = raw.match(
                   /(?:game code\s*:\s*|[?&]pin=)([0-9]{6})(?![0-9])/i,
@@ -346,6 +364,10 @@ export function PhoneJoin() {
               Nickname
               <input
                 name="nickname"
+                required
+                pattern="[A-Za-z0-9_]{2,14}"
+                aria-describedby="nicknameHelp"
+                onChange={() => warn("")}
                 disabled={!!busy}
                 autoCapitalize="none"
                 spellCheck={false}
@@ -354,6 +376,11 @@ export function PhoneJoin() {
                 maxLength={14}
               />
             </label>
+          )}
+          {profileState === "ready" && !profile.name && (
+            <small id="nicknameHelp" className="block mb-3">
+              Use 2–14 letters, numbers or underscores.
+            </small>
           )}
           <button
             disabled={!!busy || profileState !== "ready" || full}
