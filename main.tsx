@@ -775,14 +775,31 @@ function App() {
                       onClick={() => {
                         if (!user) return P("login");
                         run(async () => {
-                          const { code } = await api("arena", {
-                            action,
-                            deck: selected.id,
-                            level,
-                            duel,
-                            casual,
-                          });
-                          location.href = "/?room=" + code;
+                          try {
+                            const { code } = await api("arena", {
+                              action,
+                              deck: selected.id,
+                              level,
+                              duel,
+                              casual,
+                            });
+                            location.href = "/?room=" + code;
+                          } catch (error) {
+                            // Recover a lobby even if the create or matchmaking reply was lost.
+                            const latest = await api("home").catch(
+                              () => undefined,
+                            );
+                            if (
+                              !latest?.room ||
+                              latest.user?.name !== user.name
+                            )
+                              throw error;
+                            H(latest);
+                            D(undefined);
+                            E(
+                              "You already have a live game. Resume it below to continue.",
+                            );
+                          }
                         });
                       }}
                     >

@@ -593,7 +593,16 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.locator(".ownPace")).toBeInViewport();
   await page.getByRole("button", { name: "Live duel", exact: true }).click();
   await page.getByRole("button", { name: "Casual", exact: true }).click();
+  await page.route("**/api/arena", async (route) => {
+    if (route.request().postDataJSON()?.action !== "create")
+      return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
   await page.getByText("Host live duel").click();
+  await expect(page.getByRole("alert")).toContainText("Resume it below");
+  await page.unroute("**/api/arena");
+  await page.getByRole("link", { name: /Resume duel/ }).click();
   await page.getByText("Enable online joining").click();
   await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
   const pin = await page.locator(".phoneInvite output").innerText();
