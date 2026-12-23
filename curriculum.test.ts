@@ -3,7 +3,8 @@ import { courses, courseCards } from "./courses";
 import { starters } from "./starter";
 import { buildBank } from "./curriculum/index";
 import { glossary, selectRound } from "./game";
-import { levels } from "./curriculum/common";
+import { math } from "./curriculum/commonMath";
+import { levels, problems } from "./curriculum/common";
 
 it.each([...courses, ...starters])(
   "%s has valid seven-question draws across difficulty pools",
@@ -58,3 +59,18 @@ it.each([...courses, ...starters])(
     }
   },
 );
+it("keeps College Algebra distractors distinct and includes common sign and operation mistakes", () => {
+  const cards = problems(math["College Algebra"], 200);
+  for (const card of cards) {
+    expect(card.family).toMatch(/^fixed:/);
+    expect(new Set(card.choices).size).toBe(4);
+    const match = /^Solve x \+ (\d+) = (\d+)\.$/.exec(card.prompt);
+    if (match) {
+      const left = Number(match[1]),
+        right = Number(match[2]);
+      expect(card.choices[card.answer]).toBe(String(right - left));
+      expect(card.choices).toContain(String(right + left));
+      expect(card.choices).toContain(String(left - right));
+    }
+  }
+});

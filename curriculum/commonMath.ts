@@ -6,16 +6,19 @@ export const math: Record<string, Series> = {
         "Solve x + " + (i + 4) + " = " + (3 * i + 7) + ".",
         2 * i + 3,
         "Subtract " + (i + 4) + " from both sides.",
+        [3 * i + 7, 4 * i + 11, -2 * i - 3],
       ],
       (i) => [
         "Find f(3) for f(x) = " + (i + 1) + "x + 2.",
         3 * i + 5,
         "Multiply 3 by " + (i + 1) + " and add 2.",
+        [3 * i + 3, 3 * i + 1, 3 * i + 9],
       ],
       (i) => [
         "What is the slope of y = " + (i + 2) + "x - " + i + "?",
         i + 2,
         "Read the coefficient of x in slope-intercept form.",
+        [-i, i, -i - 2],
       ],
       (i) => [
         "A taxi charges $" +
@@ -23,16 +26,19 @@ export const math: Record<string, Series> = {
           " plus $3 per mile. Find the cost in dollars for 4 miles.",
         i + 13,
         "Add $12 for mileage to the starting fee.",
+        [i + 1, i + 8, i + 16],
       ],
       (i) => [
         "At what y-value does y = 5x - " + (i + 2) + " meet the y-axis?",
         -i - 2,
         "The y-intercept is the output at x = 0.",
+        [i + 2, 0, -i - 7],
       ],
       (i) => [
         "Find x if x/3 = " + (i + 2) + ".",
         3 * i + 6,
         "Multiply both sides by 3.",
+        [i + 2, i + 5, 3 * i + 2],
       ],
     ],
     Medium: [
@@ -40,6 +46,7 @@ export const math: Record<string, Series> = {
         "Solve 3x - " + i + " = " + (2 * i + 6) + ".",
         i + 2,
         "Add " + i + " and divide the result by 3.",
+        [3 * i + 6, 2 * i + 6, -i - 2],
       ],
       (i) => [
         "How steep is the line through (1, 2) and (4, " +
@@ -47,6 +54,7 @@ export const math: Record<string, Series> = {
           ")? Give its slope.",
         i,
         "Divide the rise of " + 3 * i + " by the run of 3.",
+        [3 * i, 3 * i + 2, -i],
       ],
       (i) => [
         "Find the x-intercept's x-coordinate for 2x + 3y = " +
@@ -54,21 +62,25 @@ export const math: Record<string, Series> = {
           ".",
         2 * i + 3,
         "Set y to zero and divide by 2.",
+        [4 * i + 6, -2 * i - 3, 2 * i],
       ],
       (i) => [
         "Find b if y = 3x + b passes through (" + i + ", 25).",
         25 - 3 * i,
         "Substitute the point and subtract " + 3 * i + " from 25.",
+        [25 + 3 * i, 25 - i, 3 * i - 25],
       ],
       (i) => [
         "If f(x) = 2x + " + i + ", what is f(-4)?",
         i - 8,
         "Twice negative four is negative eight. Add " + i + ".",
+        [i + 8, i - 4, i - 16],
       ],
       (i) => [
         "Which x solves 2(x + " + i + ") = 36?",
         18 - i,
         "Halve 36 before subtracting " + i + ".",
+        [18 + i, 36 + i, -18 - i],
       ],
     ],
     Hard: [
@@ -76,11 +88,13 @@ export const math: Record<string, Series> = {
         "At what x do y = 5x + 1 and y = 3x + " + (2 * i + 5) + " intersect?",
         i + 2,
         "Equating the lines gives 2x = " + (2 * i + 4) + ".",
+        [2 * i + 4, i + 3, -i - 2],
       ],
       (i) => [
         "Find x if x + y = " + (i + 9) + " and x - y = " + (i - 1) + ".",
         i + 4,
         "Add the equations to eliminate y and divide by two.",
+        [2 * i + 8, i + 5, -i - 4],
       ],
       (i) => [
         "Find the inverse of f(x) = 3x + " +
@@ -90,11 +104,13 @@ export const math: Record<string, Series> = {
           ".",
         i + 2,
         "Subtract " + i + " from the output and divide by 3.",
+        [3 * i + 6, 4 * i + 6, 13 * i + 18],
       ],
       (i) => [
         "For f(x) = 2x - 1 and g(x) = x + " + i + ", find f(g(3)).",
         2 * i + 5,
         "First add " + i + " to 3. Double that result and subtract 1.",
+        [i + 5, 2 * i + 6, 2 * i + 7],
       ],
       (i) => [
         "What is the slope of a line perpendicular to y = -x/" +
@@ -102,11 +118,13 @@ export const math: Record<string, Series> = {
           " + 4?",
         i + 1,
         "The negative reciprocal of -1/" + (i + 1) + " is " + (i + 1) + ".",
+        [-i - 1, 4 * (i + 1), i],
       ],
       (i) => [
         "If 4x + " + i + " = x + " + (4 * i + 3) + ", what is 2x?",
         2 * i + 2,
         "Subtract x and " + i + " from both sides. Divide by 3 and double.",
+        [i + 1, 3 * i + 3, 6 * i + 6],
       ],
     ],
   },
