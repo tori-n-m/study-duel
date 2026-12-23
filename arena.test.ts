@@ -362,3 +362,30 @@ it("persists randomized live choices and scores the remapped answer after reconn
   );
   expect(original[0].choices).toEqual(["a", "b", "c", "d"]);
 });
+it("counts a shared first as a draw against each tied player and settles once", () => {
+  const { act, db, game } = setup();
+  act("c", "join");
+  act("c", "ready");
+  act("a", "start");
+  for (let i = 0; i < 3; i++) {
+    const now = 5000 * i + 1;
+    for (const name of ["a", "b", "c"]) act(name, "answer", now, i, 1);
+  }
+  game.tick(17000);
+  const state = act("a", "view", 18000);
+  expect(state).toMatchObject({
+    phase: "finished",
+    players: Array.from({ length: 3 }, () => ({ place: 1, delta: 0 })),
+  });
+  game.tick(19000);
+  expect(db.prepare("SELECT COUNT(*) AS total FROM ratings").get()?.total).toBe(
+    3,
+  );
+  expect(
+    db
+      .prepare(
+        "SELECT * FROM users WHERE games<>1 OR rating<>1000 OR streak<>0",
+      )
+      .all(),
+  ).toEqual([]);
+});

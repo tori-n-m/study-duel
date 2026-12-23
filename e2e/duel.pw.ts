@@ -408,6 +408,10 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     correct: boolean;
   }[];
   const missed = review.filter((item) => !item.correct);
+  await expect(guest.locator(".roundRecap li")).toHaveCount(review.length);
+  await expect(
+    guest.locator('.roundRecap li[data-result="Correct"]'),
+  ).toHaveCount(review.length - missed.length);
   const batch = missed.length ? missed : review;
   await guest.locator(".retryStart").click();
   const panel = guest.locator(".retryPanel");

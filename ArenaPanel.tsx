@@ -166,6 +166,10 @@ export function Arena({
     };
   }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
+  const tied =
+    done &&
+    me &&
+    room?.players.some((p) => p.name !== name && p.place === me.place);
   const question = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -369,7 +373,18 @@ export function Arena({
                       "No answers submitted. Elo and streaks unchanged."
                     ) : (
                       <>
-                        <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
+                        <Trophy aria-hidden="true" />
+                        {room.duel
+                          ? tied
+                            ? "Draw"
+                            : me.place === 1
+                              ? "You won"
+                              : "You lost"
+                          : (tied ? "Tied for #" : "Place #") +
+                            me.place +
+                            " of " +
+                            room.players.length}{" "}
+                        ·{" "}
                         {room.casual ? (
                           "Casual · No Elo change"
                         ) : (
@@ -381,6 +396,43 @@ export function Arena({
                       </>
                     )}
                   </div>
+                  {!room.abandoned && room.review && (
+                    <section className="roundRecap" aria-label="Your round">
+                      <strong>
+                        {me.score} of {room.review.length} correct
+                      </strong>
+                      <ol aria-label="Answers in order">
+                        {room.review.map((item) => {
+                          const outcome = item.correct
+                            ? "Correct"
+                            : item.selected === null
+                              ? "Timed out"
+                              : "Missed";
+                          return (
+                            <li
+                              key={item.number}
+                              data-result={outcome}
+                              aria-label={
+                                "Question " + item.number + " · " + outcome
+                              }
+                            >
+                              <span aria-hidden="true">
+                                {item.number}{" "}
+                                {item.correct
+                                  ? "✓"
+                                  : item.selected === null
+                                    ? "–"
+                                    : "×"}
+                              </span>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      {room.review.some((item) => item.selected === null) && (
+                        <small>– Time expired</small>
+                      )}
+                    </section>
+                  )}
                   {room.rating && (
                     <details className="ratingBreakdown">
                       <summary>

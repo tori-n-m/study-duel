@@ -2362,3 +2362,40 @@ section button:focus-visible {
 .phoneLanding .playSwitcher button {
   transition: none;
 }
+
+.roundRecap {
+  margin: 0 0 14px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f7f6ff;
+  font-size: 14px;
+}
+.roundRecap ol {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.roundRecap li {
+  flex: 1;
+  max-width: 64px;
+  border-radius: 7px;
+  padding: 6px 0;
+  background: #ffe4e6;
+  color: #881337;
+  font-weight: 800;
+}
+.roundRecap li[data-result="Correct"] {
+  background: #d1fae5;
+  color: #065f46;
+}
+.roundRecap li[data-result="Timed out"] {
+  background: #e6e6f0;
+  color: #41415e;
+}
+.roundRecap li span {
+  justify-content: center;
+  gap: 0;
+  font-size: 13px;
+}
