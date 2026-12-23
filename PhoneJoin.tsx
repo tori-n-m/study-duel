@@ -80,6 +80,9 @@ export function PhoneJoin() {
     recent?: string;
     title?: string;
   }>({});
+  const [profileState, profileStatus] = useState<
+    "loading" | "ready" | "failed"
+  >("loading");
   const [player, set] = useState<{ name: string; rating: number }>(),
     [error, warn] = useState(""),
     [queueError, queueWarn] = useState(""),
@@ -115,11 +118,27 @@ export function PhoneJoin() {
     }
   }
   useEffect(() => {
+    if (player || profileState === "ready") return;
+    if (profileState === "failed") {
+      const retry = () => profileStatus("loading");
+      window.addEventListener("online", retry);
+      return () => window.removeEventListener("online", retry);
+    }
+    let active = true;
     void post("phone", { action: "profile" })
-      .then(remember)
-      .catch(() =>
-        warn("Couldn’t load your profile. Check your connection and reload."),
-      );
+      .then((data) => {
+        if (!active) return;
+        remember(data);
+        profileStatus("ready");
+      })
+      .catch(() => {
+        if (active) profileStatus("failed");
+      });
+    return () => {
+      active = false;
+    };
+  }, [profileState, player]);
+  useEffect(() => {
     if (/^\d{6}$/.test(pin)) void enter("resume");
   }, []);
   return (
@@ -243,7 +262,19 @@ export function PhoneJoin() {
               </span>
             </div>
           )}
-          {!profile.name && (
+          {profileState === "failed" && (
+            <div className="lobbyPreview" role="alert">
+              Couldn’t load your player profile. Your code is still here.
+              <button
+                type="button"
+                className="underline"
+                onClick={() => profileStatus("loading")}
+              >
+                Retry profile
+              </button>
+            </div>
+          )}
+          {profileState === "ready" && !profile.name && (
             <label>
               Nickname
               <input
@@ -257,8 +288,15 @@ export function PhoneJoin() {
               />
             </label>
           )}
-          <button disabled={!!busy} className="primary">
-            {busy === "join" ? "Connecting…" : "Join game"}
+          <button
+            disabled={!!busy || profileState !== "ready"}
+            className="primary"
+          >
+            {profileState === "loading"
+              ? "Loading profile…"
+              : busy === "join"
+                ? "Connecting…"
+                : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
           <p>

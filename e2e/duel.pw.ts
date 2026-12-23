@@ -530,8 +530,19 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.locator(".choice")).toHaveCount(0);
   await phone.context().setOffline(false);
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  await phone.route("**/api/phone", (route) =>
+    route.request().postDataJSON()?.action === "profile"
+      ? route.abort()
+      : route.continue(),
+  );
   await phone.goto(url);
+  await phone.getByLabel("Game code").fill(pin);
+  await expect(phone.getByText("Retry profile")).toBeVisible();
+  await expect(phone.getByLabel("Nickname")).toHaveCount(0);
+  await phone.unroute("**/api/phone");
+  await phone.getByText("Retry profile").click();
   await expect(phone.getByText(/Playing as Sky#/)).toBeVisible();
+  await expect(phone.getByLabel("Game code")).toHaveValue(pin);
   await expect(phone.getByLabel("Nickname")).toHaveCount(0);
   await phone.getByRole("link", { name: /Resume Knockout/ }).click();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
