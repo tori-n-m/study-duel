@@ -924,3 +924,52 @@ test("one shared join address routes two different live codes", async ({
   await visitor.close();
   await second.close();
 });
+
+test("mobile competitive history totals changes and distinguishes repeat games", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.route("**/api/phone", (route) =>
+    route.fulfill({
+      json:
+        route.request().postDataJSON().action === "profile"
+          ? {
+              name: "Tester",
+              rating: 1004,
+              decks: [],
+              history: [
+                {
+                  title: "Algebra",
+                  duel: 1,
+                  before: 992,
+                  after: 1004,
+                  finished: 1700000600000,
+                },
+                {
+                  title: "Algebra",
+                  duel: 0,
+                  before: 1000,
+                  after: 992,
+                  finished: 1700000000000,
+                },
+              ],
+            }
+          : { people: [], sent: [], invites: [], code: "TESTPLAYER" },
+    }),
+  );
+  await page.route("**/join", async (route) =>
+    route.fulfill({ response: await page.request.get("/") }),
+  );
+  await page.goto("/join");
+  const history = page.locator(".phoneRatings");
+  await history.getByText("Recent competitive games").click();
+  await expect(history.locator("summary")).toContainText("+4 Elo");
+  await expect(history.locator("li")).toContainText(["Duel", "Knockout"]);
+  await expect(history.locator("time").first()).toHaveAttribute(
+    "datetime",
+    new Date(1700000600000).toISOString(),
+  );
+  expect(await history.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+});

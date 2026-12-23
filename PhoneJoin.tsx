@@ -114,6 +114,9 @@ export function PhoneJoin() {
       clearTimeout(timer);
     };
   }, [pin, player, busy, revision, random]);
+  const recentChange =
+    profile.history?.reduce((sum, game) => sum + game.after - game.before, 0) ??
+    0;
   const full =
     preview?.pin === pin &&
     preview.occupancy >= preview.capacity &&
@@ -210,14 +213,33 @@ export function PhoneJoin() {
           )}
           {profile.history && profile.history.length > 0 && (
             <details className="phoneRatings">
-              <summary>Recent competitive games</summary>
+              <summary>
+                Recent competitive games{" "}
+                <b data-gain={Math.sign(recentChange)}>
+                  {recentChange > 0 ? "+" : ""}
+                  {recentChange} Elo
+                </b>
+              </summary>
+              <small>
+                Last {profile.history.length} live{" "}
+                {profile.history.length === 1 ? "game" : "games"} · newest first
+              </small>
               <ol>
                 {profile.history.map((game, index) => {
+                  const finished = new Date(game.finished);
                   const delta = game.after - game.before;
                   return (
                     <li key={index}>
                       <div>
                         <strong>{game.title}</strong>
+                        <small>
+                          <time dateTime={finished.toISOString()}>
+                            {finished.toLocaleString(undefined, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
+                          </time>
+                        </small>
                         <small>
                           {game.duel ? "Duel" : "Knockout"} · {game.before} →{" "}
                           {game.after} Elo
