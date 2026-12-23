@@ -518,3 +518,53 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await phone.close();
   await second.close();
 });
+
+test("casual live duel invites a friend and online mode isolates the game server", async ({
+  page,
+  browser,
+}) => {
+  const guest = await browser.newPage();
+  for (const [p, name] of [
+    [page, "duelcreator"],
+    [guest, "duelbuddy"],
+  ] as const) {
+    await p.goto("/");
+    await p.locator("#library").getByText("Our solar system").click();
+    await p.getByText("Live Knockout").click();
+    await register(p, name);
+  }
+  await page.getByRole("button", { name: "Live duel", exact: true }).click();
+  await page.getByRole("button", { name: "Casual", exact: true }).click();
+  await page.getByText("Host live duel").click();
+  await page.getByText("Enable online joining").click();
+  await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
+  const pin = await page.locator(".phoneInvite output").innerText();
+  const online = await browser.newPage();
+  await online.goto("http://127.0.0.1:5301/join?pin=" + pin);
+  await expect(online.getByLabel("Game code")).toHaveValue(pin);
+  expect(
+    (
+      await online.request.post("http://127.0.0.1:5301/api/auth", { data: {} })
+    ).status(),
+  ).toBe(404);
+  await online.close();
+  await page.getByText("Close online invitation").click();
+  await expect(page.getByText("Invitation closed.")).toBeVisible();
+  const profile = await guest.request.post("/api/friends", {
+    data: { action: "list" },
+  });
+  await page.locator(".friendsPanel summary").click();
+  await page.getByLabel("Friend code").fill((await profile.json()).code);
+  await page.getByText("Add friend").click();
+  await expect(page.getByText("Friend request sent")).toBeVisible();
+  await guest.goto("/");
+  await guest.locator(".friendsPanel summary").click();
+  await guest.getByRole("button", { name: "Accept" }).click();
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await guest.getByRole("link", { name: /Casual duel/ }).click();
+  await guest.getByText("Join duel").click();
+  await guest.getByText("Ready to play").click();
+  await page.getByText("Start duel").click();
+  await expect(guest.locator(".choice")).toHaveCount(4);
+  await guest.close();
+});

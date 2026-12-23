@@ -15,6 +15,9 @@ type Player = {
   place?: number;
 };
 type Room = {
+  duel?: boolean;
+  casual?: boolean;
+  queueUntil?: number;
   rematch?: string;
   abandoned?: boolean;
   code: string;
@@ -30,6 +33,7 @@ type Room = {
 export const request = z.object({
   action: z.enum([
     "create",
+    "random",
     "join",
     "view",
     "start",
@@ -40,6 +44,8 @@ export const request = z.object({
     "remove",
     "rematch",
   ]),
+  duel: z.boolean().optional(),
+  casual: z.boolean().optional(),
   target: z.string().optional(),
   code: z.string().optional(),
   deck: z.string().optional(),
@@ -56,7 +62,7 @@ export function arena(db: DatabaseSync) {
     if (!name) return undefined;
     return db
       .prepare(
-        `SELECT code,json_extract(state,'$.title') AS title,active
+        `SELECT code,json_extract(state,'$.title') AS title,json_extract(state,'$.duel') AS duel,active
       FROM rooms WHERE (active=1 OR (json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.until')>?))
       AND EXISTS(SELECT 1 FROM json_each(state,'$.players') WHERE json_extract(value,'$.name')=?)
       ORDER BY active DESC,rowid DESC LIMIT 1`,
@@ -108,6 +114,7 @@ export function arena(db: DatabaseSync) {
             ) / count;
         }
       });
+      if (r.casual) return;
       p.delta = Math.round(change);
       db.prepare("INSERT INTO ratings VALUES(?,?,?,?,?,?)").run(
         p.name,
@@ -148,7 +155,7 @@ export function arena(db: DatabaseSync) {
         for (const p of alive) {
           (p.picks ??= {})[r.index] = p.pick ?? -1;
           if (p.pick === r.cards[r.index].answer) p.score++;
-          else if (--p.lives === 0) p.out = r.index + 1;
+          else if (!r.duel && --p.lives === 0) p.out = r.index + 1;
         }
         r.phase = "review";
         r.until = Math.min(now, r.until) + 4500;
@@ -182,11 +189,10 @@ export function arena(db: DatabaseSync) {
   function play(name: string, b: Input, now = Date.now()) {
     return transaction(() => {
       const player = { name, lives: 3, score: 0 };
-      if (b.action === "create") {
+      if (b.action === "create" || b.action === "random") {
         if (current(name, now))
           return {
-            error:
-              "You already have a Knockout room. Return home to resume it.",
+            error: "You already have a live room. Return home to resume it.",
           };
         const d = db
           .prepare("SELECT title,cards FROM decks WHERE owner IS NULL AND id=?")
@@ -196,11 +202,35 @@ export function arena(db: DatabaseSync) {
           (c) => b.level === "Mixed" || c.level === b.level,
         );
         if (cards.length < 7) return { error: "Choose another difficulty." };
+        if (b.action === "random") {
+          const candidates = db
+            .prepare(
+              `SELECT state FROM rooms WHERE active=0 AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.queueUntil')>? AND json_extract(state,'$.until')>? AND json_extract(state,'$.deck')=? AND json_extract(state,'$.level')=?`,
+            )
+            .all(now, now, b.deck!, b.level);
+          const options = candidates
+            .map((row) => JSON.parse(String(row.state)) as Room)
+            .filter(
+              (r) =>
+                !!r.duel === !!b.duel &&
+                !!r.casual === !!b.casual &&
+                r.players.length < (r.duel ? 2 : 16),
+            );
+          if (options.length) {
+            const match = options[Math.floor(Math.random() * options.length)];
+            match.players.push(player);
+            save(match);
+            return { code: match.code };
+          }
+        }
         const code = randomBytes(5).toString("hex").toUpperCase();
         save({
           code,
           title: String(d.title),
           deck: b.deck!,
+          duel: b.duel,
+          casual: b.casual,
+          queueUntil: b.action === "random" ? now + 12000 : undefined,
           level: b.level,
           players: [player],
           cards: [],
@@ -233,7 +263,7 @@ export function arena(db: DatabaseSync) {
         if (next?.players.some((p) => p.name === name))
           return { nextRoom: next.code };
         if (current(name, now))
-          return { error: "Finish or leave your other Knockout room first." };
+          return { error: "Finish or leave your other live room first." };
         if (!next) {
           if (r.players[0].name !== name)
             return {
@@ -243,6 +273,8 @@ export function arena(db: DatabaseSync) {
           next = {
             code: randomBytes(5).toString("hex").toUpperCase(),
             deck: r.deck,
+            duel: r.duel,
+            casual: r.casual,
             title: r.title,
             level: r.level,
             players: [],
@@ -254,7 +286,8 @@ export function arena(db: DatabaseSync) {
           r.rematch = next.code;
           save(r);
         }
-        if (next.players.length >= 16) return { error: "The rematch is full." };
+        if (next.players.length >= (next.duel ? 2 : 16))
+          return { error: "The rematch is full." };
         next.players.push(player);
         save(next);
         return { nextRoom: next.code };
@@ -263,7 +296,7 @@ export function arena(db: DatabaseSync) {
       if (waiting && now >= r.until) return { error: "Lobby expired." };
       let me = r.players.find((p) => p.name === name);
       if (!me) {
-        if (!waiting || r.players.length >= 16)
+        if (!waiting || r.players.length >= (r.duel ? 2 : 16))
           return { error: "Room full or already started." };
         if (b.action === "view")
           return {
@@ -271,12 +304,14 @@ export function arena(db: DatabaseSync) {
             title: r.title,
             level: r.level,
             host: r.players[0].name,
+            duel: r.duel,
+            casual: r.casual,
           };
         if (b.action !== "join") return { error: "Join the room first." };
         if (current(name, now))
           return {
             error:
-              "Finish or leave your other Knockout room first. You can resume it from home.",
+              "Finish or leave your other live room first. You can resume it from home.",
           };
         me = player;
         r.players.push(me);
@@ -287,6 +322,16 @@ export function arena(db: DatabaseSync) {
         if (r.players.length) save(r);
         else db.prepare("DELETE FROM rooms WHERE code=?").run(r.code);
         return { left: true };
+      }
+      if (
+        waiting &&
+        me === r.players[0] &&
+        r.queueUntil &&
+        r.queueUntil - now < 7000 &&
+        b.action === "view"
+      ) {
+        r.queueUntil = now + 12000;
+        save(r);
       }
       const ready = (p: Player) => (p.readyUntil ?? 0) > now;
       if (waiting && me !== r.players[0]) {
@@ -375,9 +420,12 @@ export function arena(db: DatabaseSync) {
         title: r.title,
         level: r.level,
         phase: r.phase,
+        duel: r.duel,
+        casual: r.casual,
+        random: !!r.queueUntil,
         abandoned: r.abandoned,
         rating:
-          done && !r.abandoned
+          done && !r.abandoned && !r.casual
             ? db
                 .prepare(
                   "SELECT before,after,rival_rating AS average FROM ratings WHERE player=? AND match_id=?",

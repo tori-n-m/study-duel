@@ -1,3 +1,4 @@
+import { friends } from "./social";
 import { phoneRooms } from "./phones";
 import { arena, request as arenaRequest } from "./arena";
 import { buildBank, counts } from "./curriculum/index";
@@ -169,6 +170,7 @@ const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
 const live = arena(db);
+const social = friends(db);
 // Count a player once across modes. A lobby seat alone is not participation.
 db.exec(`CREATE TEMP VIEW completed_deck_players AS
 SELECT deck, count(*) AS players FROM (
@@ -182,6 +184,7 @@ SELECT deck, count(*) AS players FROM (
   AND EXISTS(SELECT 1 FROM json_each(p.value,'$.picks') pick WHERE pick.value>=0)
 ) GROUP BY deck`);
 const enablePhones = phoneRooms(db, live);
+const onlinePhones = phoneRooms(db, live, true);
 setInterval(() => live.tick(), 500).unref();
 app.post("/api/:op", async (req, res) => {
   const b = req.body,
@@ -249,11 +252,20 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "friends") {
+    const result = social(name, b);
+    return result.error ? fail(result.error) : res.json(result);
+  }
   if (op === "enablePhones") {
     if (req.headers.origin !== "http://" + req.headers.host)
       return fail("Use the local host page.");
     return res.json(
-      await enablePhones(name, z.string().parse(b.code), b.lookupOnly === true),
+      await (b.online === true ? onlinePhones : enablePhones)(
+        name,
+        z.string().parse(b.code),
+        b.lookupOnly === true,
+        b.disable === true,
+      ),
     );
   }
   if (op === "arena") {
@@ -263,7 +275,7 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
   if (op === "ratings") {
     const history = db
       .prepare(
-        `SELECT a.code AS roomCode,coalesce(m.title,json_extract(a.state,'$.title')) AS title,
+        `SELECT a.code AS roomCode,json_extract(a.state,'$.duel') AS duel,coalesce(m.title,json_extract(a.state,'$.title')) AS title,
 (SELECT json_extract(value,'$.place') FROM json_each(a.state,'$.players') WHERE json_extract(value,'$.name')=r.player) AS place,
 json_array_length(a.state,'$.players') AS entrants, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
 CASE WHEN m.host=r.player THEN m.guest ELSE m.host END AS rival,

@@ -1,3 +1,4 @@
+import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
 import { Review, type ReviewItem } from "./Review";
 import { Arena } from "./ArenaPanel";
@@ -34,7 +35,7 @@ type Listing = {
   host?: string;
 };
 type Home = {
-  room?: { code: string; title: string; active: number };
+  room?: { duel?: number; code: string; title: string; active: number };
   user?: { name: string; rating: number; streak: number };
   ai: boolean;
   decks: Listing[];
@@ -334,6 +335,8 @@ function App() {
   useEffect(() => {
     if (error) alertRef.current?.focus();
   }, [error]);
+  const [casual, setCasual] = useState(false),
+    [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
   const [selected, D] = useState<Listing>();
   const auth = (
@@ -689,43 +692,93 @@ function App() {
             <div className="modes">
               <h3>Choose a mode</h3>
               {selected.levels && (
+                <div className="liveSetup">
+                  <div
+                    className="battleSwitch"
+                    role="group"
+                    aria-label="Live format"
+                  >
+                    {["Knockout", "Live duel"].map((label, i) => (
+                      <button
+                        key={label}
+                        aria-pressed={duel === !!i}
+                        onClick={() => setDuel(!!i)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div
+                    className="battleSwitch"
+                    role="group"
+                    aria-label="Live stakes"
+                  >
+                    {["Competitive", "Casual"].map((label, i) => (
+                      <button
+                        key={label}
+                        aria-pressed={casual === !!i}
+                        onClick={() => setCasual(!!i)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {["create", "random"].map((action) => (
+                    <button
+                      key={action}
+                      className="mode liveMode"
+                      disabled={busy}
+                      onClick={() => {
+                        if (!user) return P("login");
+                        run(async () => {
+                          const { code } = await api("arena", {
+                            action,
+                            deck: selected.id,
+                            level,
+                            duel,
+                            casual,
+                          });
+                          location.href = "/?room=" + code;
+                        });
+                      }}
+                    >
+                      <Swords />
+                      <div>
+                        {action === "random"
+                          ? "Random battle"
+                          : duel
+                            ? "Host live duel"
+                            : "Live Knockout"}
+                        <small>
+                          {action === "random"
+                            ? "Find players on this server"
+                            : duel
+                              ? "1 vs 1 · 7 questions"
+                              : "2–16 players · 3 lives"}{" "}
+                          · {casual ? "No Elo" : "Ranked"}
+                        </small>
+                      </div>
+                      <ArrowRight />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {(!selected.levels || !casual) && (
                 <button
-                  className="mode liveMode"
+                  className="mode ranked"
                   disabled={busy}
-                  onClick={() => {
-                    if (!user) return P("login");
-                    run(async () => {
-                      const { code } = await api("arena", {
-                        action: "create",
-                        deck: selected.id,
-                        level,
-                      });
-                      location.href = "/?room=" + code;
-                    });
-                  }}
+                  onClick={() => start(selected, true)}
                 >
                   <Swords />
                   <div>
-                    Live Knockout
-                    <small>2-16 players &middot; 3 lives &middot; Ranked</small>
+                    Start ranked duel
+                    <small>
+                      7 questions &middot; 15s each &middot; Elo on the line
+                    </small>
                   </div>
                   <ArrowRight />
                 </button>
               )}
-              <button
-                className="mode ranked"
-                disabled={busy}
-                onClick={() => start(selected, true)}
-              >
-                <Swords />
-                <div>
-                  Start ranked duel
-                  <small>
-                    7 questions &middot; 15s each &middot; Elo on the line
-                  </small>
-                </div>
-                <ArrowRight />
-              </button>
               <button
                 className="mode"
                 aria-label="Solo practice"
@@ -779,11 +832,12 @@ function App() {
           </article>
         ) : (
           <>
+            {user && <Friends />}
             {home.room && (
               <a className="resumeKnockout" href={"/?room=" + home.room.code}>
                 <Swords />
                 <span>
-                  <strong>Resume Knockout</strong>
+                  <strong>Resume {home.room.duel ? "duel" : "Knockout"}</strong>
                   <small>
                     {home.room.title} &middot;{" "}
                     {home.room.active ? "In progress" : "Waiting in lobby"}

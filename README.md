@@ -78,7 +78,7 @@ Additional course references include [Harvard CS50P](https://cs50.harvard.edu/py
 
 ## Live Knockout
 
-Sign in, choose a shared deck and difficulty, and select **Live Knockout**. Copy the invite link and open it in another browser profile on the same PC. The full preview stays on loopback. To invite phones, follow the steps below. A separate account must accept the invitation. The first player hosts and can start with 2 to 16 players. Guests confirm with **Ready to play**. Readiness expires after ten seconds without lobby updates. The host can remove unready guests before starting. After play, **Review answers** shows your own questions and explanations, with a missed-only filter. If the host leaves through the lobby button, the next player takes over. Unstarted invitations expire after 30 minutes.
+Sign in, choose a shared deck and difficulty, and select **Live Knockout**. Copy the invite link and open it in another browser profile on the same PC. The full desktop preview stays on loopback. To invite phones, follow the steps below. A separate account must accept the invitation. The first player hosts and can start with 2 to 16 players. Guests confirm with **Ready to play**. Readiness expires after ten seconds without lobby updates. The host can remove unready guests before starting. After play, **Review answers** shows your own questions and explanations, with a missed-only filter. If the host leaves through the lobby button, the next player takes over. Unstarted invitations expire after 30 minutes.
 
 The server draws the same seven questions for everyone when the host starts. It prioritizes questions unseen by the entire lobby, then favors fewer repeat viewers and older exposures within the difficulty mix. Every player starts with three lives. Each question closes after 15 seconds or once all remaining players lock in. Wrong or missing answers cost one life. A 4.5-second review shows the solution and explanation. After elimination the server withholds future questions and ignores further answers. The game ends after seven questions or when fewer than two players remain.
 
@@ -95,3 +95,13 @@ Phone joining uses a separate HTTP listener on port 5175 and a private IPv4 /24 
 ### Playing another round
 
 After a finished Knockout, the host selects **Host rematch**. Other players select **Join rematch** from their results while the invitation is active. Returning phones go straight to the new lobby without scanning again. Each player opts in and confirms readiness again. The rematch keeps the subject and difficulty and draws questions when the host starts. Each completed match has its own results and Elo calculation.
+
+### Online games, friends and matchmaking
+
+Choose a shared subject and difficulty. **Live duel** plays seven questions with two people. **Knockout** allows 2–16 people and eliminates players after three misses. Choose **Casual** to keep Elo, ranked games, and streaks unchanged or **Competitive** to play for Elo. The separate asynchronous ranked duel still uses its challenge link.
+
+Use **Enable online joining** from a desktop lobby for a temporary HTTPS join page. Windows hosts use the official cloudflared.exe in the .study-duel folder in their home directory. Other platforms use cloudflared on PATH. The server checks the public URL before showing it. Share the address and six-digit code or scan the QR. Only the game join service is forwarded. Anyone with the address and code can join until the game starts or fills. Cloudflare relays the requests. Use nicknames and keep the host PC awake. Online links expire after idle cleanup, a server restart, or a two-hour session limit. This uses Cloudflare Quick Tunnels for testing, with no permanent domain or uptime guarantee. Guest profiles follow the browser and hostname, so a new temporary domain means a new guest profile.
+
+**Friends** shows a separate ten-character code. Exchange these codes, send a request, and accept it. Hosts can invite accepted friends from a live lobby. Recipients open Friends to see invitations. Requests and friendships belong to this server. A phone guest first needs to join a room by game code on the current address.
+
+**Random battle** searches the current server for another open random lobby with the same subject, difficulty, format and stakes. If none exists, you host a waiting room. Stay on that screen to keep it discoverable. Guests confirm readiness and the host starts. Private lobbies are excluded. There is no global player pool or simulated opponent.

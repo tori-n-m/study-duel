@@ -1216,3 +1216,72 @@ main {
 .retryPanel .choice:disabled {
   opacity: 1;
 }
+.battleSwitch,
+.friendLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.battleSwitch {
+  padding: 4px;
+  border-radius: 14px;
+  background: #eeebff;
+}
+.battleSwitch button {
+  flex: 1;
+  padding: 10px;
+  border-radius: 11px;
+  color: #534782;
+  font-weight: 700;
+}
+.battleSwitch button[aria-pressed="true"] {
+  color: white;
+  background: #5b3cb5;
+}
+.friendsPanel {
+  background: #f6f5ff;
+  padding: 15px 18px;
+  border: 1px solid #dcd6ff;
+  border-radius: 16px;
+  max-width: 750px;
+  margin: 16px auto;
+  overflow-wrap: anywhere;
+}
+.friendsPanel summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #45318a;
+}
+.friendsPanel svg {
+  display: inline;
+  margin-right: 8px;
+}
+.friendsPanel p {
+  margin-top: 12px;
+}
+.friendLine input,
+.friendLine strong,
+.friendLine a {
+  flex: 1;
+  min-width: 120px;
+}
+.friendLine button {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #cac1f0;
+  font-weight: 700;
+}
+.phoneInvite {
+  margin: 12px 0;
+}
+form select {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #cac1f0;
+  margin-bottom: 12px;
+}

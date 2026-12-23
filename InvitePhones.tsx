@@ -2,15 +2,17 @@ import { useState, useEffect, useRef } from "react";
 import { Smartphone } from "lucide-react";
 export function InvitePhones({
   code,
+  online = false,
   api,
 }: {
   code: string;
+  online?: boolean;
   api: (op: string, body: object) => Promise<unknown>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let active = true;
-    api("enablePhones", { code, lookupOnly: true })
+    api("enablePhones", { code, online, lookupOnly: true })
       .then((data) => {
         if (active && data)
           set(data as { url: string; pin: string; qr: string });
@@ -26,7 +28,7 @@ export function InvitePhones({
     tell("Connecting…");
     try {
       set(
-        (await api("enablePhones", { code })) as {
+        (await api("enablePhones", { code, online })) as {
           url: string;
           pin: string;
           qr: string;
@@ -34,7 +36,11 @@ export function InvitePhones({
       );
       tell("");
     } catch {
-      tell("Check your local network and make sure port 5175 is available.");
+      tell(
+        online
+          ? "Online joining failed. Check your connection and try again."
+          : "Check your local network and make sure port 5175 is available.",
+      );
     }
   }
   return (
@@ -48,8 +54,42 @@ export function InvitePhones({
             height={156}
           />
           <div>
-            <strong>Join on the same Wi-Fi</strong>
+            <strong>
+              {online ? "Join from anywhere" : "Join on the same Wi-Fi"}
+            </strong>
             <div>{info.url}</div>
+            {online && (
+              <button
+                className="underline"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(info.url);
+                    tell("Address copied");
+                  } catch {
+                    tell("Select the address above to copy it.");
+                  }
+                }}
+              >
+                Copy join address
+              </button>
+            )}
+            <button
+              className="block underline"
+              onClick={async () => {
+                try {
+                  await api("enablePhones", { code, online, disable: true });
+                  set(undefined);
+                  tell("Invitation closed.");
+                } catch {
+                  tell(
+                    "Phone guests need to leave the lobby before closing the invitation.",
+                  );
+                }
+              }}
+            >
+              {online ? "Close online invitation" : "Close Wi-Fi invitation"}
+            </button>
+            <span role="status">{status}</span>
             <small>Game code</small>
             <output>{info.pin}</output>
             <button
@@ -70,7 +110,7 @@ export function InvitePhones({
                 Back to lobby
               </button>
               <h2>Join Study Duel</h2>
-              <img src={info.qr} alt="Scan to join on the same Wi-Fi" />
+              <img src={info.qr} alt="Scan to join" />
               <p>{info.url}</p>
               <strong aria-label={"Game code " + info.pin.split("").join(" ")}>
                 {info.pin}
@@ -86,12 +126,18 @@ export function InvitePhones({
             onClick={enable}
           >
             <Smartphone size={18} />
-            Enable phone joining
+            {online ? "Enable online joining" : "Enable phone joining"}
           </button>
           <small>
-            Share this lobby on trusted Wi-Fi. Local HTTP is unencrypted.
+            {online
+              ? "Create a temporary public HTTPS join page through Cloudflare. Share the address and code with friends. Keep this PC on."
+              : "Share this lobby on trusted Wi-Fi. Local HTTP is unencrypted."}
           </small>
-          <span role="status">{status}</span>
+          <span role="status">
+            {online && status === "Connecting…"
+              ? "Checking the HTTPS address. This can take about a minute."
+              : status}
+          </span>
         </div>
       )}
     </section>

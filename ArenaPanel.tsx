@@ -1,3 +1,4 @@
+import { Friends } from "./Friends";
 import { InvitePhones } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
@@ -13,6 +14,9 @@ type Player = {
   delta?: number;
 };
 type State = {
+  duel?: boolean;
+  casual?: boolean;
+  random?: boolean;
   abandoned?: boolean;
   rating?: { before: number; after: number; average: number };
   title: string;
@@ -125,7 +129,8 @@ export function Arena({
   return (
     <article className="knock">
       <div className="liveStrip">
-        <Radio size={18} /> LIVE KNOCKOUT <span>{room?.level}</span>
+        <Radio size={18} /> {room?.duel ? "LIVE DUEL" : "LIVE KNOCKOUT"}{" "}
+        <span>{room?.level}</span>
       </div>
       {error && (
         <div role="alert">
@@ -139,26 +144,53 @@ export function Arena({
           {(waiting || room.invite) && (
             <>
               <p>
-                Hosted by <b>{room.host}</b> · 2–16 players
+                Hosted by <b>{room.host}</b> ·{" "}
+                {room.duel ? "2 players" : "2–16 players"}
               </p>
               <p>
-                Three lives. A miss or 15-second timeout costs one. Survive up
-                to seven questions. Last one standing wins, or most correct wins
-                among survivors. Ties share a place.
+                {room.duel ? (
+                  "Seven questions. Most correct wins. Equal scores draw."
+                ) : (
+                  <>
+                    Three lives. A miss or 15-second timeout costs one. Survive
+                    up to seven questions. Last one standing wins, or most
+                    correct wins among survivors. Ties share a place.
+                  </>
+                )}
               </p>
-              <p>Ranked · Leaving after the start still counts toward Elo.</p>
+              <p>
+                {room.casual
+                  ? "Casual · No Elo or streak changes."
+                  : "Competitive · Leaving after the start still counts toward Elo."}
+              </p>
+              {room.random && (
+                <p role="status">
+                  {room.players.length === 1
+                    ? "Searching for players on this server… Stay here or leave to cancel."
+                    : "Random battle · Guests confirm, then the host starts."}
+                </p>
+              )}
+              {waiting && (
+                <Friends
+                  phone={phone}
+                  room={room.host === name ? code : undefined}
+                />
+              )}
               {room.invite ? (
                 <button
                   className="primary"
                   disabled={busy}
                   onClick={() => send("join")}
                 >
-                  Join knockout
+                  {room.duel ? "Join duel" : "Join knockout"}
                 </button>
               ) : (
                 <>
                   {!phone && room.host === name && (
-                    <InvitePhones api={api} code={code} />
+                    <>
+                      <InvitePhones api={api} code={code} />
+                      <InvitePhones online api={api} code={code} />
+                    </>
                   )}
                   {!phone && (
                     <>
@@ -192,7 +224,7 @@ export function Arena({
                       }
                       onClick={() => send("start")}
                     >
-                      Start knockout
+                      {room.duel ? "Start duel" : "Start knockout"}
                     </button>
                   ) : (
                     <button
@@ -223,8 +255,14 @@ export function Arena({
                     ) : (
                       <>
                         <Trophy /> Place #{me.place} of {room.players.length} ·{" "}
-                        {me.delta! > 0 ? "+" : ""}
-                        {me.delta} Elo
+                        {room.casual ? (
+                          "Casual · No Elo change"
+                        ) : (
+                          <>
+                            {me.delta! > 0 ? "+" : ""}
+                            {me.delta} Elo
+                          </>
+                        )}
                       </>
                     )}
                   </div>
@@ -260,8 +298,10 @@ export function Arena({
                     <div className="liveStrip">
                       Question {room.index + 1} of 7{" "}
                       <span>
-                        {me.lives} lives ·{" "}
-                        {Math.max(0, Math.ceil(room.remaining / 1000))}s
+                        {room.duel
+                          ? me.score + " correct"
+                          : me.lives + " lives"}{" "}
+                        · {Math.max(0, Math.ceil(room.remaining / 1000))}s
                       </span>
                     </div>
                     <progress
@@ -387,8 +427,7 @@ export function Arena({
                             " correct"
                           : !p.lives
                             ? "Out"
-                            : p.lives +
-                              " ♥ · " +
+                            : (room.duel ? "" : p.lives + " ♥ · ") +
                               p.score +
                               " pts" +
                               (p.locked && !review ? " ✓" : "")}

@@ -207,3 +207,77 @@ it("keeps rematches opt-in, idempotent and separate from the earlier result", ()
   expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(2);
   expect(act("b", "rematch", 100010)).toHaveProperty("error");
 });
+import { friends } from "./social";
+it.each([true, false])(
+  "protects casual ratings and separates random queues, duel=%s",
+  (duel) => {
+    const { db, game, act } = setup();
+    act("a", "leave");
+    act("b", "leave");
+    const random = request.parse({
+      action: "random",
+      casual: true,
+      duel,
+      deck: "x",
+    });
+    const { code } = game.play("a", random, 1);
+    expect(game.play("c", { ...random, casual: false }, 2).code).not.toBe(code);
+    expect(game.play("b", random, 3).code).toBe(code);
+    const play = (
+      name: string,
+      action: string,
+      now: number,
+      index = 0,
+      choice = 0,
+    ) => game.play(name, request.parse({ code, action, index, choice }), now);
+    play("b", "ready", 4);
+    play("a", "start", 5);
+    const n = duel ? 7 : 3;
+    for (let i = 0; i < n; i++) {
+      play("a", "answer", 10 + 5000 * i, i);
+      play("b", "answer", 10 + 5000 * i, i, 1);
+    }
+    game.tick(50000);
+    expect(play("a", "view", 50001)).toMatchObject({
+      phase: "finished",
+      casual: true,
+      players: [
+        { score: n, place: 1 },
+        { score: 0, place: 2 },
+      ],
+    });
+    expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(0);
+    expect(
+      db
+        .prepare(
+          "SELECT * FROM users WHERE games<>0 OR rating<>1000 OR streak<>0",
+        )
+        .all(),
+    ).toHaveLength(0);
+  },
+);
+it("requires friendship acceptance, rejects third duel players and honors removal", () => {
+  const { game, db, act } = setup();
+  act("a", "leave");
+  act("b", "leave");
+  const social = friends(db);
+  const target = social("b", { action: "list" }).code;
+  const room = game.play(
+    "a",
+    request.parse({ action: "create", duel: true, deck: "x" }),
+  ).code;
+  social("a", { action: "request", target });
+  const invite = { action: "invite", room, target: "b" };
+  expect(social("a", invite).error).toBeTruthy();
+  social("b", { action: "accept", target: "a" });
+  social("a", invite);
+  expect(social("b", { action: "list" }).invites).toMatchObject([
+    { room, duel: 1 },
+  ]);
+  expect(social("c", { action: "list" }).invites).toHaveLength(0);
+  social("b", { action: "remove", target: "a" });
+  expect(social("b", { action: "list" }).invites).toHaveLength(0);
+  const join = request.parse({ action: "join", code: room });
+  game.play("b", join);
+  expect(game.play("c", join).error).toBeTruthy();
+});

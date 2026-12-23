@@ -9,6 +9,7 @@ type Report = {
     place?: number;
     entrants?: number;
     roomCode?: string;
+    duel?: number;
     rivalRating: number;
     rival: string;
     score: number;
@@ -100,7 +101,7 @@ export function RatingHistory({
                           <strong>{row.title}</strong>
                           <div>
                             {row.place ? (
-                              `Knockout #${row.place} of ${row.entrants}`
+                              `${row.duel ? "Live duel" : "Knockout"} #${row.place} of ${row.entrants}`
                             ) : (
                               <>
                                 {row.score}–{row.opponent} vs {row.rival} (
@@ -118,7 +119,7 @@ export function RatingHistory({
                                 "/?room=" + encodeURIComponent(row.roomCode)
                               }
                             >
-                              Review Knockout
+                              Review {row.duel ? "duel" : "Knockout"}
                             </a>
                           )}
                         </div>

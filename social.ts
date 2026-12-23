@@ -1,0 +1,99 @@
+import type { DatabaseSync } from "node:sqlite";
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+
+export function friends(db: DatabaseSync) {
+  db.exec(`CREATE TABLE IF NOT EXISTS friend_codes(name TEXT PRIMARY KEY,code TEXT UNIQUE);
+ CREATE TABLE IF NOT EXISTS friendships(sender TEXT,recipient TEXT,accepted INTEGER,PRIMARY KEY(sender,recipient));
+ CREATE TABLE IF NOT EXISTS invitations(sender TEXT,recipient TEXT,room TEXT,PRIMARY KEY(recipient,room));`);
+  return (name: string, input: unknown) => {
+    const { action, target, room } = z
+      .object({
+        action: z.enum([
+          "list",
+          "request",
+          "accept",
+          "remove",
+          "invite",
+          "dismiss",
+        ]),
+        target: z.string().max(40).default(""),
+        room: z.string().max(20).default(""),
+      })
+      .parse(input);
+    db.prepare("INSERT OR IGNORE INTO friend_codes VALUES(?,?)").run(
+      name,
+      randomBytes(5).toString("hex").toUpperCase(),
+    );
+    const code = db
+      .prepare("SELECT code FROM friend_codes WHERE name=?")
+      .get(name)?.code;
+    const peer =
+      action === "request"
+        ? String(
+            db
+              .prepare("SELECT name FROM friend_codes WHERE code=?")
+              .get(target.trim().toUpperCase())?.name ?? "",
+          )
+        : target;
+    if (action !== "list" && action !== "dismiss" && (!peer || peer === name))
+      return { error: "Enter another player’s friend code." };
+    const pair = "(sender=? AND recipient=?) OR (sender=? AND recipient=?)";
+    const args = [name, peer, peer, name];
+    const relation = db
+      .prepare("SELECT * FROM friendships WHERE " + pair)
+      .get(...args);
+    if (action === "request") {
+      if (relation)
+        return { error: "Already friends or a request is pending." };
+      db.prepare("INSERT INTO friendships VALUES(?,?,0)").run(name, peer);
+    }
+    if (action === "accept")
+      db.prepare(
+        "UPDATE friendships SET accepted=1 WHERE sender=? AND recipient=?",
+      ).run(peer, name);
+    if (action === "remove") {
+      db.prepare("DELETE FROM friendships WHERE " + pair).run(...args);
+      db.prepare("DELETE FROM invitations WHERE " + pair).run(...args);
+    }
+    if (action === "dismiss")
+      db.prepare("DELETE FROM invitations WHERE recipient=? AND room=?").run(
+        name,
+        room,
+      );
+    if (action === "invite") {
+      if (!relation?.accepted)
+        return { error: "Accept the friend request first." };
+      const row = db.prepare("SELECT state FROM rooms WHERE code=?").get(room);
+      const state = row && JSON.parse(String(row.state));
+      if (
+        !state ||
+        state.phase !== "waiting" ||
+        state.until <= Date.now() ||
+        state.players[0].name !== name
+      )
+        return { error: "Only a waiting lobby’s host can invite friends." };
+      if (
+        state.players.some((p: { name: string }) => p.name === peer) ||
+        state.players.length >= (state.duel ? 2 : 16)
+      )
+        return { error: "Already in the lobby or room full." };
+      db.prepare("INSERT OR REPLACE INTO invitations VALUES(?,?,?)").run(
+        name,
+        peer,
+        room,
+      );
+    }
+    const people = db
+      .prepare(
+        "SELECT CASE WHEN sender=? THEN recipient ELSE sender END AS name,accepted,recipient=? AS incoming FROM friendships WHERE sender=? OR recipient=?",
+      )
+      .all(name, name, name, name);
+    const invites = db
+      .prepare(
+        `SELECT i.sender,i.room,json_extract(r.state,'$.title') AS title,json_extract(r.state,'$.duel') AS duel,json_extract(r.state,'$.casual') AS casual,json_extract(r.state,'$.level') AS level FROM invitations i JOIN rooms r ON r.code=i.room WHERE i.recipient=? AND json_extract(r.state,'$.phase')='waiting' AND json_extract(r.state,'$.until')>? AND json_extract(r.state,'$.players[0].name')=i.sender AND NOT EXISTS (SELECT 1 FROM json_each(r.state,'$.players') p WHERE json_extract(p.value,'$.name')=?)`,
+      )
+      .all(name, Date.now(), name);
+    return { code, people, invites };
+  };
+}

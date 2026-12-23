@@ -1,3 +1,4 @@
+import { Friends } from "./Friends";
 import { useState, useEffect } from "react";
 
 import { Arena } from "./ArenaPanel";
@@ -24,8 +25,10 @@ export function PhoneJoin() {
     new URLSearchParams(location.search).get("pin") ?? "",
   );
   const [profile, remember] = useState<{
+    decks?: { id: string; title: string }[];
     name?: string;
     rating?: number;
+    duel?: number;
     resume?: string;
     recent?: string;
     title?: string;
@@ -74,7 +77,7 @@ export function PhoneJoin() {
             );
           }}
         >
-          <h2>Join Live Knockout</h2>
+          <h2>Join a live game</h2>
           {profile.name && (
             <p>
               Playing as <strong>{profile.name}</strong> · {profile.rating} Elo
@@ -85,12 +88,12 @@ export function PhoneJoin() {
               href={"/join?pin=" + profile.recent}
               className="block underline font-bold my-4"
             >
-              Review last Knockout
+              Review last game
             </a>
           )}
           {profile.resume && (
             <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>
-              Resume Knockout · {profile.title}
+              Resume {profile.duel ? "duel" : "Knockout"} · {profile.title}
             </a>
           )}
           <label>
@@ -123,10 +126,73 @@ export function PhoneJoin() {
           </button>
           {error && <p role="alert">{error}</p>}
           <p>
-            Three lives · Seven questions maximum. Your phone name and Elo stay
-            linked to this browser for 90 days. No password needed.
+            Seven questions maximum.{" "}
+            {location.protocol === "https:"
+              ? "Your guest rating stays with this browser on this temporary address."
+              : "This browser remembers your guest rating for up to 90 days."}{" "}
+            No password needed.
           </p>
         </form>
+      )}
+      {!player && profile.name && (
+        <>
+          <Friends phone />
+          {!profile.resume && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const d = new FormData(e.currentTarget);
+                try {
+                  const result = await post("phone", {
+                    action: "random",
+                    deck: d.get("deck"),
+                    level: d.get("level"),
+                    duel: d.get("mode") === "Duel",
+                    casual: d.get("stakes") === "Casual",
+                  });
+                  location.href = "/join?pin=" + result.code;
+                } catch (err) {
+                  warn((err as Error).message);
+                }
+              }}
+            >
+              <h2>Random battle</h2>
+              <label>
+                Subject
+                <select name="deck">
+                  {profile.decks?.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Difficulty
+                <select name="level">
+                  {["Mixed", "Easy", "Medium", "Hard"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Format
+                <select name="mode">
+                  <option>Duel</option>
+                  <option>Knockout</option>
+                </select>
+              </label>
+              <label>
+                Stakes
+                <select name="stakes">
+                  <option>Casual</option>
+                  <option>Competitive</option>
+                </select>
+              </label>
+              <button className="primary">Find players</button>
+            </form>
+          )}
+        </>
       )}
     </main>
   );

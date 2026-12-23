@@ -1,5 +1,7 @@
+import { friends } from "./social";
+import { openTunnel } from "./tunnel";
 import express from "express";
-import { rateLimit } from "express-rate-limit";
+import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 import { networkInterfaces } from "node:os";
 import { randomBytes, randomInt, createHash } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
@@ -7,10 +9,27 @@ import type { Server } from "node:http";
 import { arena, request } from "./arena";
 import QRCode from "qrcode";
 
-export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
+export function phoneRooms(
+  db: DatabaseSync,
+  live: ReturnType<typeof arena>,
+  online = false,
+) {
   const testing =
     process.env.NODE_ENV === "test" && process.env.DUEL_DB === ":memory:";
-  const port = testing ? 5300 : 5175;
+  const port = online ? (testing ? 5301 : 0) : testing ? 5300 : 5175;
+  let closeAt = Infinity;
+  let tunnel: Awaited<ReturnType<typeof openTunnel>> | undefined;
+  let opening: Promise<void> | undefined;
+  function shutdown() {
+    const old = tunnel;
+    tunnel = undefined;
+    server?.close();
+    server = undefined;
+    closeAt = Infinity;
+    origin = "";
+    links.clear();
+    old?.stop();
+  }
   const links = new Map<string, { code: string; expires: number }>();
   let server: Server | undefined,
     origin = "",
@@ -30,11 +49,13 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
     }
     return pin;
   }
+  const social = friends(db);
   const app = express();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     if (
-      req.headers.host !== origin.slice(7) ||
+      !origin ||
+      req.headers.host !== new URL(origin).host ||
       !req.socket.remoteAddress?.startsWith(prefix)
     )
       return res.sendStatus(403);
@@ -48,12 +69,20 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
   app.get("/", (_, res) => res.redirect("/join"));
   app.get("/join", (_, res) => res.sendFile("index.html", { root: "dist" }));
   app.use("/assets", express.static("dist/assets"));
+  const client =
+    online && !testing
+      ? {
+          keyGenerator: (req: express.Request) =>
+            ipKeyGenerator(req.get("cf-connecting-ip") || "127.0.0.1"),
+        }
+      : {};
   app.post(
     "/api/phone",
-    rateLimit({ windowMs: 60000, limit: 180 }),
+    rateLimit({ ...client, windowMs: 60000, limit: 180 }),
     express.json({ limit: "2kb" }),
     rateLimit({
       windowMs: 60000,
+      ...client,
       limit: 12,
       skipSuccessfulRequests: true,
       standardHeaders: false,
@@ -95,8 +124,45 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
             ?.rating,
           resume,
           recent,
+          decks: db
+            .prepare(
+              "SELECT id,title FROM decks WHERE owner IS NULL ORDER BY title",
+            )
+            .all(),
           title: active?.title,
+          duel: active?.duel,
         });
+      }
+      if (name && b.action === "friends") {
+        const room = links.get(String(b.room))?.code;
+        const result = social(name, {
+          action: b.operation,
+          target: b.target,
+          room,
+        });
+        if (result.error) return fail(result.error);
+        return res.json({
+          ...result,
+          invites: result.invites?.map((invite) => {
+            const deadline = db
+              .prepare(
+                "SELECT json_extract(state,'$.until') AS deadline FROM rooms WHERE code=?",
+              )
+              .get(invite.room);
+            return {
+              ...invite,
+              room: pinFor(String(invite.room), Number(deadline?.deadline)),
+            };
+          }),
+        });
+      }
+      if (name && b.action === "random") {
+        const result = live.play(
+          name,
+          request.parse({ ...b, action: "random" }),
+        );
+        if (!result.code) return fail(result.error ?? "Could not match.");
+        return res.json({ code: pinFor(result.code, Date.now() + 1800000) });
       }
       const pin = String(b.code ?? "");
       const room = links.get(pin);
@@ -121,6 +187,7 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
         );
         res.cookie("phone", key, {
           httpOnly: true,
+          secure: online && !testing,
           sameSite: "strict",
           maxAge: 90 * 86400000,
         });
@@ -184,43 +251,118 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
       else if (state.phase === "finished")
         l.expires = Math.min(l.expires, Date.now() + 600000);
     }
-    if (server?.listening && !links.size) {
-      server.close();
-      server = undefined;
+    if (
+      server?.listening &&
+      !opening &&
+      (!links.size || Date.now() > closeAt)
+    ) {
+      shutdown();
     }
   }, 10000).unref();
-  return async function enable(name: string, code: string, lookupOnly = false) {
+  return async function enable(
+    name: string,
+    code: string,
+    lookupOnly = false,
+    disable = false,
+  ) {
     const row = db
       .prepare(
         "SELECT json_extract(state,'$.until') AS deadline FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.players[0].name')=?",
       )
       .get(code, name);
     if (!row || Number(row.deadline) <= Date.now()) throw Error("Host only");
+    if (disable) {
+      const joined = db
+        .prepare(
+          "SELECT 1 FROM rooms r,json_each(r.state,'$.players') p WHERE r.code=? AND instr(json_extract(p.value,'$.name'),'#')>0",
+        )
+        .get(code);
+      if (joined) throw Error("Guest still connected");
+      for (const [key, link] of links)
+        if (link.code === code) links.delete(key);
+      if (!links.size && !opening) shutdown();
+      return null;
+    }
     if (lookupOnly && ![...links.values()].some((link) => link.code === code))
       return null;
-    if (!server) {
-      const iface = Object.entries(networkInterfaces())
-        .filter(([k]) => !/virtual|vpn|wsl|vEthernet/i.test(k))
-        .flatMap(([, list]) => list ?? [])
-        .find(
-          (i) =>
-            i.family === "IPv4" &&
-            !i.internal &&
-            /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address) &&
-            i.netmask === "255.255.255.0",
-        );
-      const address = testing ? "127.0.0.1" : iface?.address;
-      if (!address) throw Error("No local network");
-      prefix = address.slice(0, address.lastIndexOf(".") + 1);
-      origin = "http://" + address + ":" + port;
-      await new Promise<void>((resolve, reject) => {
-        server = app.listen(port, address, () => resolve());
-        server.once("error", (e) => {
-          server = undefined;
-          reject(e);
+    if (!server && !opening) {
+      opening = (async () => {
+        const iface = Object.entries(networkInterfaces())
+          .filter(([k]) => !/virtual|vpn|wsl|vEthernet/i.test(k))
+          .flatMap(([, list]) => list ?? [])
+          .find(
+            (i) =>
+              i.family === "IPv4" &&
+              !i.internal &&
+              /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(i.address) &&
+              i.netmask === "255.255.255.0",
+          );
+        const address = testing || online ? "127.0.0.1" : iface?.address;
+        if (!address) throw Error("No local network");
+        prefix = address.slice(0, address.lastIndexOf(".") + 1);
+        origin = "http://" + address + ":" + port;
+        await new Promise<void>((resolve, reject) => {
+          server = app.listen(port, address, () => resolve());
+          server.once("error", (e) => {
+            server = undefined;
+            reject(e);
+          });
         });
-      });
+        if (online && !testing) {
+          const bound = (server as Server | undefined)?.address();
+          if (!bound || typeof bound === "string") throw Error("No phone port");
+          const connection = await openTunnel(bound.port, () => {
+            if (tunnel === connection) shutdown();
+          });
+          tunnel = connection;
+          origin = connection.origin;
+          closeAt = Date.now() + 2 * 60 * 60 * 1000;
+          // New public hostnames may take time to resolve. Only advertise
+          // the join page once an HTTPS request reaches this instance.
+          let reachable = false;
+          for (
+            let attempt = 0;
+            attempt < 12 && tunnel === connection;
+            attempt++
+          ) {
+            await new Promise((resolve) =>
+              setTimeout(resolve, attempt === 0 ? 6000 : 5000),
+            );
+            try {
+              const probe = await fetch(connection.origin + "/join", {
+                redirect: "error",
+                signal: AbortSignal.timeout(4500),
+              });
+              if (
+                probe.ok &&
+                (await probe.text()).includes("<title>Study Duel</title>")
+              ) {
+                reachable = true;
+                break;
+              }
+            } catch {}
+          }
+          if (!reachable || tunnel !== connection)
+            throw Error("Join address unavailable");
+        }
+      })()
+        .catch((err) => {
+          shutdown();
+          throw err;
+        })
+        .finally(() => {
+          opening = undefined;
+        });
     }
+    await opening;
+    if (
+      !db
+        .prepare(
+          "SELECT 1 FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.players[0].name')=?",
+        )
+        .get(code, name)
+    )
+      throw Error("Lobby closed");
     const pin = pinFor(code, Number(row.deadline));
     const url = origin + "/join";
     return {
