@@ -612,6 +612,22 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(online.locator(".lobbyPreview")).toContainText(
     "Casual · No Elo change",
   );
+  await expect(online.locator(".lobbyPreview")).toContainText("1 of 2 players");
+  const extra = await browser.newPage();
+  await extra.goto("http://127.0.0.1:5301/join?pin=" + pin);
+  await extra.getByLabel("Nickname").fill("Lake");
+  await extra.getByText("Join game").click();
+  await expect(extra.getByText("Leave lobby")).toBeVisible();
+  await online.reload();
+  await expect(
+    online.getByRole("button", { name: "Lobby full" }),
+  ).toBeDisabled();
+  await extra.getByText("Leave lobby").click();
+  await expect(extra.getByText(/Playing as Lake/)).toBeVisible();
+  await extra.close();
+  await online.getByText("Check for a spot").click();
+  await expect(online.locator(".lobbyPreview")).toContainText("1 of 2 players");
+  await expect(online.getByText("Join game")).toBeEnabled();
   await online.getByText("Clear code").click();
   await expect(online.locator(".lobbyPreview")).toHaveCount(0);
   expect(

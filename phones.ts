@@ -180,7 +180,8 @@ export function phoneRooms(
             `SELECT json_extract(state,'$.title') AS title,
           json_extract(state,'$.level') AS level,
           json_extract(state,'$.casual') AS casual,
-          json_extract(state,'$.duel') AS duel
+          json_extract(state,'$.duel') AS duel,
+          json_array_length(state,'$.players') AS occupancy
           FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting'
           AND json_extract(state,'$.until')>?`,
           )
@@ -191,6 +192,8 @@ export function phoneRooms(
           level: lobby.level,
           casual: !!lobby.casual,
           duel: !!lobby.duel,
+          occupancy: lobby.occupancy,
+          capacity: lobby.duel ? 2 : 16,
         });
       }
       if (b.action === "enter" && !name) {

@@ -61,8 +61,11 @@ export function PhoneJoin() {
       new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
       "",
   );
+  const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
     pin: string;
+    occupancy: number;
+    capacity: number;
     title: string;
     level: string;
     casual: boolean;
@@ -95,7 +98,7 @@ export function PhoneJoin() {
     [queueError, queueWarn] = useState(""),
     [busy, lock] = useState<"join" | "queue">();
   useEffect(() => {
-    if (player || busy || pin.length !== 6) return;
+    if (random || player || busy || pin.length !== 6) return;
     let active = true;
     const timer = setTimeout(() => {
       void post("phone", { action: "preview", code: pin })
@@ -110,7 +113,11 @@ export function PhoneJoin() {
       active = false;
       clearTimeout(timer);
     };
-  }, [pin, player, busy]);
+  }, [pin, player, busy, revision, random]);
+  const full =
+    preview?.pin === pin &&
+    preview.occupancy >= preview.capacity &&
+    pin !== profile.resume;
   async function enter(action: string, nickname?: string) {
     lock("join");
     warn("");
@@ -296,6 +303,23 @@ export function PhoneJoin() {
             <div role="status" className="lobbyPreview">
               <strong>{preview.title}</strong>
               <span>
+                {preview.occupancy} of {preview.capacity} players
+                {full ? " · Lobby full" : ""}
+              </span>
+              {full && (
+                <button
+                  className="underline"
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => {
+                    showPreview(undefined);
+                    refreshPreview((n) => n + 1);
+                  }}
+                >
+                  Check for a spot
+                </button>
+              )}
+              <span>
                 {preview.duel ? "Duel" : "Knockout"} · {preview.level}
               </span>
               <span>
@@ -332,14 +356,16 @@ export function PhoneJoin() {
             </label>
           )}
           <button
-            disabled={!!busy || profileState !== "ready"}
+            disabled={!!busy || profileState !== "ready" || full}
             className="primary"
           >
-            {profileState === "loading"
-              ? "Loading profile…"
-              : busy === "join"
-                ? "Connecting…"
-                : "Join game"}
+            {full
+              ? "Lobby full"
+              : profileState === "loading"
+                ? "Loading profile…"
+                : busy === "join"
+                  ? "Connecting…"
+                  : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
           <p>
