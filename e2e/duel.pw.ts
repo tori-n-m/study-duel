@@ -489,8 +489,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.getByText("Show large code").click();
   const dialog = page.getByRole("dialog", { name: "Join Study Duel" });
   await expect(dialog).toContainText(pin);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await expect(dialog).toContainText("Competitive Knockout");
+  await expect(dialog.getByRole("status")).toContainText("1 / 16 joined");
   const url = "http://127.0.0.1:5300/join";
   const phone = await browser.newPage({
     viewport: { width: 360, height: 740 },
@@ -540,6 +540,11 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await phone.getByText("Join game").click();
   await phone.getByText("Ready to play").click();
   await expect(phone.getByText("Ready · Cancel")).toBeVisible();
+  await expect(dialog.getByRole("status")).toContainText(
+    "2 / 16 joined · Everyone ready",
+  );
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   // Simulate a phone locking while a lobby is open.
   await phone.evaluate(() => {
     Object.defineProperty(document, "hidden", {

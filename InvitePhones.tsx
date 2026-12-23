@@ -31,7 +31,7 @@ export function InvitePhones({
 }: {
   code: string;
   online?: boolean;
-  room: LobbyInfo;
+  room: LobbyInfo & { players: { ready: boolean }[] };
   api: (op: string, body: object) => Promise<unknown>;
 }) {
   const [settings, update] = useState<Settings>();
@@ -194,12 +194,27 @@ export function InvitePhones({
               >
                 Back to lobby
               </button>
-              <h2>Join Study Duel</h2>
+              <h2>{room.title}</h2>
+              <div className="projectRules">
+                {room.casual ? "Casual" : "Competitive"}{" "}
+                {room.duel ? "duel" : "Knockout"} · {room.level} ·{" "}
+                {online ? "Any network" : "Same Wi-Fi"}
+              </div>
               <img src={info.qr} alt="Scan to join" />
               <p>{info.url}</p>
               <strong aria-label={"Game code " + info.pin.split("").join(" ")}>
                 {info.pin}
               </strong>
+              <div className="projectRoster" role="status">
+                {room.players.length} / {room.duel ? 2 : 16} joined ·{" "}
+                {room.players.length === 1
+                  ? "Waiting for players"
+                  : room.players.slice(1).every((p) => p.ready)
+                    ? "Everyone ready"
+                    : 1 +
+                      room.players.slice(1).filter((p) => p.ready).length +
+                      " ready"}
+              </div>
             </dialog>
           </div>
         </>

@@ -2454,3 +2454,30 @@ section button:focus-visible {
 .phoneRatings b[data-gain="-1"] {
   color: #9f1239;
 }
+
+.knock .projectCode h2 {
+  margin: 10px auto 4px;
+  font-size: clamp(20px, 3.6dvh, 36px);
+  line-height: 1.15;
+}
+.projectRules,
+.projectRoster {
+  font-size: clamp(15px, 2.6dvh, 24px);
+  font-weight: 700;
+}
+.projectRoster {
+  margin: 10px auto 0;
+  border-radius: 14px;
+  color: #4528a1;
+  background: #f1edff;
+  width: fit-content;
+  padding: 8px 16px;
+  font-variant-numeric: tabular-nums;
+}
+.knock .projectCode img {
+  width: min(72vw, 38dvh, 560px);
+}
+.knock .projectCode p {
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
