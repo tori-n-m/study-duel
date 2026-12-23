@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
-import { elo, selectRound, type Card } from "./game";
+import { elo, selectRound, shuffle, type Card } from "./game";
 import { z } from "zod";
 
 type Player = {
@@ -56,7 +56,10 @@ export const request = z.object({
   choice: z.number().int().min(0).max(3).optional(),
 });
 type Input = z.infer<typeof request>;
-export function arena(db: DatabaseSync) {
+export function arena(
+  db: DatabaseSync,
+  orderChoices: (indices: number[]) => number[] = shuffle,
+) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, state TEXT, active INTEGER)",
   );
@@ -407,7 +410,16 @@ export function arena(db: DatabaseSync) {
             seen: seen.get(card.prompt) ?? 0,
           })),
           1000,
-        );
+        ).map((card) => {
+          // Store one ordering per live question so everyone sees the same
+          // choices, including after a reconnect or process restart.
+          const order = orderChoices(card.choices.map((_, i) => i));
+          return {
+            ...card,
+            choices: order.map((i) => card.choices[i]),
+            answer: order.indexOf(card.answer),
+          };
+        });
         ask(r, now);
         save(r);
       }

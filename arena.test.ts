@@ -18,7 +18,7 @@ function setup(size = 7) {
       })),
     ),
   );
-  const game = arena(db);
+  const game = arena(db, (indices) => indices);
   const { code } = game.play(
     "a",
     request.parse({ action: "create", deck: "x" }),
@@ -330,3 +330,35 @@ it.each([true, false])(
     expect(game.play("b", queue, 15007).code).toBe(code);
   },
 );
+
+it("persists randomized live choices and scores the remapped answer after reconnect", () => {
+  const { db, game } = setup();
+  const code = game.current("a", 1)!.code;
+  const session = arena(db, (indices) => indices.reverse());
+  const first = session.play("a", request.parse({ action: "start", code }), 2);
+  const choices = ["d", "c", "b", "a"];
+  expect(first).toMatchObject({ choices });
+  expect(first).not.toHaveProperty("answer");
+  const resumed = arena(db);
+  expect(
+    resumed.play("b", request.parse({ action: "view", code }), 3),
+  ).toMatchObject({ choices });
+  resumed.play(
+    "a",
+    request.parse({ action: "answer", index: 0, choice: 3, code }),
+    4,
+  );
+  const reveal = resumed.play(
+    "b",
+    request.parse({ action: "answer", index: 0, choice: 0, code }),
+    5,
+  );
+  expect(reveal).toMatchObject({
+    answer: 3,
+    players: [{ score: 1 }, { score: 0 }],
+  });
+  const original = JSON.parse(
+    String(db.prepare("SELECT cards FROM decks WHERE id='x'").get()?.cards),
+  );
+  expect(original[0].choices).toEqual(["a", "b", "c", "d"]);
+});
