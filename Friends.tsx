@@ -85,7 +85,8 @@ export function Friends({
               request: "Friend request sent",
               accept: "Friend added",
               dismiss: "Invite dismissed",
-              remove: "Removed",
+              remove: "Friend removed",
+              cancelRequest: "Request closed",
             } as Record<string, string>
           )[action],
         );
@@ -221,7 +222,12 @@ export function Friends({
               </div>
             ))}
             {data.people.map((p) => (
-              <div key={p.name} className="friendLine">
+              <div
+                key={p.name}
+                className="friendLine"
+                role="group"
+                aria-label={p.name}
+              >
                 <strong>{p.name}</strong>
                 {p.accepted ? (
                   room && roster.includes(p.name) ? (
@@ -259,7 +265,17 @@ export function Friends({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => run("remove", p.name)}
+                  onClick={() => {
+                    if (!p.accepted) return void run("cancelRequest", p.name);
+                    if (
+                      window.confirm(
+                        "Remove " +
+                          p.name +
+                          " from your friends? This also clears invitations between you.",
+                      )
+                    )
+                      void run("remove", p.name);
+                  }}
                 >
                   {p.accepted ? "Remove" : p.incoming ? "Decline" : "Cancel"}
                 </button>

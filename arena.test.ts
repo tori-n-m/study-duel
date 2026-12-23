@@ -500,3 +500,21 @@ it("shows only the signed-in player's live Elo history, newest five first", () =
     16006, 16005, 16004, 16003, 16002,
   ]);
 });
+
+it("does not let a stale cancel remove an accepted friendship", () => {
+  const { db } = setup();
+  const social = friends(db);
+  const target = social("b", { action: "list" }).code;
+  social("a", { action: "request", target });
+  expect(
+    social("a", { action: "cancelRequest", target: "b" }).people,
+  ).toHaveLength(0);
+  social("a", { action: "request", target });
+  social("b", { action: "accept", target: "a" });
+  expect(
+    social("a", { action: "cancelRequest", target: "b" }).error,
+  ).toBeTruthy();
+  expect(social("b", { action: "list" }).people).toMatchObject([
+    { name: "a", accepted: 1 },
+  ]);
+});

@@ -14,6 +14,7 @@ export function friends(db: DatabaseSync) {
           "request",
           "accept",
           "remove",
+          "cancelRequest",
           "invite",
           "withdraw",
           "dismiss",
@@ -60,6 +61,13 @@ export function friends(db: DatabaseSync) {
       db.prepare(
         "DELETE FROM invitations WHERE sender=? AND recipient=? AND room=?",
       ).run(name, peer, room);
+    if (action === "cancelRequest") {
+      if (!relation || relation.accepted)
+        return {
+          error: "This request has already changed. Refresh your friends list.",
+        };
+      db.prepare("DELETE FROM friendships WHERE " + pair).run(...args);
+    }
     if (action === "remove") {
       db.prepare("DELETE FROM friendships WHERE " + pair).run(...args);
       db.prepare("DELETE FROM invitations WHERE " + pair).run(...args);

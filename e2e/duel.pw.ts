@@ -640,6 +640,15 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.getByLabel("Friend code", { exact: true })).toBeHidden();
   await guest.locator(".friendsPanel summary").click();
   await guest.getByRole("button", { name: "Accept" }).click();
+  const friend = page.getByRole("group", { name: "duelbuddy", exact: true });
+  const confirmation = page.waitForEvent("dialog");
+  const removing = friend
+    .getByRole("button", { name: "Remove", exact: true })
+    .click();
+  const dialog = await confirmation;
+  expect(dialog.message()).toContain("duelbuddy");
+  await dialog.dismiss();
+  await removing;
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Withdraw invite" }),
