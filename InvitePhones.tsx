@@ -1,14 +1,37 @@
 import { useState, useEffect, useRef } from "react";
 import { Smartphone, Globe } from "lucide-react";
+type LobbyInfo = {
+  title: string;
+  duel?: boolean;
+  casual?: boolean;
+  level: string;
+};
+export function invitationText(room: LobbyInfo, url: string, pin: string) {
+  return [
+    "Study Duel · " + room.title,
+    (room.casual ? "Casual" : "Competitive") +
+      " " +
+      (room.duel ? "duel" : "Knockout") +
+      " · " +
+      room.level,
+    url.startsWith("https://")
+      ? "Join from anywhere"
+      : "Join on the same Wi-Fi",
+    url,
+    "Game code: " + pin,
+  ].join("\n");
+}
 type Invite = { url: string; pin: string; qr: string; fixed: boolean };
 type Settings = { configured: boolean; canSave: boolean };
 export function InvitePhones({
   code,
   online = false,
+  room,
   api,
 }: {
   code: string;
   online?: boolean;
+  room: LobbyInfo;
   api: (op: string, body: object) => Promise<unknown>;
 }) {
   const [settings, update] = useState<Settings>();
@@ -119,6 +142,22 @@ export function InvitePhones({
                 Copy join address
               </button>
             )}
+            <button
+              type="button"
+              className="block underline"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(
+                    invitationText(room, info.url, info.pin),
+                  );
+                  tell("Invitation copied");
+                } catch {
+                  tell("Select the address and game code to copy them.");
+                }
+              }}
+            >
+              Copy address and code
+            </button>
             <button
               className="block underline"
               onClick={async () => {

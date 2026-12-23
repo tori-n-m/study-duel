@@ -637,6 +637,22 @@ test("casual live duel invites a friend and online mode isolates the game server
   await page.getByText("Enable online joining").click();
   await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
   const pin = await page.locator(".phoneInvite output").innerText();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          document.body.dataset.invite = text;
+        },
+      },
+    }),
+  );
+  await page.getByText("Copy address and code", { exact: true }).click();
+  await expect(page.getByText("Invitation copied")).toBeVisible();
+  const message = await page.locator("body").getAttribute("data-invite");
+  expect(message).toContain("Casual duel");
+  expect(message).toContain("http://127.0.0.1:5301/join");
+  expect(message).toContain("Game code: " + pin);
   const online = await browser.newPage();
   await online.goto("http://127.0.0.1:5301/join?pin=" + pin);
   await expect(online.getByLabel("Game code")).toHaveValue(pin);

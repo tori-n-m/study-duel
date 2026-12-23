@@ -1,5 +1,5 @@
 import { Friends } from "./Friends";
-import { InvitePhones } from "./InvitePhones";
+import { InvitePhones, invitationText } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio, Users, Timer, Heart, Swords } from "lucide-react";
@@ -311,16 +311,11 @@ export function Arena({
                           className="localLink"
                           type="button"
                           onClick={async () => {
-                            const message = [
-                              "Study Duel · " + room.title,
-                              (room.casual ? "Casual" : "Competitive") +
-                                " " +
-                                (room.duel ? "duel" : "Knockout") +
-                                " · " +
-                                room.level,
+                            const message = invitationText(
+                              room,
                               location.origin + "/join",
-                              "Game code: " + code,
-                            ].join("\n");
+                              code,
+                            );
                             try {
                               await navigator.clipboard.writeText(message);
                               copy(true);
@@ -340,8 +335,13 @@ export function Arena({
                     )}
                     {!phone && room.host === name && (
                       <>
-                        <InvitePhones api={api} code={code} />
-                        <InvitePhones online api={api} code={code} />
+                        <InvitePhones room={room} api={api} code={code} />
+                        <InvitePhones
+                          room={room}
+                          online
+                          api={api}
+                          code={code}
+                        />
                       </>
                     )}
                     {!phone && (
