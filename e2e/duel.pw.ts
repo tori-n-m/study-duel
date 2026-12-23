@@ -577,6 +577,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.getByText("Start knockout").click();
   await phone.locator(".choice").first().click();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  await expect(phone.locator(".answerProgress")).toContainText(
+    "1 of 3 answered",
+  );
   await phone.context().setOffline(true);
   await expect(phone.getByText(/Reconnecting/)).toBeVisible();
   await expect(phone.locator(".choice")).toHaveCount(0);
@@ -604,7 +607,11 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
     await phone.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
   await second.locator(".choice").last().click();
+  await expect(phone.locator(".answerProgress")).toContainText(
+    "2 of 3 answered",
+  );
   await page.locator(".choice").first().click();
+  await expect(phone.locator(".answerProgress")).toHaveCount(0);
   await expect(phone.locator("[data-correct=true]")).toHaveCount(1);
   await phone.close();
   await second.close();

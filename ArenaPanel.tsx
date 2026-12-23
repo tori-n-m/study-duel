@@ -178,6 +178,8 @@ export function Arena({
     };
   }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
+  const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
+  const answered = contenders.filter((player) => player.locked).length;
   const tied =
     done &&
     me &&
@@ -505,9 +507,25 @@ export function Arena({
                     />
                     {!me.lives && (
                       <p role="status">
-                        Eliminated. You’re out of play. Stay for the final
-                        standings or return home.
+                        Eliminated in question {me.out}. {contenders.length}{" "}
+                        still playing. Stay for the final standings or return
+                        home.
                       </p>
+                    )}
+                    {!review && (me.locked || !me.lives) && (
+                      <div role="status" className="answerProgress">
+                        <strong>
+                          {me.lives ? "Answer locked" : "Watching"}
+                        </strong>
+                        <span>
+                          {answered} of {contenders.length} answered
+                        </span>
+                        <div aria-hidden="true">
+                          {contenders.map((p, i) => (
+                            <i key={i} data-filled={i < answered} />
+                          ))}
+                        </div>
+                      </div>
                     )}
                     {room.prompt && (
                       <>
@@ -586,9 +604,7 @@ export function Arena({
                               </strong>
                               <p>{room.why}</p>
                             </>
-                          ) : me.locked ? (
-                            "Answer locked · Waiting for the others"
-                          ) : !remaining ? (
+                          ) : !remaining && !me.locked ? (
                             "Time’s up · Waiting for results"
                           ) : null}
                         </div>

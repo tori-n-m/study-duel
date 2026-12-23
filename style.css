@@ -2481,3 +2481,31 @@ section button:focus-visible {
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
+
+.answerProgress {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f2efff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  color: #4528a1;
+  gap: 6px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.answerProgress div {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.answerProgress i {
+  height: 6px;
+  flex: 1;
+  background: #dad3f2;
+  border-radius: 5px;
+}
+.answerProgress i[data-filled="true"] {
+  background: #6039d6;
+}
