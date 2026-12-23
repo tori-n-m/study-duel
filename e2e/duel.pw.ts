@@ -859,15 +859,31 @@ test("one shared join address routes two different live codes", async ({
           ? route.abort()
           : route.continue(),
       );
-      await visitor.getByText("Find players").click();
+      await visitor
+        .getByRole("button", { name: /^Find (casual|competitive)/ })
+        .click();
       await expect(
         visitor
           .locator("form")
           .filter({ hasText: "Random battle" })
           .getByRole("alert"),
       ).toContainText("Connection lost");
-      await expect(visitor.getByText("Find players")).toBeEnabled();
+      await expect(
+        visitor.getByRole("button", { name: /^Find (casual|competitive)/ }),
+      ).toBeEnabled();
       await visitor.unroute("**/api/phone");
+      await visitor.getByRole("button", { name: "Competitive" }).click();
+      await expect(
+        visitor.locator(".randomSetup").getByRole("alert"),
+      ).toHaveCount(0);
+      await expect(
+        visitor.getByRole("button", { name: "Find competitive duel" }),
+      ).toHaveAccessibleDescription(/Elo at stake/);
+      await visitor.getByRole("button", { name: "Enter code" }).click();
+      await visitor.getByRole("button", { name: "Random battle" }).click();
+      await expect(
+        visitor.getByRole("button", { name: "Find casual duel" }),
+      ).toHaveAccessibleDescription(/No Elo change/);
       await visitor.getByRole("button", { name: "Enter code" }).click();
       await visitor.route("**/api/phone", async (route) => {
         if (route.request().postDataJSON()?.action !== "enter")
@@ -892,7 +908,7 @@ test("one shared join address routes two different live codes", async ({
   await page.goto("/");
   await visitor.setViewportSize({ width: 360, height: 760 });
   await visitor.getByRole("button", { name: "Random battle" }).click();
-  await visitor.getByRole("button", { name: "Knockout" }).click();
+  await visitor.getByRole("button", { name: "Knockout", exact: true }).click();
   await visitor.getByRole("button", { name: "Competitive" }).click();
   await expect(visitor.locator(".battleBrief")).toContainText("Elo at stake");
   await expect(visitor.locator(".battleBrief")).toContainText("Three lives");
@@ -905,7 +921,9 @@ test("one shared join address routes two different live codes", async ({
   await visitor
     .getByRole("combobox", { name: "Difficulty" })
     .selectOption("Hard");
-  await visitor.getByText("Find players").click();
+  await visitor
+    .getByRole("button", { name: "Find competitive Knockout" })
+    .click();
   const hostCode = visitor.locator(".mobileHostCode output");
   await expect(hostCode).toHaveText(/^\d{6}$/);
   await visitor.getByText("Pause random search").click();
@@ -942,7 +960,7 @@ test("one shared join address routes two different live codes", async ({
     visitor.getByRole("combobox", { name: "Difficulty" }),
   ).toHaveValue("Hard");
   await expect(
-    visitor.getByRole("button", { name: "Knockout" }),
+    visitor.getByRole("button", { name: "Knockout", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(visitor.locator(".battleBrief")).toContainText(
     "Casual · No Elo change",
@@ -953,7 +971,9 @@ test("one shared join address routes two different live codes", async ({
     await route.fetch();
     await route.abort();
   });
-  await visitor.getByText("Find players").click();
+  await visitor
+    .getByRole("button", { name: /^Find (casual|competitive)/ })
+    .click();
   const recovered = visitor.getByRole("link", { name: /Resume Knockout/ });
   await expect(recovered).toBeVisible();
   await visitor.unroute("**/api/phone");

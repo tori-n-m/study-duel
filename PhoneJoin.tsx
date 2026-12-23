@@ -211,7 +211,11 @@ export function PhoneJoin() {
               <button
                 disabled={!!busy}
                 aria-pressed={!random}
-                onClick={() => chooseRandom(false)}
+                onClick={() => {
+                  chooseRandom(false);
+                  chooseCasual(true);
+                  queueWarn("");
+                }}
               >
                 <Hash size={17} />
                 Enter code
@@ -455,6 +459,7 @@ export function PhoneJoin() {
             <form
               hidden={!random}
               className="randomSetup"
+              onChange={() => queueWarn("")}
               onSubmit={async (e) => {
                 e.preventDefault();
                 const d = new FormData(e.currentTarget);
@@ -534,7 +539,10 @@ export function PhoneJoin() {
                   <button
                     type="button"
                     aria-pressed={duel}
-                    onClick={() => chooseDuel(true)}
+                    onClick={() => {
+                      queueWarn("");
+                      chooseDuel(true);
+                    }}
                   >
                     <Swords size={17} />
                     Duel
@@ -542,7 +550,10 @@ export function PhoneJoin() {
                   <button
                     type="button"
                     aria-pressed={!duel}
-                    onClick={() => chooseDuel(false)}
+                    onClick={() => {
+                      queueWarn("");
+                      chooseDuel(false);
+                    }}
                   >
                     <Users size={17} />
                     Knockout
@@ -555,7 +566,10 @@ export function PhoneJoin() {
                   <button
                     type="button"
                     aria-pressed={casual}
-                    onClick={() => chooseCasual(true)}
+                    onClick={() => {
+                      queueWarn("");
+                      chooseCasual(true);
+                    }}
                   >
                     <Shield size={17} />
                     Casual
@@ -563,14 +577,17 @@ export function PhoneJoin() {
                   <button
                     type="button"
                     aria-pressed={!casual}
-                    onClick={() => chooseCasual(false)}
+                    onClick={() => {
+                      queueWarn("");
+                      chooseCasual(false);
+                    }}
                   >
                     <Trophy size={17} />
                     Competitive
                   </button>
                 </div>
               </fieldset>
-              <div className="battleBrief" role="status">
+              <div className="battleBrief" role="status" id="queueRules">
                 <strong>
                   {casual
                     ? "Casual · No Elo change"
@@ -580,8 +597,16 @@ export function PhoneJoin() {
                   ? "1 vs 1 · Get the most right in seven questions."
                   : "2–16 players · Three lives. A miss or timeout costs a life. Up to seven questions."}
               </div>
-              <button disabled={!!busy} className="primary">
-                {busy === "queue" ? "Finding players…" : "Find players"}
+              <button
+                disabled={!!busy}
+                className="primary"
+                aria-describedby="queueRules"
+              >
+                {busy === "queue"
+                  ? "Finding players…"
+                  : "Find " +
+                    (casual ? "casual" : "competitive") +
+                    (duel ? " duel" : " Knockout")}
               </button>
               {queueError && <p role="alert">{queueError}</p>}
             </form>
