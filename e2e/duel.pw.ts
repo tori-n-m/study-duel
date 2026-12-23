@@ -734,6 +734,14 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.locator(".friendsPanel summary").click();
   await guest.getByRole("button", { name: "Accept" }).click();
   const friend = page.getByRole("group", { name: "duelbuddy", exact: true });
+  const search = page.getByRole("searchbox", { name: "Search friends" });
+  await search.fill("no-such-friend");
+  await expect(page.getByText("No matching friends.")).toBeVisible();
+  await expect(friend).toHaveCount(0);
+  await search.fill("BUDDY");
+  await expect(friend).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
   const confirmation = page.waitForEvent("dialog");
   const removing = friend
     .getByRole("button", { name: "Remove", exact: true })

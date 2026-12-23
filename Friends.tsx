@@ -28,6 +28,7 @@ export function Friends({
     [msg, tell] = useState(""),
     [target, edit] = useState(""),
     [open, show] = useState(false);
+  const [query, search] = useState("");
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (!compact || !open) return;
@@ -129,6 +130,16 @@ export function Friends({
       }
     };
   }, [open, room]);
+  const incoming = (p: Social["people"][number]) => !p.accepted && !!p.incoming;
+  const rank = (p: Social["people"][number]) =>
+    incoming(p) ? 0 : p.accepted ? 1 : 2;
+  const people = (data?.people ?? [])
+    .filter(
+      (p) =>
+        incoming(p) ||
+        p.name.toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const n = data
     ? data.invites.length +
       data.people.filter((p) => !p.accepted && p.incoming).length
@@ -143,7 +154,10 @@ export function Friends({
           e.currentTarget.querySelector("summary")?.focus();
         }
       }}
-      onToggle={(e) => show(e.currentTarget.open)}
+      onToggle={(e) => {
+        show(e.currentTarget.open);
+        if (!e.currentTarget.open) search("");
+      }}
     >
       <summary aria-label={"Friends" + (n ? " · " + n + " updates" : "")}>
         <Users size={18} /> <em>Friends</em> {n > 0 && <mark>{n}</mark>}
@@ -221,7 +235,27 @@ export function Friends({
                 </button>
               </div>
             ))}
-            {data.people.map((p) => (
+            {data.people.some((p) => !incoming(p)) && (
+              <div className="friendLine">
+                <input
+                  type="search"
+                  autoComplete="off"
+                  aria-label="Search friends"
+                  placeholder="Search friends by name"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                {query && (
+                  <button type="button" onClick={() => search("")}>
+                    Clear search
+                  </button>
+                )}
+              </div>
+            )}
+            {query.trim() && !people.some((p) => !incoming(p)) && (
+              <small role="status">No matching friends.</small>
+            )}
+            {people.map((p) => (
               <div
                 key={p.name}
                 className="friendLine"
