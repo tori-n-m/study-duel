@@ -15,6 +15,13 @@ it.each([...courses, ...starters])(
     const cards = buildBank(name, base);
 
     expect(cards).toHaveLength(200);
+    for (const card of cards) {
+      if (!card.prompt.startsWith("Find the mismatched pair:")) continue;
+      const [term, meaning] = card.choices[card.answer].split(" — ");
+      expect(card.why.startsWith(term + " means ")).toBe(true);
+      expect(card.why).toContain(" — " + meaning + ".");
+      expect(card.why.match(/For example,/g)).toHaveLength(2);
+    }
     for (const key of [...levels, "Mixed"]) {
       const pool = cards
         .filter((c) => key === "Mixed" || c.level === key)

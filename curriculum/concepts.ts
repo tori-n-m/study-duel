@@ -18,7 +18,8 @@ export function concepts(text: string, total: number): Card[] {
     const [b, definition, caseB] = rows[(i + 5) % rows.length];
     const [c, defC, caseC] = rows[(i + 11) % rows.length];
     const [d, defD, caseD] = rows[(i + 19) % rows.length];
-    const [, otherMeaning] = rows[(i + 25) % rows.length];
+    const [otherTerm, otherMeaning, otherExample] =
+      rows[(i + 25) % rows.length];
     const why = term + " — " + meaning + ". Example: " + example + ".";
     function add(
       level: Level,
@@ -76,8 +77,14 @@ export function concepts(text: string, total: number): Card[] {
       term +
         " means " +
         meaning +
+        ". For example, " +
+        example +
         ". The description belongs to " +
-        rows[(i + 25) % rows.length][0] +
+        otherTerm +
+        " — " +
+        otherMeaning +
+        ". For example, " +
+        otherExample +
         ".",
     );
   }
