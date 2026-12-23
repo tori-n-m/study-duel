@@ -448,7 +448,19 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".answer-review").first()).toBeVisible();
   await page.getByRole("button", { name: "Host rematch" }).click();
   await expect(page.getByText("Start knockout")).toBeDisabled();
+  // Simulate losing the reply after the server accepts the guest.
+  await guest.route("**/api/arena", async (route) => {
+    if (route.request().postDataJSON()?.action !== "rematch")
+      return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
   await guest.getByRole("button", { name: "Join rematch" }).click();
+  await expect(guest.getByRole("alert")).toContainText("confirm the rematch");
+  await expect(guest.locator(".answer-review").first()).toBeVisible();
+  await expect(guest.locator(".liveResult")).toContainText("Elo");
+  await guest.unroute("**/api/arena");
+  await guest.getByRole("button", { name: "Retry rematch" }).click();
   await guest.getByText("Ready to play").click();
   await expect(page.getByText("Start knockout")).toBeEnabled();
   expect(guest.url()).toEqual(page.url());

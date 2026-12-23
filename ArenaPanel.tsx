@@ -81,7 +81,19 @@ export function Arena({
       warn("");
     } catch (e) {
       if (seq.current === token) {
-        if (e instanceof TypeError || (e as Error).name === "TimeoutError") {
+        const disconnected =
+          e instanceof TypeError || (e as Error).name === "TimeoutError";
+        if (room?.phase === "finished" && action === "rematch") {
+          // Preserve the review and retry only on request. A lost response
+          // may already have created the next room.
+          warn(
+            disconnected
+              ? "Couldn’t confirm the rematch. Check your connection and try again."
+              : (e as Error).message,
+          );
+          return;
+        }
+        if (disconnected) {
           retryCount((n) => n + 1);
           warn("Reconnecting… The game clock keeps running.");
         } else {
@@ -152,7 +164,7 @@ export function Arena({
         <Radio size={18} /> {room?.duel ? "LIVE DUEL" : "LIVE KNOCKOUT"}{" "}
         <span>{room?.level}</span>
       </div>
-      {error && (
+      {error && !done && (
         <div role="alert">
           {error} <button onClick={() => send("view")}>Retry</button>
         </div>
@@ -356,12 +368,19 @@ export function Arena({
                       </p>
                     </details>
                   )}
+                  {error && <p role="alert">{error}</p>}
                   <button
                     className="primary"
                     disabled={busy}
                     onClick={() => send("rematch")}
                   >
-                    {room.host === name ? "Host rematch" : "Join rematch"}
+                    {busy
+                      ? "Connecting…"
+                      : error
+                        ? "Retry rematch"
+                        : room.host === name
+                          ? "Host rematch"
+                          : "Join rematch"}
                   </button>
                   <small>
                     Same deck and difficulty. Everyone joins and confirms again.
