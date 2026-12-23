@@ -106,10 +106,6 @@ for (const [subject, title, source] of [...starters, ...courses]) {
 db.exec(
   "CREATE TABLE IF NOT EXISTS exposure(player TEXT, deck TEXT, question TEXT, PRIMARY KEY(player,deck,question))",
 );
-db.exec(`CREATE VIEW IF NOT EXISTS deck_players AS
-SELECT json_extract(m.state,'$.deckId') AS deck, count(DISTINCT r.key) AS players
-FROM matches m,json_each(m.state,'$.rounds') r
-WHERE json_extract(r.value,'$.index')=7 GROUP BY deck`);
 function baseline(card: Card) {
   return card.level === "Easy" ? 850 : card.level === "Hard" ? 1150 : 1000;
 }
@@ -173,6 +169,18 @@ const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
 const live = arena(db);
+// Count a player once across modes. A lobby seat alone is not participation.
+db.exec(`CREATE TEMP VIEW completed_deck_players AS
+SELECT deck, count(*) AS players FROM (
+  SELECT json_extract(m.state,'$.deckId') AS deck,r.key AS player
+  FROM matches m,json_each(m.state,'$.rounds') r
+  WHERE json_extract(r.value,'$.index')=7
+  UNION
+  SELECT json_extract(a.state,'$.deck'),json_extract(p.value,'$.name')
+  FROM rooms a,json_each(a.state,'$.players') p
+  WHERE json_extract(a.state,'$.phase')='finished'
+  AND EXISTS(SELECT 1 FROM json_each(p.value,'$.picks') pick WHERE pick.value>=0)
+) GROUP BY deck`);
 const enablePhones = phoneRooms(db, live);
 setInterval(() => live.tick(), 500).unref();
 app.post("/api/:op", async (req, res) => {
@@ -223,7 +231,7 @@ app.post("/api/:op", async (req, res) => {
       ai: !!process.env.GEMINI_API_KEY,
       decks: db
         .prepare(
-          "SELECT id,title,subject,json_array_length(cards) AS count, CASE WHEN owner IS NULL THEN coalesce((SELECT players FROM deck_players WHERE deck=decks.id),0) END AS players,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
+          "SELECT id,title,subject,json_array_length(cards) AS count, CASE WHEN owner IS NULL THEN coalesce((SELECT players FROM completed_deck_players WHERE deck=decks.id),0) END AS players,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
         )
         .all(name)
         .map((d) => ({ ...d, levels: sizes.get(String(d.id)) })),

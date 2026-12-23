@@ -331,6 +331,13 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await page.getByText("Live Knockout").click();
   test.setTimeout(65000);
   await register(page, "knighthost");
+  async function participants() {
+    const response = await page.request.post("/api/home", { data: {} });
+    return (await response.json()).decks.find(
+      (deck: { title: string }) => deck.title === "Our solar system",
+    ).players;
+  }
+  const before = await participants();
   await page.getByText("Live Knockout", { exact: false }).first().click();
   await expect(page.getByText("Start knockout")).toBeDisabled();
   const guest = await browser.newPage({
@@ -340,6 +347,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await register(guest, "knightguest");
   await guest.getByText("Join knockout").click();
   await guest.getByText("Ready to play").click();
+  expect(await participants()).toBe(before);
   await page.getByText("Start knockout").click();
   await expect(guest.locator(".choice")).toHaveCount(4);
   expect(await guest.locator(".knock h3").first().innerText()).toEqual(
@@ -385,6 +393,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   expect((await response.json()).history).toMatchObject([
     { entrants: 2, place: expect.any(Number) },
   ]);
+  expect(await participants()).toBe(before + 2);
   const resultURL = guest.url();
   await guest.goto("/");
   await guest.getByRole("button", { name: /Rating history/ }).click();
