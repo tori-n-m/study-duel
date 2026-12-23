@@ -100,18 +100,33 @@ export function PhoneJoin() {
   useEffect(() => {
     if (random || player || busy || pin.length !== 6) return;
     let active = true;
-    const timer = setTimeout(() => {
+    let timer: number;
+    let pending = false;
+    function refresh() {
+      clearTimeout(timer);
+      if (document.hidden || pending || !active) return;
+      pending = true;
       void post("phone", { action: "preview", code: pin })
         .then((data) => {
-          if (active) showPreview({ ...data, pin });
+          if (!active) return;
+          showPreview({ ...data, pin });
+          if (!document.hidden) timer = window.setTimeout(refresh, 10000);
         })
         .catch(() => {
           if (active) showPreview(undefined);
+        })
+        .finally(() => {
+          pending = false;
         });
-    }, 250);
+    }
+    timer = window.setTimeout(refresh, 250);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
     return () => {
       active = false;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
     };
   }, [pin, player, busy, revision, random]);
   const recentChange =
@@ -347,17 +362,20 @@ export function PhoneJoin() {
                 {full ? " · Lobby full" : ""}
               </span>
               {full && (
-                <button
-                  className="underline"
-                  type="button"
-                  disabled={!!busy}
-                  onClick={() => {
-                    showPreview(undefined);
-                    refreshPreview((n) => n + 1);
-                  }}
-                >
-                  Check for a spot
-                </button>
+                <>
+                  {" "}
+                  <small>Checking for openings every 10 seconds.</small>
+                  <button
+                    className="underline"
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => {
+                      refreshPreview((n) => n + 1);
+                    }}
+                  >
+                    Check for a spot
+                  </button>
+                </>
               )}
               <span>
                 {preview.duel ? "Duel" : "Knockout"} · {preview.level}

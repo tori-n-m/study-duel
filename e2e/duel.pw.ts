@@ -716,14 +716,23 @@ test("casual live duel invites a friend and online mode isolates the game server
   await extra.getByLabel("Nickname").fill("Lake");
   await extra.getByText("Join game").click();
   await expect(extra.getByText("Leave lobby")).toBeVisible();
-  await online.reload();
+  await online.getByLabel("Nickname").fill("River");
+  await online.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(
+    online.getByRole("button", { name: "Lobby full" }),
+  ).toBeDisabled();
+  await expect(online.getByText(/Checking for openings/)).toBeVisible();
+  await online.getByText("Check for a spot").click();
   await expect(
     online.getByRole("button", { name: "Lobby full" }),
   ).toBeDisabled();
   await extra.getByText("Leave lobby").click();
   await expect(extra.getByText(/Playing as Lake/)).toBeVisible();
   await extra.close();
-  await online.getByText("Check for a spot").click();
+  await online.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(online.getByLabel("Nickname")).toHaveValue("River");
   await expect(online.locator(".lobbyPreview")).toContainText("1 of 2 players");
   await expect(online.getByText("Join game")).toBeEnabled();
   await online.getByText("Clear code").click();
