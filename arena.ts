@@ -34,6 +34,8 @@ export const request = z.object({
   action: z.enum([
     "create",
     "random",
+    "pauseSearch",
+    "resumeSearch",
     "join",
     "view",
     "start",
@@ -317,6 +319,15 @@ export function arena(db: DatabaseSync) {
         r.players.push(me);
         save(r);
       }
+      if (b.action === "pauseSearch" || b.action === "resumeSearch") {
+        if (!waiting || me !== r.players[0] || r.queueUntil === undefined)
+          return {
+            error: "Only the host of a random lobby can change matchmaking.",
+          };
+        // Zero retains the random lobby identity without renewing the search on view.
+        r.queueUntil = b.action === "pauseSearch" ? 0 : now + 12000;
+        save(r);
+      }
       if (b.action === "leave" && waiting) {
         r.players = r.players.filter((p) => p !== me);
         if (r.players.length) save(r);
@@ -422,7 +433,8 @@ export function arena(db: DatabaseSync) {
         phase: r.phase,
         duel: r.duel,
         casual: r.casual,
-        random: !!r.queueUntil,
+        random: r.queueUntil !== undefined,
+        searchPaused: r.queueUntil === 0,
         abandoned: r.abandoned,
         rating:
           done && !r.abandoned && !r.casual

@@ -17,6 +17,7 @@ type State = {
   duel?: boolean;
   casual?: boolean;
   random?: boolean;
+  searchPaused?: boolean;
   abandoned?: boolean;
   rating?: { before: number; after: number; average: number };
   title: string;
@@ -201,11 +202,31 @@ export function Arena({
                     : "Leaving after the start still counts toward Elo."}
                 </p>
                 {room.random && (
-                  <p role="status">
-                    {room.players.length === 1
-                      ? "Searching for players on this server… Stay here or leave to cancel."
-                      : "Random battle · Guests confirm, then the host starts."}
-                  </p>
+                  <div className="searchControls">
+                    <p role="status">
+                      {room.searchPaused
+                        ? "Random search paused · Invitations still work."
+                        : room.players.length >= (room.duel ? 2 : 16)
+                          ? "Lobby full · Waiting for everyone to confirm."
+                          : "Searching for players on this server…"}
+                    </p>
+                    {room.host === name && (
+                      <button
+                        type="button"
+                        className="localLink"
+                        disabled={busy}
+                        onClick={() =>
+                          send(
+                            room.searchPaused ? "resumeSearch" : "pauseSearch",
+                          )
+                        }
+                      >
+                        {room.searchPaused
+                          ? "Resume random search"
+                          : "Pause random search"}
+                      </button>
+                    )}
+                  </div>
                 )}
                 {waiting && (
                   <Friends

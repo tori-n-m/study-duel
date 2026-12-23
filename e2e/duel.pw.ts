@@ -675,6 +675,8 @@ test("one shared join address routes two different live codes", async ({
   await visitor.getByText("Find players").click();
   const hostCode = visitor.locator(".mobileHostCode output");
   await expect(hostCode).toHaveText(/^\d{6}$/);
+  await visitor.getByText("Pause random search").click();
+  await expect(visitor.getByText("Resume random search")).toBeVisible();
   const guest = await browser.newPage();
   await guest.goto("http://127.0.0.1:5301/join");
   await guest.getByLabel("Game code").fill(await hostCode.innerText());
@@ -685,6 +687,8 @@ test("one shared join address routes two different live codes", async ({
   await guest.getByText("Join game").click();
   await expect(visitor.getByText(/Oak#/).first()).toBeVisible();
   await expect(guest.locator(".mobileHostCode")).toHaveCount(0);
+  await expect(guest.getByText(/Random search paused/)).toBeVisible();
+  await expect(guest.getByText("Resume random search")).toHaveCount(0);
   await guest.getByText("Leave lobby").click();
   await expect(guest.getByText(/Playing as Oak/)).toBeVisible();
   await guest.close();

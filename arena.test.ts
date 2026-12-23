@@ -289,3 +289,34 @@ it("requires friendship acceptance, rejects third duel players and honors remova
   game.play("b", join);
   expect(game.play("c", join).error).toBeTruthy();
 });
+it.each([true, false])(
+  "pauses random admission while preserving invites, duel=%s",
+  (duel) => {
+    const { act, game } = setup();
+    expect(act("a", "resumeSearch")).toHaveProperty("error");
+    act("a", "leave");
+    act("b", "leave");
+    const queue = request.parse({
+      action: "random",
+      deck: "x",
+      duel,
+      casual: true,
+    });
+    const { code } = game.play("a", queue, 1);
+    const play = (name: string, action: string, time: number) =>
+      game.play(name, request.parse({ action, code }), time);
+    expect(play("a", "pauseSearch", 2)).toMatchObject({ searchPaused: true });
+    expect(play("a", "view", 15000)).toMatchObject({ searchPaused: true });
+    const other = game.play("b", queue, 15001).code;
+    expect(other).not.toBe(code);
+    game.play("b", request.parse({ action: "leave", code: other }), 15002);
+    expect(play("c", "join", 15003)).toMatchObject({ searchPaused: true });
+    expect(play("c", "resumeSearch", 15004)).toHaveProperty("error");
+    play("c", "leave", 15005);
+    expect(play("a", "resumeSearch", 15006)).toMatchObject({
+      searchPaused: false,
+      casual: true,
+    });
+    expect(game.play("b", queue, 15007).code).toBe(code);
+  },
+);
