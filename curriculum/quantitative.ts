@@ -143,6 +143,19 @@ const models: Record<string, Relation[]> = {
     ],
   ],
 };
+// Different mistakes can give the same number. Keep three distinct
+// alternatives and never let a distractor duplicate the correct answer.
+function alternatives(
+  answer: number,
+  ...mistakes: number[]
+): [number, number, number] {
+  const choices = new Set(
+    mistakes.filter((n) => n !== answer && n > 0 && Number.isSafeInteger(n)),
+  );
+  for (let offset = 1; choices.size < 3; offset++) choices.add(answer + offset);
+  const [first, second, third] = choices;
+  return [first, second, third];
+}
 function equations(list: Relation[]): Series {
   const set: Series = { Easy: [], Medium: [], Hard: [] };
   list.forEach(([z, x, y, op], j) => {
@@ -168,6 +181,14 @@ function equations(list: Relation[]): Series {
               ".",
             c,
             formula + " Compute " + a + " " + op + " " + b + " = " + c + ".",
+            alternatives(
+              c,
+              op === "+" ? a * b : a + b,
+              Math.abs(a - b),
+              a,
+              b,
+              c + b,
+            ),
           ];
         if (level === 1)
           return [
@@ -191,6 +212,7 @@ function equations(list: Relation[]): Series {
               " = " +
               a +
               ".",
+            alternatives(a, op === "+" ? c + b : c - b, c, b, c + b, c * b),
           ];
         const delta = 1 + (i % 4);
         const d = op === "+" ? delta : delta * b;
@@ -216,6 +238,14 @@ function equations(list: Relation[]): Series {
           formula +
             ` Recover the fixed input: ${c} ${op === "+" ? "−" : "÷"} ${a} = ${b}.` +
             ` Substitute the new input: ${a + delta} ${op} ${b} = ${c + d}.`,
+          alternatives(
+            c + d,
+            c,
+            op === "+" ? c + delta * b : c + delta,
+            d,
+            a + delta,
+            c + 2 * d,
+          ),
         ];
       };
     set.Easy.push(task(0));

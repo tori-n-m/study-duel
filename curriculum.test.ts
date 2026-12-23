@@ -126,3 +126,21 @@ it("covers negative floor division and string concatenation in programming pract
   }
   expect(cases).toBeGreaterThan(0);
 });
+it("keeps formula choices distinct when different arithmetic mistakes coincide", async () => {
+  const { quantitative } = await import("./curriculum/quantitative");
+  for (const [subject, series] of Object.entries(quantitative)) {
+    if (subject === "Programming") continue;
+    for (const card of problems(series, 200)) {
+      expect(card.family).toMatch(/^fixed:/);
+      expect(new Set(card.choices).size).toBe(4);
+      expect(
+        card.choices.every(
+          (x) => Number.isSafeInteger(Number(x)) && Number(x) > 0,
+        ),
+      ).toBe(true);
+      expect(card.why.endsWith(" = " + card.choices[card.answer] + ".")).toBe(
+        true,
+      );
+    }
+  }
+});
