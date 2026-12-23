@@ -66,15 +66,17 @@ export function Review({ items }: { items: ReviewItem[] }) {
 function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
   const [index, move] = useState(0);
   const [pick, select] = useState<string>();
-  const [score, update] = useState(0);
-  const card = items[index];
+  const [batch, setBatch] = useState(items);
+  const [missed, addMiss] = useState<ReviewItem[]>([]);
+  const score = batch.length - missed.length;
+  const card = batch[index];
   return (
     <section className="retryPanel" aria-label="Answer practice">
       <small>Untimed practice · No Elo change</small>
       {card ? (
         <>
           <h3 tabIndex={-1} key={index} ref={focusQuestion}>
-            Practice {index + 1} of {items.length} · {card.prompt}
+            Practice {index + 1} of {batch.length} · {card.prompt}
           </h3>
           {card.choices.map((choice) => (
             <button
@@ -84,7 +86,8 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
               aria-pressed={pick === choice}
               onClick={() => {
                 select(choice);
-                if (choice === card.answer) update((s) => s + 1);
+                if (choice !== card.answer)
+                  addMiss((previous) => [...previous, card]);
               }}
             >
               {choice}
@@ -110,16 +113,33 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
                 select(undefined);
               }}
             >
-              {index + 1 === items.length
+              {index + 1 === batch.length
                 ? "Finish practice"
                 : "Next practice question"}
             </button>
           )}
         </>
       ) : (
-        <h3 tabIndex={-1} ref={focusQuestion}>
-          Practice complete · {score} of {items.length} correct
-        </h3>
+        <>
+          <h3 tabIndex={-1} ref={focusQuestion}>
+            Practice complete · {score} of {batch.length} correct
+          </h3>
+          {missed.length > 0 ? (
+            <button
+              className="primary"
+              onClick={() => {
+                setBatch(missed);
+                addMiss([]);
+                move(0);
+                select(undefined);
+              }}
+            >
+              Retry remaining ({missed.length})
+            </button>
+          ) : (
+            <p>All questions answered correctly.</p>
+          )}
+        </>
       )}
       <button onClick={close}>Back to results</button>
     </section>

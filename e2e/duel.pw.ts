@@ -390,12 +390,36 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await guest.getByRole("button", { name: /Rating history/ }).click();
   await guest.getByRole("link", { name: "Review Knockout" }).click();
   await expect(guest).toHaveURL(resultURL);
+  const answers = await guest.request.post("/api/arena", {
+    data: { action: "view", code: new URL(resultURL).searchParams.get("room") },
+  });
+  const review = (await answers.json()).review as {
+    answer: string;
+    correct: boolean;
+  }[];
+  const missed = review.filter((item) => !item.correct);
+  const batch = missed.length ? missed : review;
   await guest.locator(".retryStart").click();
-  await guest.locator(".retryPanel .choice").first().click();
+  const panel = guest.locator(".retryPanel");
+  const options = panel.locator(".choice");
+  await options
+    .nth((await options.first().innerText()).trim() === batch[0].answer ? 1 : 0)
+    .click();
   await expect(guest.locator(".retryPanel .choice").last()).toBeDisabled();
   await expect(guest.locator(".retryPanel [role=status]")).toContainText(
     "Correct",
   );
+  for (const item of batch.slice(1)) {
+    await panel.getByText("Next practice question").click();
+    await panel.getByRole("button", { name: item.answer, exact: true }).click();
+  }
+  await panel.getByText("Finish practice").click();
+  await panel.getByText("Retry remaining (1)").click();
+  await panel
+    .getByRole("button", { name: batch[0].answer, exact: true })
+    .click();
+  await panel.getByText("Finish practice").click();
+  await expect(panel).toContainText("All questions answered correctly");
   await guest.getByText("Back to results").click();
   const afterPractice = await guest.request.post("/api/ratings", { data: {} });
   expect((await afterPractice.json()).history).toEqual(
