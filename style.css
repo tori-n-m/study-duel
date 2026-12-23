@@ -2118,3 +2118,47 @@ section button:focus-visible {
     background: #39782d;
   }
 }
+.fixedSetup {
+  padding: 10px 0;
+  font-size: 14px;
+}
+.fixedSetup summary,
+.fixedSetup a,
+.bookmarkTip a {
+  cursor: pointer;
+  font-weight: 700;
+  color: #5433bb;
+  text-decoration: underline;
+}
+.fixedSetup button {
+  background: #f1edff;
+  color: #4528a1;
+  margin: 0 6px 6px 0;
+}
+.joinAddress {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.phonePage .bookmarkTip {
+  margin-bottom: 18px;
+}
+.hostingBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #eeeaff;
+  color: #412a88;
+  padding: 14px 18px;
+  border-radius: 16px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+.hostingBar > div {
+  flex: 1;
+  min-width: 135px;
+}
+.hostingBar button {
+  background: white;
+  padding: 10px 12px;
+}

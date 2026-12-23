@@ -40,6 +40,7 @@ type Listing = {
   host?: string;
 };
 type Home = {
+  hosting?: { url: string; fixed: boolean };
   latest?: { code: string; title: string; duel?: number; casual?: number };
   room?: { duel?: number; code: string; title: string; active: number };
   user?: { name: string; rating: number; streak: number };
@@ -879,6 +880,29 @@ function App() {
           </article>
         ) : (
           <>
+            {home.hosting && (
+              <div className="hostingBar">
+                <Radio size={19} />
+                <div>
+                  <strong>
+                    {home.hosting.fixed
+                      ? "Reusable join page"
+                      : "Online session"}
+                  </strong>
+                  <div>{home.hosting.url}</div>
+                </div>
+                <button
+                  onClick={() =>
+                    run(async () => {
+                      await api("joinSettings", { action: "stop" });
+                      H(await api("home"));
+                    })
+                  }
+                >
+                  Stop hosting
+                </button>
+              </div>
+            )}
             {home.room && (
               <a className="resumeKnockout" href={"/?room=" + home.room.code}>
                 <Swords />

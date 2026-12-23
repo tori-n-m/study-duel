@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Smartphone, Globe } from "lucide-react";
+type Invite = { url: string; pin: string; qr: string; fixed: boolean };
+type Settings = { configured: boolean; canSave: boolean };
 export function InvitePhones({
   code,
   online = false,
@@ -9,36 +11,56 @@ export function InvitePhones({
   online?: boolean;
   api: (op: string, body: object) => Promise<unknown>;
 }) {
+  const [settings, update] = useState<Settings>();
+  const secret = useRef<HTMLInputElement>(null);
+  async function configure(action: "save" | "forget") {
+    const token = secret.current?.value.trim();
+    if (secret.current) secret.current.value = "";
+    try {
+      const result = (await api("joinSettings", { action, token })) as Settings;
+      update(result);
+      tell(
+        result.configured
+          ? "Saved on this PC. Enable online joining to check your address."
+          : "Saved token removed.",
+      );
+    } catch {
+      tell(
+        "Could not update the token. Use your ngrok authtoken on the host PC.",
+      );
+    }
+  }
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let active = true;
+    if (online)
+      void api("joinSettings", { action: "status" })
+        .then((data) => {
+          if (active) update(data as Settings);
+        })
+        .catch(() => {});
     api("enablePhones", { code, online, lookupOnly: true })
       .then((data) => {
-        if (active && data)
-          set(data as { url: string; pin: string; qr: string });
+        if (active && data) set(data as Invite);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [code, api]);
-  const [info, set] = useState<{ url: string; pin: string; qr: string }>(),
+  const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
-  async function enable() {
+  async function enable(temporary = false) {
     tell("Connecting…");
     try {
-      set(
-        (await api("enablePhones", { code, online })) as {
-          url: string;
-          pin: string;
-          qr: string;
-        },
-      );
+      set((await api("enablePhones", { code, online, temporary })) as Invite);
       tell("");
     } catch {
       tell(
         online
-          ? "Online joining failed. Check your connection and try again."
+          ? settings?.configured
+            ? "Check your ngrok authtoken and connection, then try again."
+            : "Online joining failed. Check your connection and try again."
           : "Check your local network and make sure port 5175 is available.",
       );
     }
@@ -57,7 +79,15 @@ export function InvitePhones({
             <strong>
               {online ? "Join from anywhere" : "Join on the same Wi-Fi"}
             </strong>
-            <div>{info.url}</div>
+            <div className="joinAddress">{info.url}</div>
+            {online && (
+              <small>
+                {info.fixed
+                  ? "Bookmark this address. It stays the same when hosting restarts."
+                  : "Use this same address for every game during this hosting session."}{" "}
+                Enter the new code each game.
+              </small>
+            )}
             {online && (
               <button
                 className="underline"
@@ -123,16 +153,65 @@ export function InvitePhones({
           <button
             className="primary"
             disabled={status === "Connecting…"}
-            onClick={enable}
+            onClick={() => enable()}
           >
             {online ? <Globe size={20} /> : <Smartphone size={20} />}
             {online ? "Enable online joining" : "Enable phone joining"}
           </button>
           <small>
             {online
-              ? "Any network · Temporary public link via Cloudflare. Keep this PC on."
+              ? settings?.configured
+                ? "Any network · Reusable ngrok address. Keep this PC on."
+                : "Any network · One public Cloudflare link for up to two hours. Keep this PC on."
               : "Same network · Use trusted Wi-Fi. Local HTTP is unencrypted."}
           </small>
+          {online && settings?.canSave && (
+            <details className="fixedSetup">
+              <summary>
+                {settings.configured
+                  ? "Manage reusable link"
+                  : "Set up a reusable link"}
+              </summary>
+              <p>
+                Use the same join address after restarts with a free ngrok
+                account. Open{" "}
+                <a
+                  href="https://dashboard.ngrok.com/get-started/your-authtoken"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  your ngrok dashboard
+                </a>{" "}
+                and copy your authtoken. Only paste it here on the host PC.
+                Windows encrypts it for this user.
+              </p>
+              <input
+                ref={secret}
+                type="password"
+                autoComplete="off"
+                aria-label="ngrok authtoken"
+                placeholder="ngrok authtoken"
+                maxLength={200}
+              />
+              <button type="button" onClick={() => configure("save")}>
+                Save on this PC
+              </button>
+              {settings.configured && (
+                <button type="button" onClick={() => configure("forget")}>
+                  Forget token
+                </button>
+              )}
+            </details>
+          )}
+          {online && settings?.configured && (
+            <button
+              type="button"
+              disabled={status === "Connecting…"}
+              onClick={() => enable(true)}
+            >
+              Use a temporary address instead
+            </button>
+          )}
           <span role="status">
             {online && status === "Connecting…"
               ? "Checking the HTTPS address. This can take about a minute."

@@ -581,3 +581,43 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.locator(".choice")).toHaveCount(4);
   await guest.close();
 });
+
+test("one shared join address routes two different live codes", async ({
+  page,
+  browser,
+}) => {
+  const second = await browser.newPage();
+  const visitor = await browser.newPage();
+  const codes: string[] = [];
+  for (const [host, name] of [
+    [page, "hostalpha"],
+    [second, "hostbeta"],
+  ] as const) {
+    await host.goto("/");
+    await host.locator("#library").getByText("Our solar system").click();
+    await host.getByText("Live Knockout").click();
+    await register(host, name);
+    await host.getByText("Live Knockout").click();
+    await host.getByText("Enable online joining").click();
+    await expect(host.locator(".joinAddress")).toHaveText(
+      "http://127.0.0.1:5301/join",
+    );
+    const pin = await host.locator(".phoneInvite output").innerText();
+    expect(codes).not.toContain(pin);
+    codes.push(pin);
+    await visitor.goto("http://127.0.0.1:5301/join");
+    await visitor.getByLabel("Game code").fill(pin);
+    if (host === page) await visitor.getByLabel("Nickname").fill("River");
+    await visitor.getByText("Join game").click();
+    await expect(
+      visitor.getByText(name, { exact: true }).first(),
+    ).toBeVisible();
+    await visitor.getByText("Leave lobby").click();
+    await expect(visitor.getByText(/Playing as River/)).toBeVisible();
+  }
+  await page.goto("/");
+  await page.getByText("Stop hosting").click();
+  await expect(page.locator(".hostingBar")).toHaveCount(0);
+  await visitor.close();
+  await second.close();
+});

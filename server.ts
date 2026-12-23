@@ -1,3 +1,4 @@
+import { configured, configureJoin, forgetJoin } from "./fixedTunnel";
 import { friends } from "./social";
 import { phoneRooms } from "./phones";
 import { arena, request as arenaRequest } from "./arena";
@@ -197,6 +198,10 @@ app.post("/api/:op", async (req, res) => {
       token,
       Date.now(),
     )?.name || "";
+  if (op === "hostingStatus")
+    return res.json({
+      active: onlinePhones.running() || enablePhones.running(),
+    });
   if (op === "auth") {
     const n = z
       .string()
@@ -232,6 +237,7 @@ app.post("/api/:op", async (req, res) => {
       user: profile(name),
       room: live.current(name),
       latest: live.latest(name),
+      hosting: onlinePhones.status(name),
       ai: !!process.env.GEMINI_API_KEY,
       decks: db
         .prepare(
@@ -257,6 +263,26 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
     const result = social(name, b);
     return result.error ? fail(result.error) : res.json(result);
   }
+  if (op === "joinSettings") {
+    if (
+      req.headers.origin !== "http://" + req.headers.host ||
+      !/^(127\.0\.0\.1|localhost):[0-9]+$/.test(req.headers.host ?? "")
+    )
+      return fail("Use the local host page.");
+    if (b.action === "stop")
+      return onlinePhones.stop(name)
+        ? res.json({})
+        : fail("Finish active games before stopping online hosting.");
+    if (b.action === "save") configureJoin(z.string().trim().parse(b.token));
+    if (b.action === "forget") forgetJoin();
+    return res.json({
+      configured: configured(),
+      canSave:
+        process.platform === "win32" &&
+        !process.env.DUEL_DB &&
+        !process.env.STUDY_DUEL_NGROK_TOKEN,
+    });
+  }
   if (op === "enablePhones") {
     if (req.headers.origin !== "http://" + req.headers.host)
       return fail("Use the local host page.");
@@ -266,6 +292,7 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         z.string().parse(b.code),
         b.lookupOnly === true,
         b.disable === true,
+        b.temporary === true,
       ),
     );
   }

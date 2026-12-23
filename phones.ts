@@ -1,3 +1,4 @@
+import { configured, fixedTunnel } from "./fixedTunnel";
 import { friends } from "./social";
 import { openTunnel } from "./tunnel";
 import express from "express";
@@ -17,6 +18,8 @@ export function phoneRooms(
   const testing =
     process.env.NODE_ENV === "test" && process.env.DUEL_DB === ":memory:";
   const port = online ? (testing ? 5301 : 0) : testing ? 5300 : 5175;
+  let owner = "";
+  let fixed = false;
   let closeAt = Infinity;
   let tunnel: Awaited<ReturnType<typeof openTunnel>> | undefined;
   let opening: Promise<void> | undefined;
@@ -25,6 +28,8 @@ export function phoneRooms(
     tunnel = undefined;
     server?.close();
     server = undefined;
+    owner = "";
+    fixed = false;
     closeAt = Infinity;
     origin = "";
     links.clear();
@@ -73,7 +78,11 @@ export function phoneRooms(
     online && !testing
       ? {
           keyGenerator: (req: express.Request) =>
-            ipKeyGenerator(req.get("cf-connecting-ip") || "127.0.0.1"),
+            ipKeyGenerator(
+              (fixed
+                ? req.get("x-forwarded-for")?.split(",").at(-1)?.trim()
+                : req.get("cf-connecting-ip")) || "127.0.0.1",
+            ),
         }
       : {};
   app.post(
@@ -249,16 +258,17 @@ export function phoneRooms(
     if (
       server?.listening &&
       !opening &&
-      (!links.size || Date.now() > closeAt)
+      ((!links.size && !online) || Date.now() > closeAt)
     ) {
       shutdown();
     }
   }, 10000).unref();
-  return async function enable(
+  async function enable(
     name: string,
     code: string,
     lookupOnly = false,
     disable = false,
+    preferTemporary = false,
   ) {
     const row = db
       .prepare(
@@ -281,6 +291,7 @@ export function phoneRooms(
     if (lookupOnly && ![...links.values()].some((link) => link.code === code))
       return null;
     if (!server && !opening) {
+      owner = name;
       opening = (async () => {
         const iface = Object.entries(networkInterfaces())
           .filter(([k]) => !/virtual|vpn|wsl|vEthernet/i.test(k))
@@ -306,9 +317,14 @@ export function phoneRooms(
         if (online && !testing) {
           const bound = (server as Server | undefined)?.address();
           if (!bound || typeof bound === "string") throw Error("No phone port");
-          const connection = await openTunnel(bound.port, () => {
-            if (tunnel === connection) shutdown();
-          });
+          fixed = configured() && !preferTemporary;
+          let connection: Awaited<ReturnType<typeof openTunnel>> | undefined;
+          connection = await (fixed ? fixedTunnel : openTunnel)(
+            bound.port,
+            () => {
+              if (connection && tunnel === connection) shutdown();
+            },
+          );
           tunnel = connection;
           origin = connection.origin;
           closeAt = Date.now() + 2 * 60 * 60 * 1000;
@@ -321,11 +337,14 @@ export function phoneRooms(
             attempt++
           ) {
             await new Promise((resolve) =>
-              setTimeout(resolve, attempt === 0 ? 6000 : 5000),
+              setTimeout(resolve, fixed ? 1000 : attempt === 0 ? 6000 : 5000),
             );
             try {
               const probe = await fetch(connection.origin + "/join", {
                 redirect: "error",
+                headers: fixed
+                  ? { "ngrok-skip-browser-warning": "Study Duel" }
+                  : {},
                 signal: AbortSignal.timeout(4500),
               });
               if (
@@ -362,11 +381,33 @@ export function phoneRooms(
     const url = origin + "/join";
     return {
       url,
+      fixed,
       pin,
       qr: await QRCode.toDataURL(url + "?pin=" + pin, {
         width: 600,
         margin: 3,
       }),
     };
-  };
+  }
+  return Object.assign(enable, {
+    running: () => Boolean(server || opening),
+    status(name: string) {
+      if (!name || name !== owner || !online || !server?.listening || opening)
+        return undefined;
+      return { url: origin + "/join", fixed };
+    },
+    stop(name: string) {
+      if (!name || name !== owner || !online || opening) return false;
+      for (const link of links.values()) {
+        if (
+          db
+            .prepare("SELECT 1 FROM rooms WHERE code=? AND active=1")
+            .get(link.code)
+        )
+          return false;
+      }
+      shutdown();
+      return true;
+    },
+  });
 }

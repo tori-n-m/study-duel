@@ -82,6 +82,20 @@ export function PhoneJoin() {
           }}
         >
           <h2>Join a live game</h2>
+          <p className="bookmarkTip">
+            Use this page for each game.{" "}
+            <a
+              href="/join"
+              onClick={(e) => {
+                e.preventDefault();
+                change("");
+                history.replaceState(null, "", "/join");
+                document.querySelector<HTMLInputElement>(".joinPin")?.focus();
+              }}
+            >
+              Clear code
+            </a>
+          </p>
           {profile.name && (
             <p>
               Playing as <strong>{profile.name}</strong> · {profile.rating} Elo
@@ -133,7 +147,7 @@ export function PhoneJoin() {
           <p>
             Seven questions maximum.{" "}
             {location.protocol === "https:"
-              ? "Your guest rating stays with this browser on this temporary address."
+              ? "Your guest rating is linked to this browser and join address."
               : "This browser remembers your guest rating for up to 90 days."}{" "}
             No password needed.
           </p>
