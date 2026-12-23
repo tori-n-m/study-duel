@@ -48,13 +48,40 @@ export function forgetJoin() {
     "if(Test-Path -LiteralPath $file){Remove-Item -LiteralPath $file}",
   );
 }
-export async function fixedTunnel(port: number, disconnected: () => void) {
+
+export class JoinConnectionError extends Error {
+  constructor(reason: unknown) {
+    const detail = String(reason);
+    super(
+      /tls handshake|certificate/i.test(detail)
+        ? "ngrok: The secure connection failed before sign-in. Check HTTPS filtering or use a temporary link. Your token is still saved."
+        : /ERR_NGROK_10[57]\b|invalid authtoken/i.test(detail)
+          ? "ngrok: The token was rejected. Check your dashboard and save the current authtoken."
+          : "ngrok: Could not connect. Retry or use a temporary link.",
+    );
+  }
+}
+function readToken() {
   if (!configured()) throw Error("No reusable address configured.");
   const authtoken =
     process.env.STUDY_DUEL_NGROK_TOKEN ||
     credential(
       "$secret=ConvertTo-SecureString (Get-Content -Raw -LiteralPath $file).Trim(); [Console]::Write([Net.NetworkCredential]::new('', $secret).Password)",
     );
+  return authtoken;
+}
+export async function checkJoin() {
+  const authtoken = readToken();
+  const { SessionBuilder } = await import("@ngrok/ngrok");
+  try {
+    const session = await new SessionBuilder().authtoken(authtoken).connect();
+    await session.close();
+  } catch (error) {
+    throw new JoinConnectionError(error);
+  }
+}
+export async function fixedTunnel(port: number, disconnected: () => void) {
+  const authtoken = readToken();
   const { forward } = await import("@ngrok/ngrok");
   let listener: Awaited<ReturnType<typeof forward>>;
   try {
@@ -65,8 +92,8 @@ export async function fixedTunnel(port: number, disconnected: () => void) {
         if (status === "closed") disconnected();
       },
     });
-  } catch {
-    throw Error("Unable to connect the reusable join address.");
+  } catch (error) {
+    throw new JoinConnectionError(error);
   }
   const origin = listener.url();
   const stop = () => {

@@ -50,15 +50,31 @@ export function InvitePhones({
   }, [code, api]);
   const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
+  const busy = status === "Connecting…" || status === "Checking ngrok…";
+  async function checkConnection() {
+    tell("Checking ngrok…");
+    try {
+      await api("joinSettings", { action: "check" });
+      tell("Signed in to ngrok. No public link opened.");
+    } catch (error) {
+      tell(
+        error instanceof Error && error.message.startsWith("ngrok:")
+          ? error.message
+          : "Could not check the saved token. Try again.",
+      );
+    }
+  }
   async function enable(temporary = false) {
     tell("Connecting…");
     try {
       set((await api("enablePhones", { code, online, temporary })) as Invite);
       tell("");
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("ngrok:"))
+        return tell(error.message);
       tell(
         online
-          ? settings?.configured
+          ? settings?.configured && !temporary
             ? "Check your ngrok authtoken and connection, then try again."
             : "Online joining failed. Check your connection and try again."
           : "Check your local network and make sure port 5175 is available.",
@@ -150,11 +166,7 @@ export function InvitePhones({
         </>
       ) : (
         <div>
-          <button
-            className="primary"
-            disabled={status === "Connecting…"}
-            onClick={() => enable()}
-          >
+          <button className="primary" disabled={busy} onClick={() => enable()}>
             {online ? <Globe size={20} /> : <Smartphone size={20} />}
             {online ? "Enable online joining" : "Enable phone joining"}
           </button>
@@ -165,6 +177,11 @@ export function InvitePhones({
                 : "Any network · One public Cloudflare link for up to two hours. Keep this PC on."
               : "Same network · Use trusted Wi-Fi. Local HTTP is unencrypted."}
           </small>
+          {online && settings?.configured && (
+            <button type="button" disabled={busy} onClick={checkConnection}>
+              Test ngrok without hosting
+            </button>
+          )}
           {online && settings?.canSave && (
             <details className="fixedSetup">
               <summary>
@@ -193,23 +210,27 @@ export function InvitePhones({
                 placeholder="ngrok authtoken"
                 maxLength={200}
               />
-              <button type="button" onClick={() => configure("save")}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => configure("save")}
+              >
                 Save on this PC
               </button>
               {settings.configured && (
-                <button type="button" onClick={() => configure("forget")}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => configure("forget")}
+                >
                   Forget token
                 </button>
               )}
             </details>
           )}
           {online && settings?.configured && (
-            <button
-              type="button"
-              disabled={status === "Connecting…"}
-              onClick={() => enable(true)}
-            >
-              Use a temporary address instead
+            <button type="button" disabled={busy} onClick={() => enable(true)}>
+              Use a temporary Cloudflare link for 2 hours
             </button>
           )}
           <span role="status">

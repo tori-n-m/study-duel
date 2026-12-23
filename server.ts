@@ -1,4 +1,10 @@
-import { configured, configureJoin, forgetJoin } from "./fixedTunnel";
+import {
+  checkJoin,
+  JoinConnectionError,
+  configured,
+  configureJoin,
+  forgetJoin,
+} from "./fixedTunnel";
 import { friends } from "./social";
 import { phoneRooms } from "./phones";
 import { arena, request as arenaRequest } from "./arena";
@@ -269,6 +275,10 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
       !/^(127\.0\.0\.1|localhost):[0-9]+$/.test(req.headers.host ?? "")
     )
       return fail("Use the local host page.");
+    if (b.action === "check") {
+      await checkJoin();
+      return res.json({ ok: true });
+    }
     if (b.action === "stop")
       return onlinePhones.stop(name)
         ? res.json({})
@@ -662,6 +672,8 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
   });
 });
 app.use(((err, req, res, next) => {
+  if (err instanceof JoinConnectionError)
+    return void res.status(400).json({ error: err.message });
   res
     .status(400)
     .json({ error: "Invalid request. Check the fields and try again." });
