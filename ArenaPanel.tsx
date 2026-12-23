@@ -53,6 +53,8 @@ export function Arena({
     [error, warn] = useState(""),
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
+  const [expanded, expand] = useState<number>();
+  const detail = room?.review?.find((item) => item.number === expanded);
   const [failures, retryCount] = useState(0);
   const seq = useRef(0);
   const [deadline, setDeadline] = useState(0);
@@ -429,14 +431,33 @@ export function Arena({
                                 "Question " + item.number + " · " + outcome
                               }
                             >
-                              <span aria-hidden="true">
-                                {item.number}{" "}
-                                {item.correct
-                                  ? "✓"
-                                  : item.selected === null
-                                    ? "–"
-                                    : "×"}
-                              </span>
+                              <button
+                                type="button"
+                                aria-label={
+                                  "Review question " +
+                                  item.number +
+                                  " · " +
+                                  outcome
+                                }
+                                aria-expanded={item.number === expanded}
+                                aria-controls="recapDetail"
+                                onClick={() =>
+                                  expand(
+                                    item.number === expanded
+                                      ? undefined
+                                      : item.number,
+                                  )
+                                }
+                              >
+                                <span aria-hidden="true">
+                                  {item.number}{" "}
+                                  {item.correct
+                                    ? "✓"
+                                    : item.selected === null
+                                      ? "–"
+                                      : "×"}
+                                </span>
+                              </button>
                             </li>
                           );
                         })}
@@ -444,6 +465,30 @@ export function Arena({
                       {room.review.some((item) => item.selected === null) && (
                         <small>– Time expired</small>
                       )}
+                      <div id="recapDetail" aria-live="polite">
+                        {detail ? (
+                          <div className="recapDetail">
+                            <strong>
+                              {detail.number}. {detail.prompt}
+                            </strong>
+                            {!detail.correct && (
+                              <p>
+                                {detail.selected === null
+                                  ? "Time expired"
+                                  : "Your answer · " + detail.selected}
+                              </p>
+                            )}
+                            <p>
+                              <b>Correct answer · {detail.answer}</b>
+                            </p>
+                            <p>{detail.why}</p>
+                          </div>
+                        ) : (
+                          <small>
+                            Select a question to see its explanation.
+                          </small>
+                        )}
+                      </div>
                     </section>
                   )}
                   {room.rating && (

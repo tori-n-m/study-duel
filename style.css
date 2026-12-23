@@ -2381,7 +2381,7 @@ section button:focus-visible {
   flex: 1;
   max-width: 64px;
   border-radius: 7px;
-  padding: 6px 0;
+  padding: 0;
   background: #ffe4e6;
   color: #881337;
   font-weight: 800;
@@ -2508,4 +2508,37 @@ section button:focus-visible {
 }
 .answerProgress i[data-filled="true"] {
   background: #6039d6;
+}
+
+.roundRecap li button {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border-radius: 7px;
+}
+.roundRecap li button[aria-expanded="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.roundRecap li button:focus-visible {
+  outline: 3px solid #6039d6;
+  outline-offset: 2px;
+}
+.recapDetail {
+  margin-top: 12px;
+  border-radius: 10px;
+  padding: 12px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.knock .recapDetail p {
+  margin: 6px 0 0;
+  font-size: 14px;
+}
+.recapDetail b {
+  color: #065f46;
 }

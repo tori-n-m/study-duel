@@ -403,6 +403,8 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     data: { action: "view", code: new URL(resultURL).searchParams.get("room") },
   });
   const review = (await answers.json()).review as {
+    prompt: string;
+    why: string;
     choices: string[];
     answer: string;
     correct: boolean;
@@ -412,6 +414,13 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(
     guest.locator('.roundRecap li[data-result="Correct"]'),
   ).toHaveCount(review.length - missed.length);
+  const quickReview = guest.getByRole("button", { name: /Review question 1/ });
+  await quickReview.click();
+  await expect(guest.locator("#recapDetail")).toContainText(review[0].prompt);
+  await expect(guest.locator("#recapDetail")).toContainText(review[0].answer);
+  await expect(guest.locator("#recapDetail")).toContainText(review[0].why);
+  await quickReview.press("Enter");
+  await expect(quickReview).toHaveAttribute("aria-expanded", "false");
   const batch = missed.length ? missed : review;
   await guest.locator(".retryStart").click();
   const panel = guest.locator(".retryPanel");
