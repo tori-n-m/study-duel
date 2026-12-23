@@ -377,7 +377,18 @@ export function PhoneJoin() {
                   } catch {}
                   location.href = "/join?pin=" + result.code;
                 } catch (err) {
-                  queueWarn((err as Error).message);
+                  // A dropped reply can leave the player in a real lobby.
+                  // Look up membership before letting them queue a second time.
+                  const latest = await post("phone", {
+                    action: "profile",
+                  }).catch(() => undefined);
+                  if (latest?.resume) {
+                    remember(latest);
+                    chooseRandom(false);
+                    queueWarn("");
+                  } else {
+                    queueWarn((err as Error).message);
+                  }
                   lock(undefined);
                 }
               }}

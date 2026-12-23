@@ -797,6 +797,20 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.locator(".battleBrief")).toContainText(
     "Casual · No Elo change",
   );
+  await visitor.route("**/api/phone", async (route) => {
+    if (route.request().postDataJSON()?.action !== "random")
+      return route.continue();
+    await route.fetch();
+    await route.abort();
+  });
+  await visitor.getByText("Find players").click();
+  const recovered = visitor.getByRole("link", { name: /Resume Knockout/ });
+  await expect(recovered).toBeVisible();
+  await visitor.unroute("**/api/phone");
+  await recovered.click();
+  await expect(visitor.locator(".mobileHostCode output")).toHaveText(/^\d{6}$/);
+  await visitor.getByText("Leave lobby").click();
+  await expect(visitor.getByText(/Playing as River/)).toBeVisible();
   await page.getByText("Stop hosting").click();
   await expect(page.locator(".hostingBar")).toHaveCount(0);
   await visitor.close();
