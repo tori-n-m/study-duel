@@ -1,3 +1,4 @@
+import { Swords } from "lucide-react";
 import { Friends } from "./Friends";
 import { useState, useEffect } from "react";
 
@@ -55,8 +56,11 @@ export function PhoneJoin() {
     if (/^\d{6}$/.test(pin)) void enter("resume");
   }, []);
   return (
-    <main>
-      <h1 className="phoneTitle">Study Duel</h1>
+    <main className="phonePage">
+      <h1 className="phoneTitle">
+        <Swords />
+        Study Duel
+      </h1>
       {player ? (
         <>
           <p className="phoneTitle">{player.name}</p>
@@ -100,6 +104,7 @@ export function PhoneJoin() {
             Game code
             <input
               autoComplete="off"
+              className="joinPin"
               inputMode="numeric"
               required
               pattern="[0-9]{6}"

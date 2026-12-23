@@ -533,6 +533,9 @@ test("casual live duel invites a friend and online mode isolates the game server
     await p.getByText("Live Knockout").click();
     await register(p, name);
   }
+  await expect(page.locator(".deckBanner")).toBeInViewport();
+  await expect(page.locator(".liveSetup")).toBeInViewport();
+  await expect(page.locator(".ownPace")).toBeInViewport();
   await page.getByRole("button", { name: "Live duel", exact: true }).click();
   await page.getByRole("button", { name: "Casual", exact: true }).click();
   await page.getByText("Host live duel").click();
@@ -554,10 +557,20 @@ test("casual live duel invites a friend and online mode isolates the game server
     data: { action: "list" },
   });
   await page.locator(".friendsPanel summary").click();
-  await page.getByLabel("Friend code").fill((await profile.json()).code);
+  await page
+    .getByLabel("Friend code", { exact: true })
+    .fill((await profile.json()).code);
   await page.getByText("Add friend").click();
   await expect(page.getByText("Friend request sent")).toBeVisible();
   await guest.goto("/");
+  await guest.setViewportSize({ width: 360, height: 780 });
+  await guest.locator(".friendsPanel summary").click();
+  await expect(guest.getByLabel("Friend code", { exact: true })).toBeVisible();
+  expect(
+    await guest.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await guest.keyboard.press("Escape");
+  await expect(guest.getByLabel("Friend code", { exact: true })).toBeHidden();
   await guest.locator(".friendsPanel summary").click();
   await guest.getByRole("button", { name: "Accept" }).click();
   await page.getByRole("button", { name: "Invite", exact: true }).click();

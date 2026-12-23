@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Smartphone } from "lucide-react";
+import { Smartphone, Globe } from "lucide-react";
 export function InvitePhones({
   code,
   online = false,
@@ -44,7 +44,7 @@ export function InvitePhones({
     }
   }
   return (
-    <section className="phoneInvite">
+    <section className={"phoneInvite" + (info ? " enabled" : "")}>
       {info ? (
         <>
           <img
@@ -125,13 +125,13 @@ export function InvitePhones({
             disabled={status === "Connecting…"}
             onClick={enable}
           >
-            <Smartphone size={18} />
+            {online ? <Globe size={20} /> : <Smartphone size={20} />}
             {online ? "Enable online joining" : "Enable phone joining"}
           </button>
           <small>
             {online
-              ? "Create a temporary public HTTPS join page through Cloudflare. Share the address and code with friends. Keep this PC on."
-              : "Share this lobby on trusted Wi-Fi. Local HTTP is unencrypted."}
+              ? "Any network · Temporary public link via Cloudflare. Keep this PC on."
+              : "Same network · Use trusted Wi-Fi. Local HTTP is unencrypted."}
           </small>
           <span role="status">
             {online && status === "Connecting…"

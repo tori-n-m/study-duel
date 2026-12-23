@@ -10,6 +10,11 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
+  Shuffle,
+  Users,
+  Radio,
+  Gamepad2,
+  BookOpen,
   Infinity as Unlimited,
   Medal,
   Download,
@@ -340,8 +345,16 @@ function App() {
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
   const [selected, D] = useState<Listing>();
+  useEffect(() => {
+    if (selected || page !== "home") window.scrollTo(0, 0);
+    if (selected && page === "home")
+      document
+        .querySelector<HTMLElement>(".deckPanel .backLink")
+        ?.focus({ preventScroll: true });
+  }, [selected, page]);
   const auth = (
     <form
+      className="playerForm"
       onSubmit={(e) => {
         e.preventDefault();
         const body = Object.fromEntries(new FormData(e.currentTarget));
@@ -357,13 +370,18 @@ function App() {
         });
       }}
     >
-      <h2>{signup ? "Create your player" : "Welcome back"}</h2>
+      <div className="playerBanner">
+        <Swords />
+        <h2>{signup ? "Create your player" : "Welcome back"}</h2>
+      </div>
       <p>
-        {match
-          ? "Sign in to open your invitation."
+        {match || roomCode
+          ? "Sign in or create a player to open your invitation."
           : "Save your decks, scores and win streak."}
       </p>
+      <label htmlFor="playerName">Player name</label>
       <input
+        id="playerName"
         required
         name="name"
         aria-describedby="nameRules"
@@ -376,7 +394,9 @@ function App() {
       <div className="text-sm text-gray-600 mb-2" id="nameRules">
         Use 3 to 20 letters, numbers or underscores.
       </div>
+      <label htmlFor="playerPassword">Password</label>
       <input
+        id="playerPassword"
         required
         maxLength={128}
         name="password"
@@ -426,6 +446,7 @@ function App() {
           <div className="grow" />
           {user ? (
             <>
+              {!roomCode && !match && <Friends compact />}
               <RatingHistory
                 rating={user.rating}
                 refresh={async () => {
@@ -662,7 +683,9 @@ function App() {
             )}
           </article>
         ) : match ? null : selected ? (
-          <article className="deckPanel">
+          <article
+            className={selected.levels ? "deckPanel sharedDeck" : "deckPanel"}
+          >
             <button className="backLink" onClick={() => D(undefined)}>
               <ArrowLeft size={17} />
               Deck library
@@ -670,64 +693,83 @@ function App() {
             <DeckBanner deck={selected} />
             {selected.levels &&
               Object.values(selected.levels).every((n) => n >= 7) && (
-                <div
-                  className="levels"
-                  role="group"
-                  aria-label="Round difficulty"
-                >
-                  {Object.entries({
-                    Mixed: selected.count,
-                    ...selected.levels,
-                  }).map(([key, n]) => (
-                    <button
-                      key={key}
-                      aria-pressed={key === level}
-                      onClick={() => setLevel(key)}
-                    >
-                      {key}
-                      <small>{n} questions</small>
-                    </button>
-                  ))}
-                </div>
+                <section className="difficulty">
+                  <h3>Difficulty</h3>
+                  <div
+                    className="levels"
+                    role="group"
+                    aria-label="Round difficulty"
+                  >
+                    {Object.entries({
+                      Mixed: selected.count,
+                      ...selected.levels,
+                    }).map(([key, n]) => (
+                      <button
+                        key={key}
+                        aria-pressed={key === level}
+                        onClick={() => setLevel(key)}
+                      >
+                        {key}
+                        <small>{n} questions</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
               )}
             <div className="modes">
-              <h3>Choose a mode</h3>
               {selected.levels && (
-                <div className="liveSetup">
-                  <div
-                    className="battleSwitch"
-                    role="group"
-                    aria-label="Live format"
-                  >
-                    {["Knockout", "Live duel"].map((label, i) => (
-                      <button
-                        key={label}
-                        aria-pressed={duel === !!i}
-                        onClick={() => setDuel(!!i)}
-                      >
-                        {label}
-                      </button>
-                    ))}
+                <section className="liveSetup">
+                  <h3>
+                    <Radio /> Play live
+                  </h3>
+                  <div className="battleLabels">
+                    <span>Format</span>
+                    <span>Stakes</span>
                   </div>
-                  <div
-                    className="battleSwitch"
-                    role="group"
-                    aria-label="Live stakes"
-                  >
-                    {["Competitive", "Casual"].map((label, i) => (
-                      <button
-                        key={label}
-                        aria-pressed={casual === !!i}
-                        onClick={() => setCasual(!!i)}
-                      >
-                        {label}
-                      </button>
-                    ))}
+                  <div className="battleControls">
+                    <div
+                      className="battleSwitch"
+                      role="group"
+                      aria-label="Live format"
+                    >
+                      {["Knockout", "Live duel"].map((label, i) => (
+                        <button
+                          key={label}
+                          aria-pressed={duel === !!i}
+                          onClick={() => setDuel(!!i)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div
+                      className="battleSwitch"
+                      role="group"
+                      aria-label="Live stakes"
+                    >
+                      {["Competitive", "Casual"].map((label, i) => (
+                        <button
+                          key={label}
+                          aria-pressed={casual === !!i}
+                          onClick={() => setCasual(!!i)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                  <p className="ruleLine">
+                    {duel
+                      ? "Two players. Highest score after seven questions wins."
+                      : "Up to 16 players. Three misses and you’re out."}{" "}
+                    {casual
+                      ? "Elo stays the same."
+                      : "Your result affects Elo."}
+                  </p>
                   {["create", "random"].map((action) => (
                     <button
                       key={action}
-                      className="mode liveMode"
+                      className={"mode liveMode " + action}
                       disabled={busy}
                       onClick={() => {
                         if (!user) return P("login");
@@ -743,74 +785,74 @@ function App() {
                         });
                       }}
                     >
-                      <Swords />
+                      {action === "random" ? <Shuffle /> : <Users />}
                       <div>
                         {action === "random"
                           ? "Random battle"
                           : duel
                             ? "Host live duel"
-                            : "Live Knockout"}
+                            : "Host Live Knockout"}
                         <small>
                           {action === "random"
-                            ? "Find players on this server"
+                            ? "Match with players on this server"
                             : duel
-                              ? "1 vs 1 · 7 questions"
-                              : "2–16 players · 3 lives"}{" "}
-                          · {casual ? "No Elo" : "Ranked"}
+                              ? "Invite a friend by code or link"
+                              : "Invite friends by code or link"}
                         </small>
                       </div>
                       <ArrowRight />
                     </button>
                   ))}
-                </div>
+                </section>
               )}
-              {(!selected.levels || !casual) && (
+              <section className="ownPace">
+                <h3>
+                  <Gamepad2 /> Play on your schedule
+                </h3>
+                {(!selected.levels || !casual) && (
+                  <button
+                    className="mode ranked"
+                    disabled={busy}
+                    onClick={() => start(selected, true)}
+                  >
+                    <Swords />
+                    <div>
+                      Start ranked duel
+                      <small>
+                        Send a challenge link. Your rival plays later.
+                      </small>
+                    </div>
+                    <ArrowRight />
+                  </button>
+                )}
                 <button
-                  className="mode ranked"
+                  className="mode"
+                  aria-label="Solo practice"
                   disabled={busy}
-                  onClick={() => start(selected, true)}
+                  onClick={() => start(selected, false)}
                 >
-                  <Swords />
+                  <Timer />
                   <div>
-                    Start ranked duel
-                    <small>
-                      7 questions &middot; 15s each &middot; Elo on the line
-                    </small>
+                    Solo practice
+                    <small>15s per question &middot; No rating change</small>
                   </div>
                   <ArrowRight />
                 </button>
-              )}
-              <button
-                className="mode"
-                aria-label="Solo practice"
-                disabled={busy}
-                onClick={() => start(selected, false)}
-              >
-                <Timer />
-                <div>
-                  Solo practice
-                  <small>15s per question &middot; No rating change</small>
-                </div>
-                <ArrowRight />
-              </button>
-              <button
-                className="mode"
-                aria-label="Untimed practice"
-                disabled={busy}
-                onClick={() => start(selected, false, true)}
-              >
-                <Unlimited />
-                <div>
-                  Untimed practice
-                  <small>Take your time &middot; No rating change</small>
-                </div>
-                <ArrowRight />
-              </button>
+                <button
+                  className="mode"
+                  aria-label="Untimed practice"
+                  disabled={busy}
+                  onClick={() => start(selected, false, true)}
+                >
+                  <Unlimited />
+                  <div>
+                    Untimed practice
+                    <small>Take your time &middot; No rating change</small>
+                  </div>
+                  <ArrowRight />
+                </button>
+              </section>
             </div>
-            <p className="rankNote">
-              Playing ranked? Finish your round, then send the link to a friend.
-              They can play later.
-            </p>
             {user && selected.subject === "My notes" && (
               <>
                 <ShareDeck key={selected.id} deck={selected} />
@@ -829,11 +871,14 @@ function App() {
                 Edit deck
               </button>
             )}
-            {user && <Board deck={selected.id} />}
+            {user && (
+              <section className="deckRanks">
+                <Board deck={selected.id} />
+              </section>
+            )}
           </article>
         ) : (
           <>
-            {user && <Friends />}
             {home.room && (
               <a className="resumeKnockout" href={"/?room=" + home.room.code}>
                 <Swords />
@@ -848,12 +893,11 @@ function App() {
               </a>
             )}
             {!home.room && home.latest && (
-              <a
-                className="block text-center underline mb-4"
-                href={"/?room=" + home.latest.code}
-              >
+              <a className="lastGame" href={"/?room=" + home.latest.code}>
+                <BookOpen size={18} />
                 Review last {home.latest.casual ? "casual" : "competitive"}{" "}
                 {home.latest.duel ? "duel" : "Knockout"} · {home.latest.title}
+                <ArrowRight size={18} />
               </a>
             )}
             <Library

@@ -69,7 +69,7 @@ button:disabled {
 .primary:hover:not(:disabled) {
   background: #492abd;
 }
-section {
+.hero {
   display: flex;
   position: relative;
   overflow: hidden;
@@ -78,11 +78,11 @@ section {
   border-radius: 26px;
   color: white;
 }
-section .primary {
+.hero .primary {
   background: #c7f976;
   color: #232041;
 }
-section .primary:hover {
+.hero .primary:hover {
   color: white;
 }
 small {
@@ -92,7 +92,7 @@ small {
   letter-spacing: 1.5px;
   color: #6654bc;
 }
-section small {
+.hero small {
   color: #d0c3ff;
 }
 h1 {
@@ -106,7 +106,7 @@ p {
   color: #636580;
   margin: 15px 0 24px;
 }
-section p {
+.hero p {
   color: #e1dcff;
 }
 h2 {
@@ -202,7 +202,7 @@ fieldset {
   nav button {
     padding: 7px;
   }
-  section {
+  .hero {
     padding: 32px 22px;
   }
   main {
@@ -221,7 +221,7 @@ fieldset {
   outline: 3px solid #6445ee;
   outline-offset: 3px;
 }
-section button:focus-visible {
+.hero button:focus-visible {
   outline-color: white;
 }
 [tabindex="-1"]:focus {
@@ -856,17 +856,17 @@ main {
 .urgent {
   color: #b12740;
 }
-.playing progress {
+:is(.playing, .knock) progress {
   height: 7px;
   border-radius: 12px;
   overflow: hidden;
   appearance: none;
   background: #eeebf9;
 }
-.playing progress::-webkit-progress-bar {
+:is(.playing, .knock) progress::-webkit-progress-bar {
   background: #eeebf9;
 }
-.playing progress::-webkit-progress-value {
+:is(.playing, .knock) progress::-webkit-progress-value {
   background: #7954ed;
   border-radius: 10px;
 }
@@ -1284,4 +1284,837 @@ form select {
   border-radius: 10px;
   border: 1px solid #cac1f0;
   margin-bottom: 12px;
+}
+
+/* Shared navigation and match setup */
+:root {
+  --ink: #251c49;
+  --violet: #6039d6;
+  --paper: #f7f6ff;
+  --line: #e4e1f1;
+  --muted: #655e7b;
+  --lime: #c7fc79;
+  --banner:
+    repeating-linear-gradient(116deg, transparent 0 64px, #ffffff06 65px 108px),
+    linear-gradient(120deg, #251954, #5330b6);
+}
+header {
+  position: relative;
+  z-index: 5;
+}
+nav {
+  position: relative;
+}
+.friendsPanel summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  list-style: none;
+}
+.friendsPanel summary::-webkit-details-marker {
+  display: none;
+}
+.friendsPanel summary:after {
+  content: "+";
+  margin-left: auto;
+  font-size: 18px;
+}
+.friendsPanel[open] summary:after {
+  content: "−";
+}
+.friendsPanel summary em {
+  font-style: normal;
+}
+.friendsPanel summary svg {
+  margin: 0;
+}
+.friendsPanel mark {
+  border-radius: 30px;
+  color: white;
+  background: var(--violet);
+  padding: 1px 7px;
+}
+nav .compactFriends {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  flex: none;
+}
+.compactFriends summary {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.compactFriends summary:after {
+  display: none;
+}
+.compactFriends[open] summary,
+.compactFriends summary:hover {
+  background: #eee9ff;
+}
+.compactFriends .friendBody {
+  position: absolute;
+  top: 90%;
+  right: 3%;
+  width: min(390px, 94%);
+  max-height: 75vh;
+  overflow: auto;
+  padding: 20px;
+  background: white;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 60px #27134d26;
+}
+.friendBody p strong {
+  letter-spacing: 0.06em;
+  color: var(--violet);
+}
+.friendBody small,
+.knock .friendBody small {
+  color: var(--muted);
+  letter-spacing: 0;
+  font-size: 13px;
+  text-transform: none;
+}
+.friendLine button:disabled {
+  opacity: 0.55;
+}
+.lastGame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  background: #eeeaff;
+  border-radius: 14px;
+  margin: 0 0 16px;
+  font-weight: 700;
+  font-size: 14px;
+  color: #4f3299;
+}
+.lastGame svg {
+  flex: none;
+}
+.deckPanel.sharedDeck,
+.knock.hostRoom {
+  max-width: 1000px;
+}
+.deckPanel h3,
+.knock h3 {
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+.deckPanel .difficulty h3,
+.modes h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+.difficulty {
+  margin: 20px 0;
+}
+.difficulty .levels {
+  margin: 0;
+}
+.difficulty button {
+  border-radius: 14px;
+}
+.modes h3 svg {
+  color: var(--violet);
+  width: 22px;
+}
+.sharedDeck .modes {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr;
+  gap: 18px;
+}
+.liveSetup,
+.ownPace,
+.hostRoom .roster {
+  border-radius: 18px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+.liveSetup,
+.hostRoom .roster {
+  background: var(--paper);
+}
+.battleControls,
+.battleLabels {
+  display: grid;
+  grid-template-columns: 1fr 1.11fr;
+  gap: 10px;
+}
+.battleLabels span {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.battleSwitch {
+  margin: 5px 0;
+  gap: 2px;
+  background: #eae6f9;
+  border-radius: 11px;
+  padding: 3px;
+}
+.battleSwitch button {
+  font-size: 13px;
+  justify-content: center;
+  padding: 9px 4px;
+  border-radius: 9px;
+}
+.battleSwitch button[aria-pressed="true"] {
+  background: #fff;
+  color: #4c29bf;
+  box-shadow: 0 1px 4px #33225426;
+}
+.ruleLine {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 8px 0 15px;
+}
+.modes .mode {
+  gap: 12px;
+  padding: 14px;
+  font-size: 16px;
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  margin: 10px 0 0;
+  min-height: 76px;
+}
+.modes .mode small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.modes .mode > svg:first-child {
+  background: #f0ebff;
+  border-radius: 12px;
+  padding: 9px;
+  width: 42px;
+  height: 42px;
+}
+.modes .mode:hover {
+  background: #f3efff;
+  border-color: #c7b6ff;
+}
+.modes .mode.create,
+.knock .launch {
+  color: white;
+  background: var(--violet);
+  border-color: transparent;
+  box-shadow: 0 3px #412394;
+}
+.modes .mode.create svg {
+  color: var(--lime);
+}
+.modes .mode.create > svg:first-child {
+  background: #ffffff1c;
+}
+.modes .mode.create small {
+  color: #f4f1ff;
+}
+.modes .mode.create:hover,
+.knock .launch:hover:not(:disabled) {
+  background: #4b27b7;
+}
+.deckRanks {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.deckRanks h2 {
+  font-size: 21px;
+  margin: 0 0 8px;
+}
+.deckRanks p {
+  color: var(--muted);
+  font-size: 14px;
+}
+section button:focus-visible {
+  outline-color: #5934cb;
+}
+.hero button:focus-visible {
+  outline-color: white;
+}
+
+/* Lobby */
+.hostRoom {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 0 24px;
+  align-items: start;
+}
+.knock .liveStrip:first-child,
+.knock .roomHead,
+.hostRoom > [role="alert"] {
+  grid-column: 1/-1;
+}
+.knock .liveStrip:first-child {
+  background: var(--banner);
+  border-radius: 17px 17px 0 0;
+  padding: 19px 24px 0;
+  justify-content: flex-start;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.knock .liveStrip:first-child span {
+  margin-left: auto;
+  letter-spacing: 0;
+  border-radius: 20px;
+  background: #ffffff21;
+  padding: 4px 12px;
+  color: white;
+}
+.knock .roomHead {
+  background: var(--banner);
+  border-radius: 0 0 17px 17px;
+  padding: 6px 24px 22px;
+  color: white;
+  margin-bottom: 20px;
+}
+.roomHead h2 {
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: -0.045em;
+  margin: 0;
+  line-height: 1.12;
+}
+.matchFacts {
+  display: flex;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.matchFacts span {
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  color: #f4f1ff;
+}
+.matchFacts svg {
+  width: 16px;
+  height: 16px;
+  color: var(--lime);
+}
+.inviteHub {
+  min-width: 0;
+}
+.knock .inviteHub > h3,
+.knock .roster h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+.knock .rules,
+.knock .readyLine {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 8px 0 14px;
+}
+.inviteHub .friendsPanel {
+  margin: 12px 0;
+  padding: 11px 15px;
+  font-size: 14px;
+}
+.knock .phoneInvite:not(.enabled) {
+  background: white;
+  display: block;
+  border: 1px solid var(--line);
+  padding: 12px 15px;
+  border-radius: 15px;
+}
+.knock .phoneInvite:not(.enabled):hover {
+  border-color: #b2a0f5;
+}
+.knock .phoneInvite:not(.enabled) .primary {
+  background: none;
+  color: #4927ac;
+  margin: 0;
+  padding: 2px 0;
+  box-shadow: none;
+  font-size: 15px;
+  text-align: left;
+  transform: none;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.knock .phoneInvite:not(.enabled) .primary:after {
+  content: "→";
+  margin-left: auto;
+}
+.knock .phoneInvite:not(.enabled) .primary svg {
+  margin: 0;
+}
+.knock .inviteHub small,
+.knock .retryPanel small {
+  font-weight: 500;
+  display: block;
+  color: var(--muted);
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.45;
+  font-size: 13px;
+  margin: 5px 0 0;
+}
+.knock .localLink {
+  font-size: 14px;
+  color: var(--violet);
+  padding: 6px 0;
+}
+.knock .launch {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  margin: 12px 0 0;
+}
+.knock .launch:disabled {
+  background: #e4dff3;
+  box-shadow: none;
+  color: #62587b;
+}
+.knock .exitRoom {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 8px 0;
+}
+.liveRow {
+  gap: 10px;
+  padding: 12px 0;
+  border-color: var(--line);
+}
+.liveRow i {
+  display: grid;
+  place-items: center;
+  background: #e8deff;
+  color: #4d29b3;
+  font-style: normal;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 11px;
+}
+.liveRow[data-self="true"] i {
+  background: var(--lime);
+  color: #2f5110;
+}
+.liveRow b {
+  margin-right: auto;
+}
+.liveRow span {
+  font-size: 13px;
+  flex-wrap: wrap;
+  justify-content: end;
+  max-width: 44%;
+  gap: 4px;
+}
+.liveRow button {
+  padding: 3px 4px;
+}
+.knock:not(.pregame) .roomHead {
+  padding-bottom: 15px;
+}
+.knock:not(.pregame) .roomHead h2 {
+  font-size: 22px;
+}
+.knockQuestion .choice {
+  align-items: center;
+}
+.knockQuestion .choice b {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+}
+.phonePage {
+  max-width: 740px;
+  padding-top: 12px;
+}
+.phonePage h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 24px;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+.phoneTitle svg {
+  background: var(--violet);
+  border-radius: 11px;
+  padding: 7px;
+  color: white;
+  width: 36px;
+  height: 36px;
+  transform: rotate(-6deg);
+}
+.phonePage form {
+  padding: clamp(18px, 5vw, 32px);
+  margin: 24px auto;
+  box-shadow: 0 12px 45px #2c185b0d;
+}
+.phonePage form h2 {
+  background: var(--banner);
+  padding: 24px;
+  margin: 0 0 20px;
+  border-radius: 16px;
+  color: white;
+  font-size: 26px;
+  letter-spacing: -0.045em;
+}
+.phonePage form label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.phonePage form input,
+.phonePage form select {
+  font-size: 16px;
+  background: white;
+}
+.phonePage form .joinPin {
+  font-size: 27px;
+  letter-spacing: 0.17em;
+  font-weight: 800;
+  text-align: center;
+  background: var(--paper);
+}
+.phonePage .joinPin::placeholder {
+  letter-spacing: 0;
+  font-size: 19px;
+}
+.phonePage form button.primary {
+  width: 100%;
+  justify-content: center;
+}
+.phonePage form p {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 15px;
+}
+@media (max-width: 970px) {
+  .sharedDeck .modes,
+  .hostRoom {
+    grid-template-columns: 1fr;
+  }
+  .knock.hostRoom,
+  .deckPanel.sharedDeck {
+    max-width: 680px;
+  }
+  .hostRoom .roster {
+    margin-top: 16px;
+  }
+  nav .compactFriends summary em {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  nav {
+    gap: 6px;
+  }
+  .compactFriends summary {
+    padding: 8px;
+  }
+  nav .compactFriends .friendBody {
+    font-size: 14px;
+  }
+  nav .friendBody span {
+    display: flex;
+  }
+  .deckPanel.sharedDeck,
+  .knock {
+    padding: 14px;
+  }
+  .liveSetup,
+  .ownPace,
+  .hostRoom .roster {
+    padding: 14px;
+  }
+  .modes .mode {
+    padding: 12px;
+    gap: 10px;
+  }
+  .modes .mode > svg:first-child {
+    padding: 7px;
+    width: 34px;
+    height: 34px;
+  }
+  .battleControls {
+    display: block;
+  }
+  .battleSwitch button {
+    font-size: 14px;
+    padding: 10px;
+  }
+  .battleLabels {
+    display: none;
+  }
+  .knock .liveStrip:first-child {
+    padding: 12px 14px 0;
+  }
+  .knock .roomHead {
+    padding: 8px 14px 15px;
+  }
+  .matchFacts {
+    gap: 6px 12px;
+  }
+  .matchFacts span {
+    font-size: 12px;
+  }
+  .hostRoom .roster {
+    grid-row: 3;
+    margin: 0 0 16px;
+  }
+  .knock .inviteHub > h3 {
+    margin-top: 8px;
+  }
+}
+.modes .mode.ranked svg {
+  color: var(--violet);
+}
+.logo,
+.rankButton {
+  white-space: nowrap;
+  flex: none;
+}
+.compactFriends summary {
+  position: relative;
+}
+.friendBody .copyFriend {
+  vertical-align: middle;
+  display: inline-flex;
+  padding: 7px;
+  color: var(--violet);
+}
+.friendBody [role="status"] {
+  color: #4e32ab;
+  font-size: 14px;
+  font-weight: 700;
+}
+.knock .liveStrip:first-child,
+.knock .roomHead {
+  background: linear-gradient(90deg, #271951, #5330b6);
+}
+.knock .liveStrip:not(:first-child) {
+  background: #f3efff;
+  color: #432890;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.knock .liveStrip:not(:first-child) span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.knock .liveTime {
+  display: block;
+  margin: 8px 0 16px;
+  height: 7px;
+}
+.knockQuestion h3 {
+  font-size: clamp(19px, 3vw, 25px);
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+.knockQuestion .choice,
+.playing .choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 15px;
+  min-height: 60px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.knockQuestion .choice b,
+.playing .choice b {
+  font-size: 14px;
+  font-weight: 800;
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+:is(.knockQuestion, .playing) .choice:nth-of-type(2) b {
+  background: #ddf6ed;
+  color: #106347;
+}
+:is(.knockQuestion, .playing) .choice:nth-of-type(3) b {
+  background: #ffead7;
+  color: #924409;
+}
+:is(.knockQuestion, .playing) .choice:nth-of-type(4) b {
+  background: #deedff;
+  color: #245698;
+}
+.knockQuestion .choice strong {
+  font-size: 13px;
+  margin-left: auto;
+}
+.knock .choice[data-wrong="true"] {
+  color: #93252b;
+  background: #fff0f0;
+  border-color: #e2898c;
+}
+.knock .choice[data-correct="true"] {
+  background: #edffdb;
+  color: #28561b;
+  border-color: #83b255;
+}
+.knock
+  .choice[aria-pressed="true"]:not([data-correct="true"]):not(
+    [data-wrong="true"]
+  )
+  b {
+  background: var(--violet);
+  color: white;
+}
+@media (max-width: 480px) {
+  nav > span {
+    display: none;
+  }
+  nav .compactFriends summary {
+    padding: 8px;
+  }
+  nav .compactFriends mark {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    font-size: 10px;
+    padding: 1px 5px;
+  }
+  nav .rankButton {
+    font-size: 12px;
+    gap: 4px;
+    padding: 8px;
+  }
+  nav .logo {
+    font-size: 17px;
+  }
+  .knockQuestion .choice,
+  .playing .choice {
+    font-size: 15px;
+    gap: 9px;
+    padding: 10px;
+  }
+  .knock .liveStrip:not(:first-child) {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .knock .choice strong {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  nav {
+    padding-inline: 10px;
+    gap: 3px;
+  }
+  nav .logo {
+    font-size: 16px;
+    gap: 4px;
+  }
+  nav .rankButton svg:first-child {
+    display: none;
+  }
+}
+.knock .choice strong,
+.playing .choice strong {
+  white-space: nowrap;
+  flex: none;
+}
+.knock progress[data-urgent="true"]::-webkit-progress-value {
+  background: #c84e32;
+}
+.knock .liveStrip:first-child {
+  margin-bottom: -1px;
+}
+.phoneInvite.enabled > div {
+  flex: 1;
+  min-width: min(200px, 100%);
+}
+.phoneInvite.enabled button {
+  font-size: 14px;
+  padding: 6px 0;
+  margin-right: 12px;
+}
+.phoneInvite.enabled output {
+  display: block;
+}
+.phoneInvite.enabled .projectCode button {
+  padding: 10px 18px;
+}
+.playerForm {
+  padding: clamp(20px, 4vw, 32px);
+  box-shadow: 0 14px 40px #261e4912;
+}
+.playerBanner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 24px;
+  background: var(--banner);
+  border-radius: 16px;
+  color: white;
+}
+.playerBanner svg {
+  width: 30px;
+  height: 30px;
+  color: var(--lime);
+  flex: none;
+}
+.playerBanner h2 {
+  margin: 0;
+  letter-spacing: -0.05em;
+}
+.playerForm p {
+  color: var(--muted);
+  margin: 18px 0;
+}
+.playerForm label {
+  font-size: 14px;
+  font-weight: 750;
+}
+.playerForm button {
+  display: flex;
+  margin: 8px auto 0;
+  justify-content: center;
+}
+.playerForm button.primary {
+  width: 100%;
+}
+.playerForm button[type="button"] {
+  color: #5131ad;
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .phonePage:has(.knock) h1 {
+    font-size: 19px;
+    margin: 10px auto;
+  }
+  .phonePage:has(.knock) h1 svg {
+    width: 30px;
+    height: 30px;
+  }
+  .phonePage p.phoneTitle {
+    font-size: 14px;
+    margin: 6px auto;
+  }
+  .knock .liveKeys {
+    display: none;
+  }
+  .knockQuestion .choice strong {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .knockQuestion .choice[data-wrong="true"] b {
+    color: white;
+    background: #ad363b;
+  }
+  .knockQuestion .choice[data-correct="true"] b {
+    color: white;
+    background: #39782d;
+  }
 }

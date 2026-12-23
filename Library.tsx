@@ -226,13 +226,13 @@ export function Library<T extends Deck>({
     <>
       <section className="hero">
         <div className="intro">
-          <small>7 questions &nbsp; / &nbsp; 15 seconds each</small>
+          <small>7 questions &nbsp; / &nbsp; up to 16 players</small>
           <h1>
             Pick a deck.
             <br />
             <i>Play to win.</i>
           </h1>
-          <p>Practice solo or play a ranked duel.</p>
+          <p>Practice solo, duel a friend or join a live Knockout.</p>
           <button className="primary" onClick={create}>
             <Plus size={19} />
             New deck
