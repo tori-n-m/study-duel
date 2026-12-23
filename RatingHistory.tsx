@@ -8,6 +8,7 @@ type Report = {
     after: number;
     place?: number;
     entrants?: number;
+    roomCode?: string;
     rivalRating: number;
     rival: string;
     score: number;
@@ -110,6 +111,16 @@ export function RatingHistory({
                           <time>
                             {new Date(row.finished).toLocaleDateString()}
                           </time>
+                          {row.roomCode && (
+                            <a
+                              className="block underline font-bold"
+                              href={
+                                "/?room=" + encodeURIComponent(row.roomCode)
+                              }
+                            >
+                              Review Knockout
+                            </a>
+                          )}
                         </div>
                         <div>
                           <b

@@ -27,6 +27,7 @@ export function PhoneJoin() {
     name?: string;
     rating?: number;
     resume?: string;
+    recent?: string;
     title?: string;
   }>({});
   const [player, set] = useState<{ name: string; rating: number }>(),
@@ -78,6 +79,14 @@ export function PhoneJoin() {
             <p>
               Playing as <strong>{profile.name}</strong> · {profile.rating} Elo
             </p>
+          )}
+          {profile.recent && (
+            <a
+              href={"/join?pin=" + profile.recent}
+              className="block underline font-bold my-4"
+            >
+              Review last Knockout
+            </a>
           )}
           {profile.resume && (
             <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>

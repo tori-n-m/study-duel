@@ -385,6 +385,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   expect((await response.json()).history).toMatchObject([
     { entrants: 2, place: expect.any(Number) },
   ]);
+  const resultURL = guest.url();
+  await guest.goto("/");
+  await guest.getByRole("button", { name: /Rating history/ }).click();
+  await guest.getByRole("link", { name: "Review Knockout" }).click();
+  await expect(guest).toHaveURL(resultURL);
+  await expect(guest.locator(".liveResult")).toContainText("Elo");
+  await guest.getByText(/Review answers/).click();
+  await expect(guest.locator(".answer-review").first()).toBeVisible();
   await guest.close();
 });
 

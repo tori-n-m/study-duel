@@ -62,6 +62,17 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
       if (b.action === "profile") {
         if (!name) return res.json({});
         const active = live.current(name);
+        const last = db
+          .prepare(
+            "SELECT match_id FROM ratings WHERE player=? ORDER BY rowid DESC LIMIT 1",
+          )
+          .get(name);
+        const recent =
+          last &&
+          [...links].find(
+            ([, link]) =>
+              link.code === last.match_id && link.expires > Date.now(),
+          )?.[0];
         const resume =
           active &&
           [...links].find(
@@ -73,6 +84,7 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
           rating: db.prepare("SELECT rating FROM users WHERE name=?").get(name)
             ?.rating,
           resume,
+          recent,
           title: active?.title,
         });
       }
