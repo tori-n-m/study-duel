@@ -107,3 +107,22 @@ it("checks statistics answer sets and distinguishes variance from standard devia
   }
   expect(cases).toBeGreaterThan(0);
 });
+it("covers negative floor division and string concatenation in programming practice", async () => {
+  const { quantitative } = await import("./curriculum/quantitative");
+  const cards = problems(quantitative.Programming, 200);
+  let cases = 0;
+  for (const card of cards) {
+    expect(new Set(card.choices).size).toBe(4);
+    expect(card.family).toMatch(/^fixed:/);
+    const division = /^Evaluate -(\d+) \/\/ 4/.exec(card.prompt);
+    if (division) {
+      cases++;
+      const quotient = -Number(division[1]) / 4;
+      expect(card.choices[card.answer]).toBe(String(Math.floor(quotient)));
+      expect(card.choices).toContain(String(Math.trunc(quotient)));
+    }
+    const concat = /^Find int\('(\d+)'/.exec(card.prompt);
+    if (concat) expect(card.choices[card.answer]).toBe(concat[1] + "3");
+  }
+  expect(cases).toBeGreaterThan(0);
+});

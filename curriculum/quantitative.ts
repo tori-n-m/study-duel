@@ -233,6 +233,7 @@ quantitative.Programming = {
       "Python: " + (i + 12) + " - 4 * 2 = ?",
       i + 4,
       "Multiply 4 by 2 before subtracting.",
+      [2 * (i + 8), i + 8, i + 12],
     ],
     (i) => [
       "What does len(range(" + i + ", " + (3 * i + 4) + ")) return?",
@@ -250,11 +251,13 @@ quantitative.Programming = {
       "Evaluate " + (i + 1) + " ** 2 in Python.",
       (i + 1) ** 2,
       "The double asterisk raises a number to a power.",
+      [i + 1, (i + 1) ** 3, i === 1 ? 1 : 2 * (i + 1)],
     ],
     (i) => [
       "What does sum([" + i + ", 4, 7]) return?",
       i + 11,
       "Add the three list entries.",
+      [i + 4, i + 7, 11 + i + 1],
     ],
     (i) => [
       "Find len('ab' * " + i + ") in Python.",
@@ -268,6 +271,7 @@ quantitative.Programming = {
       "What does sum(range(" + (i + 2) + ")) return?",
       ((i + 1) * (i + 2)) / 2,
       "Add integers from 0 through " + (i + 1) + ".",
+      [(i * (i + 1)) / 2, ((i + 2) * (i + 3)) / 2, 0],
     ],
     (i) => [
       "Evaluate (" + (i + 1) + " * 5 + 1) % 13 in Python.",
@@ -283,21 +287,33 @@ quantitative.Programming = {
       "Find list(range(1, " + (i + 8) + "))[-3].",
       i + 5,
       "The last item is " + (i + 7) + ". Move two positions back.",
+      [i + 4, i + 6, i + 7],
     ],
     (i) => [
       "Evaluate len(list(range(" + (2 * i + 5) + "))[::2]).",
       i + 3,
       "Count the even integers starting at zero below " + (2 * i + 5) + ".",
+      [i + 2, 2 * i + 5, i + 4],
     ],
     (i) => [
       "If f(x) returns 2*x+1, find f(f(" + i + ")).",
       4 * i + 3,
-      "Apply the function twice to get 4x + 3.",
+      "The first call returns " +
+        (2 * i + 1) +
+        ". Double it and add 1 to get " +
+        (4 * i + 3) +
+        ".",
+      [2 * i + 1, 4 * i + 1, 4 * i + 2],
     ],
     (i) => [
       "Find int('" + i + "' + '3') in Python.",
       10 * i + 3,
-      "Concatenate as text, then convert the result to an integer.",
+      "The strings join to form '" +
+        i +
+        "3'. Converting this text gives " +
+        (10 * i + 3) +
+        ".",
+      [i + 3, 10 * i, 10 * i + 30],
     ],
   ],
   Hard: [
@@ -319,21 +335,29 @@ quantitative.Programming = {
       "Find sum([True, False, True] * " + i + ") in Python.",
       2 * i,
       "True counts as 1 and False as 0. Each repetition adds two.",
+      [i, 3 * i, 0],
     ],
     (i) => [
       "Evaluate -" + (i * 4 + 1) + " // 4 in Python.",
       -i - 1,
-      "Floor division rounds toward negative infinity.",
+      "The quotient is −" +
+        i +
+        ".25. Python rounds down to −" +
+        (i + 1) +
+        ", not toward zero.",
+      [-i, i, i + 1],
     ],
     (i) => [
       "For f(n) = n + f(n-2) with f(0)=0, find f(" + 2 * i + ").",
       i * (i + 1),
       "Sum the even integers from 2 to " + 2 * i + ".",
+      [(i * (i + 1)) / 2, 0, 2 * i * (i + 1)],
     ],
     (i) => [
       "Evaluate sum(map(len, ['a', 'abc'] * " + i + ")).",
       4 * i,
       "Each repeated pair has lengths 1 and 3.",
+      [i, 2 * i, 3 * i],
     ],
   ],
 };
