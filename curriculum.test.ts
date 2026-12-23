@@ -74,3 +74,19 @@ it("keeps College Algebra distractors distinct and includes common sign and oper
     }
   }
 });
+it("tests calculus misconceptions without duplicate choices or missing chain factors", () => {
+  const cards = problems(math.Calculus, 200);
+  let chain = 0;
+  for (const card of cards) {
+    expect(new Set(card.choices).size).toBe(4);
+    expect(card.family).toMatch(/^fixed:/);
+    const match = /^If y = \(2x \+ (\d+)\)²/.exec(card.prompt);
+    if (match) {
+      chain++;
+      const inner = 4 + Number(match[1]);
+      expect(card.choices[card.answer]).toBe(String(4 * inner));
+      expect(card.choices).toContain(String(2 * inner));
+    }
+  }
+  expect(chain).toBeGreaterThan(0);
+});
