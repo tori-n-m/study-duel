@@ -416,3 +416,35 @@ it.each([true, false])(
     expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(0);
   },
 );
+it.each(["leave", "remove"])(
+  "avoids an immediate random rematch after %s but keeps invitations available",
+  (action) => {
+    const { game, act } = setup();
+    act("a", "leave");
+    act("b", "leave");
+    const queue = request.parse({
+      action: "random",
+      deck: "x",
+      duel: true,
+      casual: true,
+    });
+    const code = game.play("a", queue, 1).code;
+    expect(game.play("b", queue, 2).code).toBe(code);
+    const response = game.play(
+      action === "leave" ? "b" : "a",
+      request.parse({ action, code, target: "b" }),
+      3,
+    );
+    expect(response).not.toHaveProperty("error");
+    const other = game.play("b", queue, 4).code;
+    expect(other).not.toBe(code);
+    game.play("b", request.parse({ action: "leave", code: other }), 5);
+    expect(
+      game.play("b", request.parse({ action: "join", code }), 6),
+    ).toMatchObject({ host: "a" });
+    game.play("b", request.parse({ action: "leave", code }), 7);
+    const view = game.play("a", request.parse({ action: "view", code }), 61000);
+    expect(view).not.toHaveProperty("skipSearch");
+    expect(game.play("b", queue, 61001).code).toBe(code);
+  },
+);

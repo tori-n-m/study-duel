@@ -18,6 +18,7 @@ type Room = {
   duel?: boolean;
   casual?: boolean;
   queueUntil?: number;
+  skipSearch?: { name: string; until: number }[];
   rematch?: string;
   abandoned?: boolean;
   code: string;
@@ -217,6 +218,9 @@ export function arena(
             .map((row) => JSON.parse(String(row.state)) as Room)
             .filter(
               (r) =>
+                !r.skipSearch?.some(
+                  (entry) => entry.name === name && entry.until > now,
+                ) &&
                 !!r.duel === !!b.duel &&
                 !!r.casual === !!b.casual &&
                 r.players.length < (r.duel ? 2 : 16),
@@ -364,7 +368,17 @@ export function arena(
         r.queueUntil = b.action === "pauseSearch" ? 0 : now + 12000;
         save(r);
       }
+      // Avoid immediately matching someone back into the same lobby.
+      // A deliberate invitation or code join still works.
+      function skipNextSearch(playerName: string) {
+        if (r.queueUntil === undefined) return;
+        r.skipSearch = (r.skipSearch ?? []).filter(
+          (entry) => entry.until > now && entry.name !== playerName,
+        );
+        r.skipSearch.push({ name: playerName, until: now + 60000 });
+      }
       if (b.action === "leave" && waiting) {
+        skipNextSearch(name);
         r.players = r.players.filter((p) => p !== me);
         if (r.players.length) save(r);
         else db.prepare("DELETE FROM rooms WHERE code=?").run(r.code);
@@ -406,6 +420,7 @@ export function arena(
           return {
             error: "Only the host can remove an unready guest before play.",
           };
+        skipNextSearch(guest.name);
         r.players = r.players.filter((p) => p !== guest);
         save(r);
       }
@@ -453,6 +468,7 @@ export function arena(
             answer: order.indexOf(card.answer),
           };
         });
+        delete r.skipSearch;
         ask(r, now);
         save(r);
       }
