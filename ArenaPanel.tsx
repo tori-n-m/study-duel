@@ -51,6 +51,7 @@ export function Arena({
 }) {
   const [room, set] = useState<State>(),
     [error, warn] = useState(""),
+    [notice, notify] = useState(""),
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
   const [expanded, expand] = useState<number>();
@@ -73,7 +74,10 @@ export function Arena({
   const remaining = Math.max(0, Math.ceil(deadline - clock));
   async function send(action: string, choice?: number, target?: string) {
     const token = ++seq.current;
-    if (action !== "view") lock(true);
+    if (action !== "view") {
+      lock(true);
+      notify("");
+    }
     try {
       const next = await api("arena", {
         action,
@@ -99,6 +103,7 @@ export function Arena({
       const timed = next.phase === "question" || next.phase === "review";
       const samePhase =
         room?.index === next.index && room?.phase === next.phase;
+      if (!samePhase) notify("");
       setDeadline(
         timed
           ? Math.min(
@@ -132,10 +137,12 @@ export function Arena({
           );
         } else {
           retryCount(0);
-          warn((e as Error).message);
+          if (action === "view") warn((e as Error).message);
+          else notify((e as Error).message);
           // A rejected view can mean the room expired or access ended.
           // Remove stale controls and stop polling until the player retries.
           if (action === "view") {
+            notify("");
             set(undefined);
             setDeadline(0);
             return;
@@ -214,6 +221,14 @@ export function Arena({
       {error && !done && (
         <div role="alert">
           {error} <button onClick={() => send("view")}>Retry</button>
+        </div>
+      )}
+      {notice && !error && !done && (
+        <div role="alert">
+          {notice}{" "}
+          <button type="button" onClick={() => notify("")}>
+            Dismiss
+          </button>
         </div>
       )}
       {!room && !error && <p>Connecting…</p>}
@@ -323,9 +338,11 @@ export function Arena({
                             );
                             try {
                               await navigator.clipboard.writeText(message);
+                              notify("");
                               copy(true);
                             } catch {
-                              warn(
+                              copy(false);
+                              notify(
                                 "Select the address and code above to copy them.",
                               );
                             }
@@ -358,9 +375,13 @@ export function Arena({
                               await navigator.clipboard.writeText(
                                 location.href,
                               );
+                              notify("");
                               copy(true);
                             } catch {
-                              warn("Copy the room URL from your address bar.");
+                              copy(false);
+                              notify(
+                                "Copy the room URL from your address bar.",
+                              );
                             }
                           }}
                         >

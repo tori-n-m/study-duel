@@ -800,6 +800,21 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.getByText("Join duel").click();
   await expect(guest.getByText("Ready to play")).toBeVisible();
   await guest.route("**/api/arena", (route) =>
+    route.request().postDataJSON().action === "ready"
+      ? route.fulfill({ status: 400, json: { error: "Unable to mark ready." } })
+      : route.continue(),
+  );
+  await guest.getByText("Ready to play").click();
+  await expect(guest.getByRole("alert")).toContainText("Unable to mark ready.");
+  await guest.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/arena") &&
+      response.request().postDataJSON().action === "view",
+  );
+  await guest.getByRole("button", { name: "Dismiss", exact: true }).click();
+  await expect(guest.getByRole("alert")).toHaveCount(0);
+  await guest.unroute("**/api/arena");
+  await guest.route("**/api/arena", (route) =>
     route.fulfill({ status: 400, json: { error: "Lobby expired." } }),
   );
   await expect(guest.getByRole("alert")).toContainText("Lobby expired.");
