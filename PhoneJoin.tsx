@@ -14,16 +14,24 @@ async function post(op: string, body: object) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+  }).catch(() => {
+    throw new TypeError("Connection lost. Check your network and try again.");
   });
   if (res.status === 429)
     throw Error("Too many attempts. Try again in a minute.");
-  const data = await res.json();
+  const data = await res.json().catch(() => {
+    throw new TypeError(
+      "Join page unavailable. Check that the host is still online.",
+    );
+  });
   if (!res.ok) throw Error(data.error || "Unable to connect.");
   return data;
 }
 export function PhoneJoin() {
   const [pin, change] = useState(
-    new URLSearchParams(location.search).get("pin") ?? "",
+    () =>
+      new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
+      "",
   );
   const [profile, remember] = useState<{
     decks?: { id: string; title: string }[];
@@ -36,9 +44,11 @@ export function PhoneJoin() {
   }>({});
   const [player, set] = useState<{ name: string; rating: number }>(),
     [error, warn] = useState(""),
-    [busy, lock] = useState(false);
+    [queueError, queueWarn] = useState(""),
+    [busy, lock] = useState<"join" | "queue">();
   async function enter(action: string, nickname?: string) {
-    lock(true);
+    lock("join");
+    warn("");
     try {
       const data = await post("phone", { action, code: pin, nickname });
       history.replaceState(null, "", "/join?pin=" + pin);
@@ -46,13 +56,15 @@ export function PhoneJoin() {
     } catch (e) {
       if (action === "enter") warn((e as Error).message);
     } finally {
-      lock(false);
+      lock(undefined);
     }
   }
   useEffect(() => {
     void post("phone", { action: "profile" })
       .then(remember)
-      .catch(() => warn("Check your Wi-Fi connection and try again."));
+      .catch(() =>
+        warn("Couldn’t load your profile. Check your connection and reload."),
+      );
     if (/^\d{6}$/.test(pin)) void enter("resume");
   }, []);
   return (
@@ -84,17 +96,20 @@ export function PhoneJoin() {
           <h2>Join a live game</h2>
           <p className="bookmarkTip">
             Use this page for each game.{" "}
-            <a
-              href="/join"
+            <button
+              type="button"
+              disabled={!!busy}
+              className="underline"
               onClick={(e) => {
                 e.preventDefault();
                 change("");
+                warn("");
                 history.replaceState(null, "", "/join");
                 document.querySelector<HTMLInputElement>(".joinPin")?.focus();
               }}
             >
               Clear code
-            </a>
+            </button>
           </p>
           {profile.name && (
             <p>
@@ -120,6 +135,7 @@ export function PhoneJoin() {
               autoComplete="off"
               className="joinPin"
               inputMode="numeric"
+              disabled={!!busy}
               required
               pattern="[0-9]{6}"
               value={pin}
@@ -134,14 +150,17 @@ export function PhoneJoin() {
               Nickname
               <input
                 name="nickname"
+                disabled={!!busy}
+                autoCapitalize="none"
+                spellCheck={false}
                 autoComplete="off"
                 placeholder="First visit only"
                 maxLength={14}
               />
             </label>
           )}
-          <button disabled={busy} className="primary">
-            Join game
+          <button disabled={!!busy} className="primary">
+            {busy === "join" ? "Connecting…" : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
           <p>
@@ -161,6 +180,8 @@ export function PhoneJoin() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 const d = new FormData(e.currentTarget);
+                lock("queue");
+                queueWarn("");
                 try {
                   const result = await post("phone", {
                     action: "random",
@@ -171,7 +192,8 @@ export function PhoneJoin() {
                   });
                   location.href = "/join?pin=" + result.code;
                 } catch (err) {
-                  warn((err as Error).message);
+                  queueWarn((err as Error).message);
+                  lock(undefined);
                 }
               }}
             >
@@ -208,7 +230,10 @@ export function PhoneJoin() {
                   <option>Competitive</option>
                 </select>
               </label>
-              <button className="primary">Find players</button>
+              <button disabled={!!busy} className="primary">
+                {busy === "queue" ? "Finding players…" : "Find players"}
+              </button>
+              {queueError && <p role="alert">{queueError}</p>}
             </form>
           )}
         </>

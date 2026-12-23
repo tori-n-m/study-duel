@@ -2124,7 +2124,7 @@ section button:focus-visible {
 }
 .fixedSetup summary,
 .fixedSetup a,
-.bookmarkTip a {
+.bookmarkTip button {
   cursor: pointer;
   font-weight: 700;
   color: #5433bb;

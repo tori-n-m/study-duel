@@ -606,6 +606,22 @@ test("one shared join address routes two different live codes", async ({
     expect(codes).not.toContain(pin);
     codes.push(pin);
     await visitor.goto("http://127.0.0.1:5301/join");
+    if (host === second) {
+      await visitor.route("**/api/phone", (route) =>
+        route.request().postDataJSON().action === "random"
+          ? route.abort()
+          : route.continue(),
+      );
+      await visitor.getByText("Find players").click();
+      await expect(
+        visitor
+          .locator("form")
+          .filter({ hasText: "Random battle" })
+          .getByRole("alert"),
+      ).toContainText("Connection lost");
+      await expect(visitor.getByText("Find players")).toBeEnabled();
+      await visitor.unroute("**/api/phone");
+    }
     await visitor.getByLabel("Game code").fill(pin);
     if (host === page) await visitor.getByLabel("Nickname").fill("River");
     await visitor.getByText("Join game").click();
