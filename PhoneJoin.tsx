@@ -33,6 +33,13 @@ export function PhoneJoin() {
       new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
       "",
   );
+  const [preview, showPreview] = useState<{
+    pin: string;
+    title: string;
+    level: string;
+    casual: boolean;
+    duel: boolean;
+  }>();
   const [profile, remember] = useState<{
     decks?: { id: string; title: string }[];
     name?: string;
@@ -46,6 +53,23 @@ export function PhoneJoin() {
     [error, warn] = useState(""),
     [queueError, queueWarn] = useState(""),
     [busy, lock] = useState<"join" | "queue">();
+  useEffect(() => {
+    if (player || busy || pin.length !== 6) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      void post("phone", { action: "preview", code: pin })
+        .then((data) => {
+          if (active) showPreview({ ...data, pin });
+        })
+        .catch(() => {
+          if (active) showPreview(undefined);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [pin, player, busy]);
   async function enter(action: string, nickname?: string) {
     lock("join");
     warn("");
@@ -145,6 +169,19 @@ export function PhoneJoin() {
               }
             />
           </label>
+          {preview && preview.pin === pin && (
+            <div role="status" className="lobbyPreview">
+              <strong>{preview.title}</strong>
+              <span>
+                {preview.duel ? "Duel" : "Knockout"} · {preview.level}
+              </span>
+              <span>
+                {preview.casual
+                  ? "Casual · No Elo change"
+                  : "Competitive · Elo at stake"}
+              </span>
+            </div>
+          )}
           {!profile.name && (
             <label>
               Nickname

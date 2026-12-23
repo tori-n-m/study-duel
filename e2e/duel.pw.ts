@@ -569,6 +569,11 @@ test("casual live duel invites a friend and online mode isolates the game server
   const online = await browser.newPage();
   await online.goto("http://127.0.0.1:5301/join?pin=" + pin);
   await expect(online.getByLabel("Game code")).toHaveValue(pin);
+  await expect(online.locator(".lobbyPreview")).toContainText(
+    "Casual · No Elo change",
+  );
+  await online.getByText("Clear code").click();
+  await expect(online.locator(".lobbyPreview")).toHaveCount(0);
   expect(
     (
       await online.request.post("http://127.0.0.1:5301/api/auth", { data: {} })
@@ -654,6 +659,9 @@ test("one shared join address routes two different live codes", async ({
       await visitor.unroute("**/api/phone");
     }
     await visitor.getByLabel("Game code").fill(pin);
+    await expect(visitor.locator(".lobbyPreview")).toContainText(
+      "Competitive · Elo at stake",
+    );
     if (host === page) await visitor.getByLabel("Nickname").fill("River");
     await visitor.getByText("Join game").click();
     await expect(

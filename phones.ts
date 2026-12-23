@@ -172,6 +172,26 @@ export function phoneRooms(
       const room = links.get(pin);
       if (!room || room.expires < Date.now())
         return fail("Check the six-digit code. This game may have closed.");
+      if (b.action === "preview") {
+        // Only disclose lobby details after validating the phone PIN.
+        const lobby = db
+          .prepare(
+            `SELECT json_extract(state,'$.title') AS title,
+          json_extract(state,'$.level') AS level,
+          json_extract(state,'$.casual') AS casual,
+          json_extract(state,'$.duel') AS duel
+          FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting'
+          AND json_extract(state,'$.until')>?`,
+          )
+          .get(room.code, Date.now());
+        if (!lobby) return fail("Lobby unavailable.");
+        return res.json({
+          title: lobby.title,
+          level: lobby.level,
+          casual: !!lobby.casual,
+          duel: !!lobby.duel,
+        });
+      }
       if (b.action === "enter" && !name) {
         const nick = String(b.nickname ?? "").trim();
         if (!/^[a-zA-Z0-9_]{2,14}$/.test(nick))
