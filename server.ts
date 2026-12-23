@@ -588,6 +588,7 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
           return [
             {
               number: i + 1,
+              choices: card.choices,
               prompt: card.prompt,
               selected: card.choices[choice] ?? null,
               answer: card.choices[card.answer],

@@ -1197,3 +1197,22 @@ main {
   font-weight: 700;
   cursor: pointer;
 }
+.retryPanel,
+.retryStart {
+  margin: 16px 0;
+}
+.retryPanel {
+  padding: 16px;
+  border-radius: 18px;
+  background: #f6f3ff;
+}
+.retryPanel .choice[aria-pressed="true"] {
+  border-color: #5334ad;
+  background: #e3dbff;
+}
+.retryPanel button {
+  margin-top: 12px;
+}
+.retryPanel .choice:disabled {
+  opacity: 1;
+}

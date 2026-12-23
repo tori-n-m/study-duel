@@ -342,6 +342,7 @@ export function arena(db: DatabaseSync) {
                   c = r.cards[i];
                 return {
                   number: i + 1,
+                  choices: c.choices,
                   prompt: c.prompt,
                   selected: c.choices[choice] ?? null,
                   answer: c.choices[c.answer],

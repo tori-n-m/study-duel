@@ -390,6 +390,17 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await guest.getByRole("button", { name: /Rating history/ }).click();
   await guest.getByRole("link", { name: "Review Knockout" }).click();
   await expect(guest).toHaveURL(resultURL);
+  await guest.locator(".retryStart").click();
+  await guest.locator(".retryPanel .choice").first().click();
+  await expect(guest.locator(".retryPanel .choice").last()).toBeDisabled();
+  await expect(guest.locator(".retryPanel [role=status]")).toContainText(
+    "Correct",
+  );
+  await guest.getByText("Back to results").click();
+  const afterPractice = await guest.request.post("/api/ratings", { data: {} });
+  expect((await afterPractice.json()).history).toEqual(
+    (await response.json()).history,
+  );
   await expect(guest.locator(".liveResult")).toContainText("Elo");
   await guest.getByText(/Review answers/).click();
   await expect(guest.locator(".answer-review").first()).toBeVisible();
