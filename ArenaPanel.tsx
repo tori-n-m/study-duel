@@ -122,10 +122,21 @@ export function Arena({
         }
         if (disconnected) {
           retryCount((n) => n + 1);
-          warn("Reconnecting… The game clock keeps running.");
+          warn(
+            room?.phase === "waiting"
+              ? "Reconnecting to the lobby…"
+              : "Reconnecting… The game clock keeps running.",
+          );
         } else {
           retryCount(0);
           warn((e as Error).message);
+          // A rejected view can mean the room expired or access ended.
+          // Remove stale controls and stop polling until the player retries.
+          if (action === "view") {
+            set(undefined);
+            setDeadline(0);
+            return;
+          }
         }
         if (room) set({ ...room });
       }
