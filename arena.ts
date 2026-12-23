@@ -15,6 +15,7 @@ type Player = {
   place?: number;
 };
 type Room = {
+  rematch?: string;
   abandoned?: boolean;
   code: string;
   title: string;
@@ -37,6 +38,7 @@ export const request = z.object({
     "ready",
     "unready",
     "remove",
+    "rematch",
   ]),
   target: z.string().optional(),
   code: z.string().optional(),
@@ -214,6 +216,49 @@ export function arena(db: DatabaseSync) {
       if (!row) return { error: "Room not found." };
       const r: Room = JSON.parse(String(row.state));
       advance(r, now);
+      if (b.action === "rematch") {
+        if (r.phase !== "finished" || !r.players.some((p) => p.name === name))
+          return {
+            error: "Only players from a finished game can request a rematch.",
+          };
+        const prior =
+          r.rematch &&
+          db.prepare("SELECT state FROM rooms WHERE code=?").get(r.rematch);
+        let next: Room | undefined = prior
+          ? JSON.parse(String(prior.state))
+          : undefined;
+        if (next && next.phase !== "waiting")
+          return { error: "That rematch has already started." };
+        if (next && now >= next.until) next = undefined;
+        if (next?.players.some((p) => p.name === name))
+          return { nextRoom: next.code };
+        if (current(name, now))
+          return { error: "Finish or leave your other Knockout room first." };
+        if (!next) {
+          if (r.players[0].name !== name)
+            return {
+              error:
+                "The host hasn’t opened a rematch yet. Try again once they do.",
+            };
+          next = {
+            code: randomBytes(5).toString("hex").toUpperCase(),
+            deck: r.deck,
+            title: r.title,
+            level: r.level,
+            players: [],
+            cards: [],
+            phase: "waiting",
+            index: -1,
+            until: now + 1800000,
+          };
+          r.rematch = next.code;
+          save(r);
+        }
+        if (next.players.length >= 16) return { error: "The rematch is full." };
+        next.players.push(player);
+        save(next);
+        return { nextRoom: next.code };
+      }
       const waiting = r.phase === "waiting";
       if (waiting && now >= r.until) return { error: "Lobby expired." };
       let me = r.players.find((p) => p.name === name);

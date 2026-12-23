@@ -29,6 +29,7 @@ type State = {
   answer?: number;
   pick?: number;
   why?: string;
+  nextRoom?: string;
   left?: boolean;
 };
 export function Arena({
@@ -60,6 +61,12 @@ export function Arena({
         index: room?.index,
       });
       if (seq.current !== token) return;
+      if (next.nextRoom) {
+        location.href =
+          (phone ? "/join?pin=" : "/?room=") +
+          encodeURIComponent(next.nextRoom);
+        return;
+      }
       if (next.left) {
         location.href = "/";
         return;
@@ -235,6 +242,16 @@ export function Arena({
                       </p>
                     </details>
                   )}
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => send("rematch")}
+                  >
+                    {room.host === name ? "Host rematch" : "Join rematch"}
+                  </button>
+                  <small>
+                    Same deck and difficulty. Everyone joins and confirms again.
+                  </small>
                   {room.review && <Review items={room.review} />}
                 </>
               ) : (

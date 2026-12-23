@@ -179,3 +179,31 @@ it("draws a shared round at start using the final roster's exposure", () => {
   ).cards.map((c: { prompt: string }) => c.prompt);
   expect(drawn.sort()).toEqual(["Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9"]);
 });
+it("keeps rematches opt-in, idempotent and separate from the earlier result", () => {
+  const { act, game, db } = setup();
+  expect(act("a", "rematch")).toHaveProperty("error");
+  act("a", "start");
+  act("a", "answer", 1);
+  game.tick(100000);
+  const previous = act("a", "view", 100001);
+  expect(act("c", "rematch", 100002)).toHaveProperty("error");
+  expect(act("b", "rematch", 100002)).toHaveProperty("error");
+  const { nextRoom } = act("a", "rematch", 100003);
+  expect(nextRoom).toBeTruthy();
+  expect(act("a", "rematch", 100004)).toMatchObject({ nextRoom });
+  expect(game.current("b", 100005)).toBeUndefined();
+  expect(act("b", "rematch", 100006)).toMatchObject({ nextRoom });
+  const start = request.parse({ action: "start", code: nextRoom });
+  expect(game.play("a", start, 100007)).toHaveProperty("error");
+  game.play("b", request.parse({ action: "ready", code: nextRoom }), 100008);
+  expect(game.play("a", start, 100009)).toMatchObject({
+    index: 0,
+    players: [
+      { lives: 3, score: 0 },
+      { lives: 3, score: 0 },
+    ],
+  });
+  expect(act("a", "view", 100001)).toEqual(previous);
+  expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(2);
+  expect(act("b", "rematch", 100010)).toHaveProperty("error");
+});

@@ -20,6 +20,16 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
   );
   const digest = (key: string) =>
     createHash("sha256").update(key).digest("hex");
+  function pinFor(code: string, deadline: number) {
+    let pin = [...links].find(([, v]) => v.code === code)?.[0];
+    if (!pin) {
+      do {
+        pin = String(randomInt(100000, 1000000));
+      } while (links.has(pin));
+      links.set(pin, { code, expires: deadline + 900000 });
+    }
+    return pin;
+  }
   const app = express();
   app.disable("x-powered-by");
   app.use((req, res, next) => {
@@ -141,6 +151,16 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
         return fail("Invalid phone action.");
       const result = live.play(name, parsed.data);
       if ("error" in result) return fail(result.error!);
+      if ("nextRoom" in result && result.nextRoom) {
+        const deadline = db
+          .prepare(
+            "SELECT json_extract(state,'$.until') AS deadline FROM rooms WHERE code=?",
+          )
+          .get(result.nextRoom);
+        return res.json({
+          nextRoom: pinFor(result.nextRoom, Number(deadline?.deadline)),
+        });
+      }
       return res.json(result);
     },
   );
@@ -201,13 +221,7 @@ export function phoneRooms(db: DatabaseSync, live: ReturnType<typeof arena>) {
         });
       });
     }
-    let pin = [...links].find(([, v]) => v.code === code)?.[0];
-    if (!pin) {
-      do {
-        pin = String(randomInt(100000, 1000000));
-      } while (links.has(pin));
-      links.set(pin, { code, expires: Number(row.deadline) + 900000 });
-    }
+    const pin = pinFor(code, Number(row.deadline));
     const url = origin + "/join";
     return {
       url,
