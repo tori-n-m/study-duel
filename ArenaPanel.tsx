@@ -18,6 +18,7 @@ type State = {
   casual?: boolean;
   random?: boolean;
   searchPaused?: boolean;
+  searchIdle?: boolean;
   abandoned?: boolean;
   rating?: { before: number; after: number; average: number };
   title: string;
@@ -260,9 +261,11 @@ export function Arena({
                     <p role="status">
                       {room.searchPaused
                         ? "Random search paused · Invitations still work."
-                        : room.players.length >= (room.duel ? 2 : 16)
-                          ? "Lobby full · Waiting for everyone to confirm."
-                          : "Searching for players on this server…"}
+                        : room.searchIdle
+                          ? "Waiting for the host to reconnect. Random search will resume automatically."
+                          : room.players.length >= (room.duel ? 2 : 16)
+                            ? "Lobby full · Waiting for everyone to confirm."
+                            : "Searching for players on this server…"}
                     </p>
                     {room.host === name && (
                       <button
@@ -359,10 +362,7 @@ export function Arena({
                           <Copy size={16} />
                           {copied ? "Link copied" : "Copy invite link"}
                         </button>
-                        <small>
-                          For another browser on this PC. Lobby closes in{" "}
-                          {Math.ceil(room.remaining / 60000)} min.
-                        </small>
+                        <small>For another browser on this PC.</small>
                       </>
                     )}
                   </>
@@ -657,6 +657,16 @@ export function Arena({
                   ))}
                 {waiting && (
                   <>
+                    <p
+                      className="lobbyExpiry"
+                      data-urgent={room.remaining <= 60000}
+                    >
+                      <Timer size={15} aria-hidden="true" />
+                      Lobby closes in{" "}
+                      {room.remaining <= 60000
+                        ? Math.ceil(room.remaining / 1000) + "s"
+                        : Math.ceil(room.remaining / 60000) + " min"}
+                    </p>
                     <p className="readyLine" role="status">
                       {room.players.length === 1
                         ? "Waiting for another player…"

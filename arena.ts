@@ -496,6 +496,7 @@ export function arena(
         casual: r.casual,
         random: r.queueUntil !== undefined,
         searchPaused: r.queueUntil === 0,
+        searchIdle: waiting && !!r.queueUntil && r.queueUntil <= now,
         abandoned: r.abandoned,
         rating:
           done && !r.abandoned && !r.casual

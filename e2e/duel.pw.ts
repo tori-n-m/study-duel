@@ -768,6 +768,7 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.getByText(/Oak#/).first()).toBeVisible();
   await expect(guest.locator(".mobileHostCode")).toHaveCount(0);
   await expect(guest.getByText(/Random search paused/)).toBeVisible();
+  await expect(guest.getByText(/Lobby closes in/)).toBeVisible();
   await expect(guest.getByText("Resume random search")).toHaveCount(0);
   await guest.getByText("Leave lobby").click();
   await expect(guest.getByText(/Playing as Oak/)).toBeVisible();

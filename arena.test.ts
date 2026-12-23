@@ -448,3 +448,28 @@ it.each(["leave", "remove"])(
     expect(game.play("b", queue, 61001).code).toBe(code);
   },
 );
+
+it("distinguishes an idle random host from a deliberate search pause", () => {
+  const { game, act } = setup();
+  act("a", "leave");
+  act("b", "leave");
+  const queue = request.parse({ action: "random", deck: "x" });
+  const { code } = game.play("a", queue, 1);
+  game.play("b", queue, 2);
+  const view = (name: string, now: number) =>
+    game.play(name, request.parse({ code, action: "view" }), now);
+  expect(view("b", 12500)).toMatchObject({
+    searchIdle: true,
+    searchPaused: false,
+  });
+  expect(view("a", 13000)).toMatchObject({
+    searchIdle: false,
+    searchPaused: false,
+  });
+  expect(view("b", 13001)).toMatchObject({ searchIdle: false });
+  game.play("a", request.parse({ code, action: "pauseSearch" }), 13002);
+  expect(view("b", 30000)).toMatchObject({
+    searchIdle: false,
+    searchPaused: true,
+  });
+});

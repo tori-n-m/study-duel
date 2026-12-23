@@ -2399,3 +2399,21 @@ section button:focus-visible {
   gap: 0;
   font-size: 13px;
 }
+
+.knock .lobbyExpiry {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0 4px;
+}
+.knock .lobbyExpiry[data-urgent="true"] {
+  color: #9a3412;
+  background: #ffedd5;
+  border-radius: 10px;
+  padding: 6px;
+  font-weight: 700;
+}
