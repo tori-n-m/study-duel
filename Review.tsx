@@ -248,8 +248,10 @@ function Flashcards({
   const [queue, setQueue] = useState(items);
   const [shown, reveal] = useState(false);
   const [turn, advance] = useState(0);
+  const [previous, remember] = useState<ReviewItem[]>();
   const card = queue[0];
   function mark(again: boolean) {
+    remember(queue);
     setQueue(again ? [...queue.slice(1), card] : queue.slice(1));
     reveal(false);
     advance(turn + 1);
@@ -270,6 +272,16 @@ function Flashcards({
           <h3 tabIndex={-1} ref={focusQuestion}>
             {card.prompt}
           </h3>
+          {!shown && card.choices?.length > 1 && (
+            <details className="cardHint">
+              <summary>Show choices</summary>
+              <ol>
+                {card.choices.map((choice, i) => (
+                  <li key={i}>{choice}</li>
+                ))}
+              </ol>
+            </details>
+          )}
           {shown ? (
             <>
               <section className="cardAnswer" tabIndex={-1} ref={focusQuestion}>
@@ -294,7 +306,21 @@ function Flashcards({
           All {items.length} {items.length === 1 ? "card" : "cards"} learned
         </h3>
       )}
-      <button onClick={close}>Back to results</button>
+      <div className="cardFooter">
+        <button onClick={close}>Back to results</button>
+        {previous && (
+          <button
+            onClick={() => {
+              setQueue(previous);
+              remember(undefined);
+              reveal(true);
+              advance(turn + 1);
+            }}
+          >
+            Undo last card
+          </button>
+        )}
+      </div>
     </section>
   );
 }

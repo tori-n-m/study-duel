@@ -130,12 +130,25 @@ test("imports glossary text, edits a question and practices without rating chang
     await expect(panel.locator("h3")).toBeFocused();
     if (i === 7) await expect(panel.locator("h3")).toHaveText(first);
     await expect(panel.locator(".cardAnswer")).toHaveCount(0);
+    await expect(panel.locator(".cardHint ol")).toBeHidden();
+    if (i === 0) {
+      await panel.getByText("Show choices").click();
+      await expect(panel.locator(".cardHint li")).toHaveCount(4);
+      await expect(panel.locator(".cardAnswer")).toHaveCount(0);
+    }
     await panel.getByText("Show answer").click();
     await expect(panel.locator(".cardAnswer")).toBeFocused();
     await panel
       .getByText(i === 0 ? "Study again" : "Got it", { exact: true })
       .click();
   }
+  await expect(panel.getByText("All 7 cards learned")).toBeFocused();
+  await panel.getByText("Undo last card").click();
+  await expect(panel.locator("h3")).toHaveText(first);
+  await expect(panel.locator(".cardAnswer")).toBeFocused();
+  await expect(panel.getByRole("progressbar")).toHaveAttribute("value", "6");
+  await expect(panel.getByText("Undo last card")).toHaveCount(0);
+  await panel.getByText("Got it").click();
   await expect(panel.getByText("All 7 cards learned")).toBeFocused();
   await panel.getByText("Back to results").click();
   await expect(launch).toBeFocused();

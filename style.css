@@ -2592,3 +2592,33 @@ section button:focus-visible {
 .flashStudy .cardActions button {
   min-width: 0;
 }
+
+.cardHint {
+  margin-top: 12px;
+  color: #49318f;
+}
+.cardHint summary,
+.cardFooter button {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 650;
+}
+.cardHint ol {
+  list-style: upper-alpha;
+  padding-left: 26px;
+  color: #302949;
+}
+.cardHint li {
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.cardFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 14px;
+}
+.cardFooter button:last-child {
+  color: #49318f;
+}
