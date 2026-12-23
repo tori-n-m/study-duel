@@ -1,4 +1,12 @@
-import { Swords } from "lucide-react";
+import {
+  Swords,
+  Shuffle,
+  Hash,
+  Trophy,
+  Users,
+  Shield,
+  ArrowRight,
+} from "lucide-react";
 import { Friends } from "./Friends";
 import { useState, useEffect } from "react";
 
@@ -40,6 +48,9 @@ export function PhoneJoin() {
     casual: boolean;
     duel: boolean;
   }>();
+  const [random, chooseRandom] = useState(false);
+  const [duel, chooseDuel] = useState(true);
+  const [casual, chooseCasual] = useState(true);
   const [profile, remember] = useState<{
     decks?: { id: string; title: string }[];
     name?: string;
@@ -92,11 +103,50 @@ export function PhoneJoin() {
     if (/^\d{6}$/.test(pin)) void enter("resume");
   }, []);
   return (
-    <main className="phonePage">
+    <main className={"phonePage" + (!player ? " phoneLanding" : "")}>
       <h1 className="phoneTitle">
         <Swords />
         Study Duel
       </h1>
+      {!player && profile.name && (
+        <div className="phoneHub">
+          <div className="phoneIdentity">
+            <p>
+              Playing as <strong>{profile.name}</strong>
+            </p>
+            <span>
+              <Trophy size={16} aria-hidden="true" />
+              {profile.rating} Elo
+            </span>
+          </div>
+          {profile.resume ? (
+            <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>
+              Resume {profile.duel ? "duel" : "Knockout"} · {profile.title}
+              <ArrowRight size={18} />
+            </a>
+          ) : (
+            <div className="playSwitcher" role="group" aria-label="How to play">
+              <button
+                disabled={!!busy}
+                aria-pressed={!random}
+                onClick={() => chooseRandom(false)}
+              >
+                <Hash size={17} />
+                Enter code
+              </button>
+              <button
+                disabled={!!busy}
+                aria-pressed={random}
+                onClick={() => chooseRandom(true)}
+              >
+                <Shuffle size={17} />
+                Random battle
+              </button>
+            </div>
+          )}
+          <Friends phone />
+        </div>
+      )}
       {player ? (
         <>
           <p className="phoneTitle">{player.name}</p>
@@ -109,6 +159,7 @@ export function PhoneJoin() {
         </>
       ) : (
         <form
+          hidden={random}
           onSubmit={(e) => {
             e.preventDefault();
             void enter(
@@ -119,40 +170,25 @@ export function PhoneJoin() {
         >
           <h2>Join a live game</h2>
           <p className="bookmarkTip">
-            Use this page for each game.{" "}
-            <button
-              type="button"
-              disabled={!!busy}
-              className="underline"
-              onClick={(e) => {
-                e.preventDefault();
-                change("");
-                warn("");
-                history.replaceState(null, "", "/join");
-                document.querySelector<HTMLInputElement>(".joinPin")?.focus();
-              }}
-            >
-              Clear code
-            </button>
+            {!pin ? (
+              "Enter six digits or paste an invitation."
+            ) : (
+              <button
+                type="button"
+                disabled={!!busy}
+                className="underline"
+                onClick={(e) => {
+                  e.preventDefault();
+                  change("");
+                  warn("");
+                  history.replaceState(null, "", "/join");
+                  document.querySelector<HTMLInputElement>(".joinPin")?.focus();
+                }}
+              >
+                Clear code
+              </button>
+            )}
           </p>
-          {profile.name && (
-            <p>
-              Playing as <strong>{profile.name}</strong> · {profile.rating} Elo
-            </p>
-          )}
-          {profile.recent && (
-            <a
-              href={"/join?pin=" + profile.recent}
-              className="block underline font-bold my-4"
-            >
-              Review last game
-            </a>
-          )}
-          {profile.resume && (
-            <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>
-              Resume {profile.duel ? "duel" : "Knockout"} · {profile.title}
-            </a>
-          )}
           <label>
             Game code
             <input
@@ -164,9 +200,14 @@ export function PhoneJoin() {
               pattern="[0-9]{6}"
               value={pin}
               placeholder="6 digits"
-              onChange={(e) =>
-                change(e.target.value.replace(/\D/g, "").slice(0, 6))
-              }
+              onChange={(e) => {
+                const raw = e.target.value;
+                const invite = raw.match(
+                  /(?:game code\s*:\s*|[?&]pin=)([0-9]{6})(?![0-9])/i,
+                );
+                warn("");
+                change(invite?.[1] ?? raw.replace(/\D/g, "").slice(0, 6));
+              }}
             />
           </label>
           {preview && preview.pin === pin && (
@@ -211,9 +252,15 @@ export function PhoneJoin() {
       )}
       {!player && profile.name && (
         <>
-          <Friends phone />
+          {profile.recent && (
+            <a className="phoneHistory" href={"/join?pin=" + profile.recent}>
+              Review last game <ArrowRight size={16} />
+            </a>
+          )}
           {!profile.resume && (
             <form
+              hidden={!random}
+              className="randomSetup"
               onSubmit={async (e) => {
                 e.preventDefault();
                 const d = new FormData(e.currentTarget);
@@ -224,8 +271,8 @@ export function PhoneJoin() {
                     action: "random",
                     deck: d.get("deck"),
                     level: d.get("level"),
-                    duel: d.get("mode") === "Duel",
-                    casual: d.get("stakes") === "Casual",
+                    duel,
+                    casual,
                   });
                   location.href = "/join?pin=" + result.code;
                 } catch (err) {
@@ -237,7 +284,7 @@ export function PhoneJoin() {
               <h2>Random battle</h2>
               <label>
                 Subject
-                <select name="deck">
+                <select disabled={!!busy} name="deck">
                   {profile.decks?.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.title}
@@ -247,26 +294,64 @@ export function PhoneJoin() {
               </label>
               <label>
                 Difficulty
-                <select name="level">
+                <select disabled={!!busy} name="level">
                   {["Mixed", "Easy", "Medium", "Hard"].map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>
               </label>
-              <label>
-                Format
-                <select name="mode">
-                  <option>Duel</option>
-                  <option>Knockout</option>
-                </select>
-              </label>
-              <label>
-                Stakes
-                <select name="stakes">
-                  <option>Casual</option>
-                  <option>Competitive</option>
-                </select>
-              </label>
+              <fieldset disabled={!!busy}>
+                <legend>Format</legend>
+                <div className="playSwitcher">
+                  <button
+                    type="button"
+                    aria-pressed={duel}
+                    onClick={() => chooseDuel(true)}
+                  >
+                    <Swords size={17} />
+                    Duel
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!duel}
+                    onClick={() => chooseDuel(false)}
+                  >
+                    <Users size={17} />
+                    Knockout
+                  </button>
+                </div>
+              </fieldset>
+              <fieldset disabled={!!busy}>
+                <legend>Stakes</legend>
+                <div className="playSwitcher">
+                  <button
+                    type="button"
+                    aria-pressed={casual}
+                    onClick={() => chooseCasual(true)}
+                  >
+                    <Shield size={17} />
+                    Casual
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!casual}
+                    onClick={() => chooseCasual(false)}
+                  >
+                    <Trophy size={17} />
+                    Competitive
+                  </button>
+                </div>
+              </fieldset>
+              <div className="battleBrief" role="status">
+                <strong>
+                  {casual
+                    ? "Casual · No Elo change"
+                    : "Competitive · Elo at stake"}
+                </strong>
+                {duel
+                  ? "1 vs 1 · Get the most right in seven questions."
+                  : "2–16 players · Three lives. A miss or timeout costs a life. Up to seven questions."}
+              </div>
               <button disabled={!!busy} className="primary">
                 {busy === "queue" ? "Finding players…" : "Find players"}
               </button>

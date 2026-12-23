@@ -2209,3 +2209,156 @@ section button:focus-visible {
   background: #ffe4e6;
   border-color: #be123c;
 }
+.phoneLanding {
+  max-width: 560px;
+  padding-bottom: 36px;
+  display: flex;
+  flex-direction: column;
+}
+.phoneLanding form[hidden] {
+  display: none;
+}
+.phoneLanding form {
+  width: 100%;
+  margin: 10px auto;
+  order: 1;
+}
+.phoneHub {
+  width: 100%;
+  max-width: 480px;
+  margin: 12px auto 0;
+}
+.phoneIdentity,
+.phoneIdentity span,
+.phoneHistory {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.phoneIdentity {
+  font-size: 14px;
+  justify-content: space-between;
+  margin: 0 0 14px;
+}
+.phoneIdentity span {
+  flex-shrink: 0;
+  color: #69400a;
+  background: #fff0c7;
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-weight: 800;
+}
+.phoneHistory {
+  order: 2;
+  justify-content: center;
+  color: #5433bb;
+  font-weight: 700;
+  padding: 10px;
+}
+.phoneHub .friendsPanel {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+}
+.playSwitcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #eeebfa;
+  border-radius: 14px;
+  padding: 4px;
+}
+.playSwitcher button {
+  background: transparent;
+  min-height: 44px;
+  color: #534c70;
+  font-size: 14px;
+  font-weight: 750;
+  padding: 6px 3px;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 11px;
+  line-height: 1.15;
+}
+.playSwitcher button[aria-pressed="true"] {
+  color: white;
+  background: #5936ca;
+  box-shadow: 0 3px 6px #371b8026;
+}
+.playSwitcher button:focus-visible {
+  outline: 3px solid #977bea;
+  outline-offset: 2px;
+}
+.randomSetup fieldset {
+  min-width: 0;
+  margin-bottom: 14px;
+}
+.randomSetup legend {
+  font-weight: 750;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.randomSetup select {
+  max-width: 100%;
+}
+.battleBrief {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #57516d;
+  margin: 12px 0 16px;
+}
+.battleBrief strong {
+  display: block;
+  color: var(--ink);
+}
+.phoneLanding .bookmarkTip button {
+  display: inline;
+  padding: 3px;
+}
+.phoneLanding form h2 {
+  padding: 16px 18px;
+  font-size: 23px;
+  margin-bottom: 14px;
+}
+@media (max-width: 380px) {
+  .playSwitcher button {
+    font-size: 13px;
+  }
+  .phoneLanding {
+    padding-inline: 12px;
+  }
+}
+.phoneLanding .phoneTitle {
+  margin: 4px auto;
+}
+.phoneIdentity p {
+  margin: 0;
+}
+.phoneIdentity {
+  margin-bottom: 8px;
+}
+.randomSetup fieldset {
+  padding: 0;
+  border: 0;
+  margin-bottom: 8px;
+}
+.phoneLanding .randomSetup h2 {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0;
+}
+.phoneLanding .randomSetup {
+  padding: 14px 16px;
+}
+.phoneLanding .battleBrief {
+  margin: 8px 0 12px;
+}
+.phoneLanding .primary {
+  margin: 0;
+}
+.phoneLanding .playSwitcher button {
+  transition: none;
+}

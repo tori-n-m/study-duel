@@ -650,6 +650,7 @@ test("one shared join address routes two different live codes", async ({
     codes.push(pin);
     await visitor.goto("http://127.0.0.1:5301/join");
     if (host === second) {
+      await visitor.getByRole("button", { name: "Random battle" }).click();
       await visitor.route("**/api/phone", (route) =>
         route.request().postDataJSON().action === "random"
           ? route.abort()
@@ -664,6 +665,7 @@ test("one shared join address routes two different live codes", async ({
       ).toContainText("Connection lost");
       await expect(visitor.getByText("Find players")).toBeEnabled();
       await visitor.unroute("**/api/phone");
+      await visitor.getByRole("button", { name: "Enter code" }).click();
     }
     await visitor.getByLabel("Game code").fill(pin);
     await expect(visitor.locator(".lobbyPreview")).toContainText(
@@ -679,6 +681,16 @@ test("one shared join address routes two different live codes", async ({
   }
   await page.goto("/");
   await visitor.setViewportSize({ width: 360, height: 760 });
+  await visitor.getByRole("button", { name: "Random battle" }).click();
+  await visitor.getByRole("button", { name: "Knockout" }).click();
+  await visitor.getByRole("button", { name: "Competitive" }).click();
+  await expect(visitor.locator(".battleBrief")).toContainText("Elo at stake");
+  await expect(visitor.locator(".battleBrief")).toContainText("Three lives");
+  expect(
+    await visitor.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+  await visitor.getByRole("button", { name: "Casual" }).click();
+  await visitor.getByRole("button", { name: "Duel", exact: true }).click();
   await visitor.getByText("Find players").click();
   const hostCode = visitor.locator(".mobileHostCode output");
   await expect(hostCode).toHaveText(/^\d{6}$/);
@@ -686,7 +698,12 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.getByText("Resume random search")).toBeVisible();
   const guest = await browser.newPage();
   await guest.goto("http://127.0.0.1:5301/join");
-  await guest.getByLabel("Game code").fill(await hostCode.innerText());
+  await guest
+    .getByLabel("Game code")
+    .fill(
+      "Study Duel · Biology 101 http://127.0.0.1:5301/join Game code: " +
+        (await hostCode.innerText()),
+    );
   await expect(guest.locator(".lobbyPreview")).toContainText(
     "Casual · No Elo change",
   );
