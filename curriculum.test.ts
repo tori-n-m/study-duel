@@ -90,3 +90,20 @@ it("tests calculus misconceptions without duplicate choices or missing chain fac
   }
   expect(chain).toBeGreaterThan(0);
 });
+it("checks statistics answer sets and distinguishes variance from standard deviation", () => {
+  const cards = problems(math.Statistics, 200);
+  let cases = 0;
+  for (const card of cards) {
+    expect(new Set(card.choices).size).toBe(4);
+    expect(card.family).toMatch(/^fixed:/);
+    const match = /^If Var\(X\) = (\d+)/.exec(card.prompt);
+    if (match) {
+      cases++;
+      const v = Number(match[1]);
+      expect(card.choices[card.answer]).toBe(String(4 * v));
+      expect(card.choices).toContain(String(2 * v));
+      expect(card.choices).toContain(String(4 * v + 7));
+    }
+  }
+  expect(cases).toBeGreaterThan(0);
+});

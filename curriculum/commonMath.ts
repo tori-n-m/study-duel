@@ -298,6 +298,7 @@ export const math: Record<string, Series> = {
           " freshmen and 8 seniors only. What is the sample size?",
         i + 8,
         "Add the counts of the two disjoint groups.",
+        [i, 8 * i, 2 * (i + 8)],
       ],
       (i) => [
         "Q1 is " + i + " and Q3 is 24. Find the IQR.",
@@ -311,6 +312,7 @@ export const math: Record<string, Series> = {
         "If the mean of four values is " + (i + 2) + ", what is their sum?",
         4 * (i + 2),
         "Multiply the mean by the number of observations.",
+        [i + 2, 3 * (i + 2), 5 * (i + 2)],
       ],
       (i) => [
         "A sample has mean " +
@@ -318,6 +320,7 @@ export const math: Record<string, Series> = {
           ". Add 7 to each value and find the new mean.",
         i + 7,
         "The mean shifts by the same amount as every observation.",
+        [i, i - 7, i + 14],
       ],
       (i) => [
         "Find the median of 1, " + (i + 2) + ", " + (i + 6) + ", 25.",
@@ -329,18 +332,25 @@ export const math: Record<string, Series> = {
         "A sample has standard deviation " + (i + 1) + ". Find its variance.",
         (i + 1) ** 2,
         "Variance is the square of the standard deviation.",
+        [i + 1, (i + 1) ** 3, (i + 1) ** 2 + 1],
       ],
       (i) => [
         "In a group of 20, " + i + " use the bus. What percentage is that?",
         5 * i,
         "Each of the 20 people represents 5 percent.",
+        [i, 2 * i, 4 * i],
       ],
       (i) => [
         "An observation is " +
           (30 + 2 * i) +
           " with mean 30 and standard deviation 2. Find its z-score.",
         i,
-        "Subtract the mean and divide by the standard deviation.",
+        "Subtract 30 to get " +
+          2 * i +
+          ". Divide by 2 to get a z-score of " +
+          i +
+          ".",
+        [-i, 2 * i, i + 15],
       ],
     ],
     Hard: [
@@ -350,18 +360,25 @@ export const math: Record<string, Series> = {
           " for 3 values. Two are 4 and 8. Find the third.",
         3 * i + 3,
         "Multiply the mean by 3 and subtract 12.",
+        [3 * i + 15, 3 * i + 11, 3 * i + 7],
       ],
       (i) => [
         "Q3 = 30 and IQR = " +
           2 * i +
           ". Find the upper outlier fence using the 1.5 IQR rule.",
         30 + 3 * i,
-        "Add 1.5 times the IQR to Q3.",
+        "The upper fence is Q3 + 1.5 × IQR = 30 + " +
+          3 * i +
+          " = " +
+          (30 + 3 * i) +
+          ".",
+        [30, 30 + 2 * i, 30 - 3 * i],
       ],
       (i) => [
         "If SD(X) = " + i + ", find SD(5 - 3X).",
         3 * i,
         "The shift has no effect. Multiply by the absolute scale factor 3.",
+        [i, 9 * i, 3 * i + 5],
       ],
       (i) => [
         "Two equal-sized groups have means " +
@@ -371,6 +388,7 @@ export const math: Record<string, Series> = {
           ". Find the combined mean.",
         i + 6,
         "Equal group sizes give both means equal weight.",
+        [i, i + 12, 2 * i + 12],
       ],
       (i) => [
         "Three observations average " +
@@ -380,11 +398,15 @@ export const math: Record<string, Series> = {
           " is added. Find the new mean.",
         i + 2,
         "The added value exceeds the old mean by 8. Spread this excess over four values.",
+        [i, i + 4, i + 8],
       ],
       (i) => [
         "If Var(X) = " + i + ", what is Var(2X + 7)?",
         4 * i,
-        "Variance scales by the square of the multiplier.",
+        "Adding 7 leaves variance unchanged. Multiplying by 2 scales variance by 2², so the new variance is " +
+          4 * i +
+          ".",
+        [i, 2 * i, 4 * i + 7],
       ],
     ],
   },
