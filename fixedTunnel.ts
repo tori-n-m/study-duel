@@ -23,7 +23,7 @@ function credential(script: string, input = "") {
       "-NoProfile",
       "-NonInteractive",
       "-Command",
-      "$ErrorActionPreference='Stop'; $file=Join-Path $HOME '.study-duel\\join-token.txt'; " +
+      "$ErrorActionPreference='Stop'; $env:PSModulePath=Join-Path $PSHOME 'Modules'; $file=Join-Path $HOME '.study-duel\\join-token.txt'; " +
         script,
     ],
     {
