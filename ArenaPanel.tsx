@@ -223,6 +223,42 @@ export function Arena({
                   </button>
                 ) : (
                   <>
+                    {phone && room.host === name && (
+                      <div className="mobileHostCode">
+                        <small>Game code</small>
+                        <output aria-label="Game code">{code}</output>
+                        <small>{location.origin}/join</small>
+                        <button
+                          className="localLink"
+                          type="button"
+                          onClick={async () => {
+                            const message = [
+                              "Study Duel · " + room.title,
+                              (room.casual ? "Casual" : "Competitive") +
+                                " " +
+                                (room.duel ? "duel" : "Knockout") +
+                                " · " +
+                                room.level,
+                              location.origin + "/join",
+                              "Game code: " + code,
+                            ].join("\n");
+                            try {
+                              await navigator.clipboard.writeText(message);
+                              copy(true);
+                            } catch {
+                              warn(
+                                "Select the address and code above to copy them.",
+                              );
+                            }
+                          }}
+                        >
+                          <Copy size={16} />
+                          {copied
+                            ? "Invitation copied"
+                            : "Copy address and code"}
+                        </button>
+                      </div>
+                    )}
                     {!phone && room.host === name && (
                       <>
                         <InvitePhones api={api} code={code} />
