@@ -35,10 +35,26 @@ export function Friends({
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open, compact]);
+  const [busy, lock] = useState(false);
+  const [offline, connection] = useState("");
+  const current = useRef<AbortController | null>(null);
+  const writing = useRef(false);
   async function run(action = "list", name = "", code = room) {
+    if (writing.current) return;
+    const write = action !== "list";
+    if (write) {
+      writing.current = true;
+      lock(true);
+      tell("");
+    }
+    current.current?.abort();
+    const controller = new AbortController();
+    current.current = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
       const res = await fetch(phone ? "/api/phone" : "/api/friends", {
         method: "POST",
+        signal: controller.signal,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: phone ? "friends" : action,
@@ -47,8 +63,15 @@ export function Friends({
           room: code,
         }),
       });
-      if (!res.ok) throw Error((await res.json()).error);
-      set(await res.json());
+      const result = await res.json().catch(() => null);
+      if (current.current !== controller) return;
+      if (!result) throw new TypeError();
+      connection("");
+      if (!res.ok) {
+        tell(result.error || "Check your friend code and try again.");
+        return;
+      }
+      set(result);
       if (action === "request") edit("");
       if (action !== "list")
         tell(
@@ -63,7 +86,19 @@ export function Friends({
           )[action],
         );
     } catch (e) {
-      tell((e as Error).message);
+      if (current.current === controller)
+        connection(
+          write
+            ? "Couldn’t confirm the change. Refresh friends before retrying."
+            : "Friends unavailable. Retrying automatically.",
+        );
+    } finally {
+      window.clearTimeout(timeout);
+      if (current.current === controller) current.current = null;
+      if (write) {
+        writing.current = false;
+        lock(false);
+      }
     }
   }
   useEffect(() => {
@@ -74,7 +109,20 @@ export function Friends({
       },
       open ? 5000 : 15000,
     );
-    return () => clearInterval(timer);
+    const refresh = () => {
+      if (!document.hidden) void run();
+    };
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      clearInterval(timer);
+      if (!writing.current) {
+        current.current?.abort();
+        current.current = null;
+      }
+    };
   }, [open, room]);
   const n = data
     ? data.invites.length +
@@ -122,12 +170,28 @@ export function Friends({
                 aria-label="Friend code"
                 value={target}
                 placeholder="Enter friend code"
-                maxLength={10}
-                onChange={(e) => edit(e.target.value.toUpperCase())}
+                disabled={busy}
+                autoComplete="off"
+                spellCheck={false}
+                enterKeyHint="send"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    if (target.length === 10) void run("request", target);
+                  }
+                }}
+                onChange={(e) =>
+                  edit(
+                    e.target.value
+                      .toUpperCase()
+                      .replace(/[\s-]/g, "")
+                      .slice(0, 10),
+                  )
+                }
               />
               <button
                 type="button"
-                disabled={target.length !== 10}
+                disabled={busy || target.length !== 10}
                 onClick={() => run("request", target)}
               >
                 Add friend
@@ -145,6 +209,7 @@ export function Friends({
                 </a>
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => run("dismiss", "", i.room)}
                 >
                   Dismiss
@@ -156,18 +221,30 @@ export function Friends({
                 <strong>{p.name}</strong>
                 {p.accepted ? (
                   room ? (
-                    <button type="button" onClick={() => run("invite", p.name)}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run("invite", p.name)}
+                    >
                       Invite
                     </button>
                   ) : null
                 ) : p.incoming ? (
-                  <button type="button" onClick={() => run("accept", p.name)}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => run("accept", p.name)}
+                  >
                     Accept
                   </button>
                 ) : (
                   <span>Sent</span>
                 )}
-                <button type="button" onClick={() => run("remove", p.name)}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run("remove", p.name)}
+                >
                   {p.accepted ? "Remove" : p.incoming ? "Decline" : "Cancel"}
                 </button>
               </div>
@@ -180,7 +257,12 @@ export function Friends({
             )}
           </>
         )}
-        <div role="status">{msg}</div>
+        <div role="status">{offline || (busy ? "Saving…" : msg)}</div>
+        {offline && (
+          <button type="button" disabled={busy} onClick={() => run()}>
+            Refresh friends
+          </button>
+        )}
       </div>
     </details>
   );

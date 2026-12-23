@@ -581,10 +581,17 @@ test("casual live duel invites a friend and online mode isolates the game server
     data: { action: "list" },
   });
   await page.locator(".friendsPanel summary").click();
-  await page
-    .getByLabel("Friend code", { exact: true })
-    .fill((await profile.json()).code);
-  await page.getByText("Add friend").click();
+  const friendCode = (await profile.json()).code;
+  const field = page.getByLabel("Friend code", { exact: true });
+  await field.fill(
+    " " +
+      friendCode.slice(0, 5).toLowerCase() +
+      "-" +
+      friendCode.slice(5) +
+      " ",
+  );
+  await expect(field).toHaveValue(friendCode);
+  await field.press("Enter");
   await expect(page.getByText("Friend request sent")).toBeVisible();
   await guest.goto("/");
   await guest.setViewportSize({ width: 360, height: 780 });
