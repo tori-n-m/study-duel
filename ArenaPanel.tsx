@@ -54,6 +54,20 @@ export function Arena({
     [busy, lock] = useState(false);
   const [failures, retryCount] = useState(0);
   const seq = useRef(0);
+  const [deadline, setDeadline] = useState(0);
+  const [clock, tick] = useState(0);
+  // Keep counting between server updates, including while a poll is delayed.
+  // Only a server response can reveal answers or advance to the next question.
+  useEffect(() => {
+    if (!deadline) return;
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      tick(now);
+      if (now >= deadline) window.clearInterval(timer);
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [deadline]);
+  const remaining = Math.max(0, Math.ceil(deadline - clock));
   async function send(action: string, choice?: number, target?: string) {
     const token = ++seq.current;
     if (action !== "view") lock(true);
@@ -77,6 +91,19 @@ export function Arena({
         return;
       }
       retryCount(0);
+      const now = performance.now();
+      tick(now);
+      const timed = next.phase === "question" || next.phase === "review";
+      const samePhase =
+        room?.index === next.index && room?.phase === next.phase;
+      setDeadline(
+        timed
+          ? Math.min(
+              samePhase && deadline ? deadline : Infinity,
+              now + next.remaining,
+            )
+          : 0,
+      );
       set(next);
       warn("");
     } catch (e) {
@@ -396,19 +423,22 @@ export function Arena({
                         {room.duel
                           ? me.score + " correct"
                           : me.lives + " lives"}{" "}
-                        · {Math.max(0, Math.ceil(room.remaining / 1000))}s
+                        · {Math.ceil(remaining / 1000)}s
                       </span>
                     </div>
                     <progress
                       className="liveTime"
-                      data-urgent={!review && room.remaining <= 5000}
+                      data-urgent={!review && remaining <= 5000}
                       aria-label={
                         review
                           ? "Review time remaining"
                           : "Answer time remaining"
                       }
                       max={review ? 4500 : 15000}
-                      value={Math.max(0, room.remaining)}
+                      value={remaining}
+                      aria-valuetext={
+                        Math.ceil(remaining / 1000) + " seconds remaining"
+                      }
                     />
                     {!me.lives && (
                       <p role="status">
@@ -435,6 +465,7 @@ export function Arena({
                               e.nativeEvent.isComposing ||
                               busy ||
                               review ||
+                              !remaining ||
                               me.locked ||
                               !me.lives
                             )
@@ -458,7 +489,9 @@ export function Arena({
                             <button
                               key={room.index + "-" + i}
                               className="choice"
-                              disabled={busy || review || me.locked}
+                              disabled={
+                                busy || review || me.locked || !remaining
+                              }
                               aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
                               aria-pressed={room.pick === i}
                               data-correct={room.answer === i}
@@ -492,6 +525,8 @@ export function Arena({
                             </>
                           ) : me.locked ? (
                             "Answer locked · Waiting for the others"
+                          ) : !remaining ? (
+                            "Time’s up · Waiting for results"
                           ) : null}
                         </div>
                       </>

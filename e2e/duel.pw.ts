@@ -645,6 +645,20 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.getByText("Ready to play").click();
   await page.getByText("Start duel").click();
   await expect(guest.locator(".choice")).toHaveCount(4);
+  const clock = guest.getByRole("progressbar", {
+    name: "Answer time remaining",
+  });
+  await guest.route("**/api/arena", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue().catch(() => {});
+  });
+  const initial = Number(await clock.getAttribute("value"));
+  await expect
+    .poll(async () => Number(await clock.getAttribute("value")), {
+      timeout: 1800,
+    })
+    .toBeLessThan(initial - 600);
+  await expect(clock).toHaveAttribute("aria-valuetext", /seconds remaining/);
   await guest.close();
 });
 
