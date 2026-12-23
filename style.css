@@ -2542,3 +2542,53 @@ section button:focus-visible {
 .recapDetail b {
   color: #065f46;
 }
+
+.studyCards,
+.flashStudy .cardActions button:first-child {
+  border: 1px solid #c8b9ef;
+  background: white;
+  color: #49318f;
+  font-weight: 700;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 10px 14px;
+}
+.studyCards,
+.flashStudy progress {
+  width: 100%;
+}
+.flashStudy progress {
+  display: block;
+  margin: 10px 0;
+  height: 8px;
+  accent-color: #613cca;
+}
+.flashStudy h3,
+.cardAnswer {
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.flashStudy h3 {
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+.cardAnswer {
+  background: white;
+  border-radius: 12px;
+  padding: 14px;
+  border-left: 4px solid #13845e;
+}
+.cardAnswer strong {
+  color: #065f46;
+}
+.cardAnswer p {
+  margin-top: 6px;
+}
+.flashStudy .cardActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.flashStudy .cardActions button {
+  min-width: 0;
+}

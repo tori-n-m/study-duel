@@ -122,6 +122,23 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByRole("button", { name: "Solo practice" }).click();
   await round(page);
   await expect(page.getByText("Practice complete")).toBeVisible();
+  const launch = page.getByRole("button", { name: "Study flashcards (7)" });
+  await launch.click();
+  const panel = page.getByRole("region", { name: "Flashcards" });
+  const first = await panel.locator("h3").innerText();
+  for (let i = 0; i < 8; i++) {
+    await expect(panel.locator("h3")).toBeFocused();
+    if (i === 7) await expect(panel.locator("h3")).toHaveText(first);
+    await expect(panel.locator(".cardAnswer")).toHaveCount(0);
+    await panel.getByText("Show answer").click();
+    await expect(panel.locator(".cardAnswer")).toBeFocused();
+    await panel
+      .getByText(i === 0 ? "Study again" : "Got it", { exact: true })
+      .click();
+  }
+  await expect(panel.getByText("All 7 cards learned")).toBeFocused();
+  await panel.getByText("Back to results").click();
+  await expect(launch).toBeFocused();
   const h = await (await page.request.post("/api/home", { data: {} })).json();
   expect(h.user.games).toBe(0);
   await page.reload();
@@ -755,6 +772,9 @@ test("casual live duel invites a friend and online mode isolates the game server
     page.getByRole("button", { name: "Withdraw invite" }),
   ).toBeVisible();
   await guest.getByRole("link", { name: /Casual duel/ }).click();
+  await expect(guest.getByText("Join duel")).toBeVisible();
+  await expect(guest.getByText("Leave lobby")).toHaveCount(0);
+  await expect(guest.getByText("Ready to play")).toHaveCount(0);
   await guest.getByText("Join duel").click();
   await expect(guest.getByText("Ready to play")).toBeVisible();
   await guest.route("**/api/arena", (route) =>

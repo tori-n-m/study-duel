@@ -12,22 +12,33 @@ export function Review({ items }: { items: ReviewItem[] }) {
   const [misses, filter] = useState(false);
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
-  const [practice, start] = useState(false);
+  const [practice, start] = useState<"retry" | "cards">();
+  const cards = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const returning = useRef(false);
+  const returning = useRef<"retry" | "cards" | undefined>(undefined);
   useEffect(() => {
     if (!practice && returning.current) {
-      trigger.current?.focus();
-      returning.current = false;
+      (returning.current === "cards" ? cards : trigger).current?.focus();
+      returning.current = undefined;
     }
   }, [practice]);
+  if (practice === "cards")
+    return (
+      <Flashcards
+        items={items}
+        close={() => {
+          returning.current = "cards";
+          start(undefined);
+        }}
+      />
+    );
   if (practice)
     return (
       <Retry
         items={count ? missed : items}
         close={() => {
-          returning.current = true;
-          start(false);
+          returning.current = "retry";
+          start(undefined);
         }}
       />
     );
@@ -37,9 +48,18 @@ export function Review({ items }: { items: ReviewItem[] }) {
         <button
           ref={trigger}
           className="primary retryStart"
-          onClick={() => start(true)}
+          onClick={() => start("retry")}
         >
           {count ? "Retry missed questions (" + count + ")" : "Practice again"}
+        </button>
+      )}
+      {items.length > 0 && (
+        <button
+          ref={cards}
+          className="studyCards"
+          onClick={() => start("cards")}
+        >
+          Study flashcards ({items.length})
         </button>
       )}
       <details className="my-6">
@@ -214,6 +234,67 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
     </section>
   );
 }
-function focusQuestion(node: HTMLHeadingElement | null) {
+function focusQuestion(node: HTMLElement | null) {
   node?.focus();
+}
+
+function Flashcards({
+  items,
+  close,
+}: {
+  items: ReviewItem[];
+  close: () => void;
+}) {
+  const [queue, setQueue] = useState(items);
+  const [shown, reveal] = useState(false);
+  const [turn, advance] = useState(0);
+  const card = queue[0];
+  function mark(again: boolean) {
+    setQueue(again ? [...queue.slice(1), card] : queue.slice(1));
+    reveal(false);
+    advance(turn + 1);
+  }
+  return (
+    <section className="retryPanel flashStudy" aria-label="Flashcards">
+      <small>Self-check · No Elo change</small>
+      <progress
+        aria-label="Cards learned"
+        value={items.length - queue.length}
+        max={items.length}
+      />
+      {card ? (
+        <div key={turn}>
+          <small>
+            {items.length - queue.length} of {items.length} learned
+          </small>
+          <h3 tabIndex={-1} ref={focusQuestion}>
+            {card.prompt}
+          </h3>
+          {shown ? (
+            <>
+              <section className="cardAnswer" tabIndex={-1} ref={focusQuestion}>
+                <strong>{card.answer}</strong>
+                {card.why && <p>{card.why}</p>}
+              </section>
+              <div className="cardActions">
+                <button onClick={() => mark(true)}>Study again</button>
+                <button className="primary" onClick={() => mark(false)}>
+                  Got it
+                </button>
+              </div>
+            </>
+          ) : (
+            <button className="primary" onClick={() => reveal(true)}>
+              Show answer
+            </button>
+          )}
+        </div>
+      ) : (
+        <h3 tabIndex={-1} ref={focusQuestion}>
+          All {items.length} {items.length === 1 ? "card" : "cards"} learned
+        </h3>
+      )}
+      <button onClick={close}>Back to results</button>
+    </section>
+  );
 }
