@@ -2193,3 +2193,19 @@ section button:focus-visible {
 .mobileHostCode small {
   user-select: all;
 }
+
+.retryPanel .choice::before {
+  content: attr(data-letter);
+  font-weight: 800;
+  margin-right: 0.7em;
+}
+.retryPanel .choice[data-correct="true"] {
+  color: #065f46;
+  background: #d1fae5;
+  border-color: #047857;
+}
+.retryPanel .choice[data-wrong="true"] {
+  color: #881337;
+  background: #ffe4e6;
+  border-color: #be123c;
+}

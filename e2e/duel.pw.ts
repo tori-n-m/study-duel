@@ -415,9 +415,12 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   const order = await options.allTextContents();
   expect(order).not.toEqual(batch[0].choices);
   expect([...order].sort()).toEqual([...batch[0].choices].sort());
-  await options
-    .nth((await options.first().innerText()).trim() === batch[0].answer ? 1 : 0)
-    .click();
+  await guest.keyboard.press(order[0] === batch[0].answer ? "2" : "1");
+  await expect(panel.locator('[data-wrong="true"]')).toHaveCount(1);
+  await expect(panel.locator('[data-correct="true"]')).toHaveText(
+    batch[0].answer,
+  );
+  await expect(panel.locator(".primary")).toBeFocused();
   await expect(guest.locator(".retryPanel .choice").last()).toBeDisabled();
   await expect(guest.locator(".retryPanel [role=status]")).toContainText(
     "Correct",
@@ -435,6 +438,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await panel.getByText("Finish practice").click();
   await expect(panel).toContainText("All questions answered correctly");
   await guest.getByText("Back to results").click();
+  await expect(guest.locator(".retryStart")).toBeFocused();
   const afterPractice = await guest.request.post("/api/ratings", { data: {} });
   expect((await afterPractice.json()).history).toEqual(
     (await response.json()).history,

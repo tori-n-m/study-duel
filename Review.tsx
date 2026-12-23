@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
   number: number;
   prompt: string;
@@ -13,12 +13,32 @@ export function Review({ items }: { items: ReviewItem[] }) {
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
   const [practice, start] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (!practice && returning.current) {
+      trigger.current?.focus();
+      returning.current = false;
+    }
+  }, [practice]);
   if (practice)
-    return <Retry items={count ? missed : items} close={() => start(false)} />;
+    return (
+      <Retry
+        items={count ? missed : items}
+        close={() => {
+          returning.current = true;
+          start(false);
+        }}
+      />
+    );
   return (
     <>
       {items.length > 0 && items.every((item) => item.choices?.length) && (
-        <button className="primary retryStart" onClick={() => start(true)}>
+        <button
+          ref={trigger}
+          className="primary retryStart"
+          onClick={() => start(true)}
+        >
           {count ? "Retry missed questions (" + count + ")" : "Practice again"}
         </button>
       )}
@@ -88,25 +108,55 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
   const [missed, addMiss] = useState<ReviewItem[]>([]);
   const score = batch.length - missed.length;
   const card = batch[index];
+  function answer(choice: string) {
+    if (!card || pick !== undefined) return;
+    select(choice);
+    if (choice !== card.answer) addMiss((previous) => [...previous, card]);
+  }
   return (
-    <section className="retryPanel" aria-label="Answer practice">
+    <section
+      className="retryPanel"
+      aria-label="Answer practice"
+      onKeyDown={(e) => {
+        if (
+          !card ||
+          pick !== undefined ||
+          e.repeat ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.altKey ||
+          e.shiftKey ||
+          e.nativeEvent.isComposing
+        )
+          return;
+        const key = e.key.toLowerCase();
+        const i = /^[a-d]$/.test(key)
+          ? "abcd".indexOf(key)
+          : "1234".indexOf(key);
+        if (i < 0 || !card.choices[i]) return;
+        e.preventDefault();
+        answer(card.choices[i]);
+      }}
+    >
       <small>Untimed practice · No Elo change</small>
       {card ? (
         <>
           <h3 tabIndex={-1} key={index} ref={focusQuestion}>
             Practice {index + 1} of {batch.length} · {card.prompt}
           </h3>
-          {card.choices.map((choice) => (
+          <small>Choose with A–D or 1–4</small>
+          {card.choices.map((choice, i) => (
             <button
               key={choice}
               className="choice"
               disabled={pick !== undefined}
               aria-pressed={pick === choice}
-              onClick={() => {
-                select(choice);
-                if (choice !== card.answer)
-                  addMiss((previous) => [...previous, card]);
-              }}
+              aria-label={choice}
+              aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
+              data-letter={"ABCD"[i]}
+              data-correct={pick !== undefined && choice === card.answer}
+              data-wrong={pick === choice && choice !== card.answer}
+              onClick={() => answer(choice)}
             >
               {choice}
             </button>
@@ -126,6 +176,7 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
           {pick !== undefined && (
             <button
               className="primary"
+              autoFocus
               onClick={() => {
                 move((i) => i + 1);
                 select(undefined);
