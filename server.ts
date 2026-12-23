@@ -83,7 +83,12 @@ for (const [subject, title, source] of [...starters, ...courses]) {
     : courseCards(source);
   const cards = buildBank(subject, base).map((card) => {
     const old = prior.get(card.prompt);
-    if (old && old.choices[old.answer] === card.choices[card.answer])
+    if (
+      old &&
+      old.choices[old.answer] === card.choices[card.answer] &&
+      (!card.family?.startsWith("fixed:") ||
+        card.choices.every((choice) => old.choices.includes(choice)))
+    )
       return { ...card, choices: old.choices, answer: old.answer };
     return card;
   });

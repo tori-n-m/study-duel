@@ -238,11 +238,13 @@ quantitative.Programming = {
       "What does len(range(" + i + ", " + (3 * i + 4) + ")) return?",
       2 * i + 4,
       "The start is included and the stop is excluded.",
+      [2 * i + 5, 3 * i + 5, 2 * i + 3],
     ],
     (i) => [
       "Evaluate " + (7 * i + 2) + " // 7 in Python.",
       i,
       "Floor division discards the remainder of 2 here.",
+      [i + 1, 7 * i + 2, i - 1],
     ],
     (i) => [
       "Evaluate " + (i + 1) + " ** 2 in Python.",
@@ -258,6 +260,7 @@ quantitative.Programming = {
       "Find len('ab' * " + i + ") in Python.",
       2 * i,
       "Repeating a two-character string multiplies its length by the count.",
+      [i, 2 * i + 1, 2 * i + 2],
     ],
   ],
   Medium: [
@@ -270,6 +273,11 @@ quantitative.Programming = {
       "Evaluate (" + (i + 1) + " * 5 + 1) % 13 in Python.",
       (5 * (i + 1) + 1) % 13,
       "Divide " + (5 * (i + 1) + 1) + " by 13 and keep the remainder.",
+      [1, 5, 12].map((d) => (5 * (i + 1) + 1 + d) % 13) as [
+        number,
+        number,
+        number,
+      ],
     ],
     (i) => [
       "Find list(range(1, " + (i + 8) + "))[-3].",
@@ -299,11 +307,13 @@ quantitative.Programming = {
         ") for b in range(a)] contain?",
       (i * (i - 1)) / 2,
       "The inner counts sum from 0 through " + (i - 1) + ".",
+      [(i * (i + 1)) / 2, i * i + 1, i * i + 2],
     ],
     (i) => [
       "Evaluate sum(x for x in range(" + (2 * i + 1) + ") if x % 2).",
       i * i,
       "The first " + i + " positive odd numbers sum to " + i + " squared.",
+      [i * (i + 1), i * (i - 1), i * i + i + 1],
     ],
     (i) => [
       "Find sum([True, False, True] * " + i + ") in Python.",

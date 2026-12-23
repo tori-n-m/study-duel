@@ -226,21 +226,25 @@ export const math: Record<string, Series> = {
         "Find the range of " + i + ", " + (i + 3) + ", " + (3 * i + 7) + ".",
         2 * i + 7,
         "Subtract the smallest observation from the largest.",
+        [i, 3 * i + 7, 2 * i + 4],
       ],
       (i) => [
         "What is the median of " + (i + 8) + ", " + i + ", " + (i + 4) + "?",
         i + 4,
         "Order the values and choose the middle one.",
+        [i, i + 8, i + 2],
       ],
       (i) => [
         "Find the mode of " + i + ", " + (i + 2) + ", " + i + ", 30.",
         i,
         "Only " + i + " occurs twice.",
+        [i + 2, 30, i + 1],
       ],
       (i) => [
         "Find the mean of " + i + ", " + (i + 3) + ", " + (i + 6) + ".",
         i + 3,
         "These equally spaced values balance at the center.",
+        [i, i + 6, 3 * (i + 3)],
       ],
       (i) => [
         "A class has " +
@@ -253,6 +257,7 @@ export const math: Record<string, Series> = {
         "Q1 is " + i + " and Q3 is 24. Find the IQR.",
         24 - i,
         "Subtract the first quartile from the third.",
+        [24, 24 + i, 23 - i],
       ],
     ],
     Medium: [
@@ -272,6 +277,7 @@ export const math: Record<string, Series> = {
         "Find the median of 1, " + (i + 2) + ", " + (i + 6) + ", 25.",
         i + 4,
         "Average the two central values.",
+        [i + 2, i + 6, 2 * i + 8],
       ],
       (i) => [
         "A sample has standard deviation " + (i + 1) + ". Find its variance.",
