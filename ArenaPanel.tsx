@@ -56,6 +56,21 @@ export function Arena({
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
   const [readyLost, setReadyLost] = useState(false);
+  const [removal, confirmRemoval] = useState<string>();
+  const removalDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!removal) return;
+    const dialog = removalDialog.current;
+    if (
+      !dialog ||
+      room?.phase !== "waiting" ||
+      room.host !== name ||
+      !room.players.some((p) => p.name === removal && !p.ready)
+    ) {
+      dialog?.close();
+      confirmRemoval(undefined);
+    } else if (!dialog.open) dialog.showModal();
+  }, [removal, room, name]);
   const [expanded, expand] = useState<number>();
   const detail = room?.review?.find((item) => item.number === expanded);
   const [failures, retryCount] = useState(0);
@@ -779,7 +794,8 @@ export function Arena({
                               disabled={busy}
                               className="block underline"
                               aria-label={"Remove " + p.name}
-                              onClick={() => send("remove", undefined, p.name)}
+                              aria-haspopup="dialog"
+                              onClick={() => confirmRemoval(p.name)}
                             >
                               Remove
                             </button>
@@ -789,6 +805,35 @@ export function Arena({
                   ))}
                 {waiting && (
                   <>
+                    <dialog
+                      ref={removalDialog}
+                      className="removeGuest"
+                      aria-labelledby="removeTitle"
+                      onClose={() => confirmRemoval(undefined)}
+                    >
+                      <h3 id="removeTitle">
+                        Remove {removal} from this lobby?
+                      </h3>
+                      <p>
+                        They can rejoin with the game code. Their Elo stays the
+                        same.
+                      </p>
+                      <button
+                        autoFocus
+                        onClick={() => removalDialog.current?.close()}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        disabled={busy || !removal}
+                        onClick={() => {
+                          removalDialog.current?.close();
+                          if (removal) void send("remove", undefined, removal);
+                        }}
+                      >
+                        Confirm removal
+                      </button>
+                    </dialog>
                     <p
                       className="lobbyExpiry"
                       data-urgent={room.remaining <= 60000}

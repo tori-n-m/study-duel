@@ -2710,3 +2710,27 @@ section button:focus-visible {
   min-width: 0;
   font-size: 16px;
 }
+
+.removeGuest {
+  margin: auto;
+  width: min(390px, 92vw);
+  padding: 22px;
+  border-radius: 20px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.removeGuest::backdrop {
+  background: #19163980;
+}
+.removeGuest button {
+  min-height: 44px;
+  padding: 10px 14px;
+  margin: 14px 6px 0 0;
+  background: #eeeaff;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.removeGuest button:last-child {
+  color: #991b36;
+  background: #ffe6eb;
+}

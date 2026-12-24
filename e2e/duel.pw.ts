@@ -1016,6 +1016,14 @@ test("casual live duel invites a friend and online mode isolates the game server
     /Lobby full/,
   );
   await expect(friend).toContainText("In lobby");
+  const removeGuest = page.getByRole("button", { name: "Remove duelbuddy" });
+  await removeGuest.click();
+  const removal = page.getByRole("dialog", { name: /Remove duelbuddy/ });
+  await expect(removal.getByText("Cancel")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(removeGuest).toBeFocused();
+  await removeGuest.click();
+  await expect(removal).toBeVisible();
   await expect(page.getByText(/You can invite friends again/)).toBeVisible();
   await guest.route("**/api/arena", (route) =>
     route.request().postDataJSON().action === "ready"
@@ -1045,6 +1053,8 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.getByText("Ready · Cancel")).toHaveAccessibleDescription(
     /visible to stay ready/,
   );
+  await expect(removal).toBeHidden();
+  await expect(removeGuest).toHaveCount(0);
   const reset = await guest.request.post("/api/arena", {
     data: {
       action: "unready",
