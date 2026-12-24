@@ -1,4 +1,4 @@
-import { pairFeedback } from "./pairFeedback";
+import { answerText, pairFeedback } from "./pairFeedback";
 import { downloadResult } from "./result";
 import { Download } from "lucide-react";
 import { answerKey } from "./answerKey";
@@ -737,7 +737,11 @@ export function Arena({
                                         "ABCD"[room.pick] +
                                         "."}{" "}
                                   Correct answer · {"ABCD"[room.answer]} ·{" "}
-                                  {room.choices?.[room.answer]}
+                                  {room.choices &&
+                                    answerText(
+                                      room.prompt,
+                                      room.choices[room.answer],
+                                    )}
                                 </strong>
                                 <p>
                                   {(room.pick !== undefined && room.choices

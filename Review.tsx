@@ -1,4 +1,4 @@
-import { pairFeedback } from "./pairFeedback";
+import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
@@ -141,7 +141,7 @@ export function Review({
                 </div>
               )}
               <div className="text-emerald-800 font-bold">
-                Correct answer · {item.answer}
+                Correct answer · {answerText(item.prompt, item.answer)}
               </div>
               {pairFeedback(item.prompt, item.answer, item.selected)}
               <div>{item.why}</div>
@@ -234,7 +234,8 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
                 <strong>
                   {pick === card.answer
                     ? "Correct"
-                    : "Correct answer · " + card.answer}
+                    : "Correct answer · " +
+                      answerText(card.prompt, card.answer)}
                 </strong>
                 <span className="block">
                   {pairFeedback(card.prompt, card.answer, pick)}
@@ -345,7 +346,7 @@ function Flashcards({
           {shown ? (
             <>
               <section className="cardAnswer" tabIndex={-1} ref={focusQuestion}>
-                <strong>{card.answer}</strong>
+                <strong>{answerText(card.prompt, card.answer)}</strong>
                 {card.why && <p>{card.why}</p>}
               </section>
               <div className="cardActions">
@@ -483,7 +484,7 @@ function RoundRecap({
               </p>
             )}
             <p>
-              <b>Correct answer · {detail.answer}</b>
+              <b>Correct answer · {answerText(detail.prompt, detail.answer)}</b>
             </p>
             {pairFeedback(detail.prompt, detail.answer, detail.selected)}
             <p>{detail.why}</p>

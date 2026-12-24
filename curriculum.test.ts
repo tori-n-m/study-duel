@@ -1,4 +1,4 @@
-import { pairFeedback } from "./pairFeedback";
+import { answerText, pairFeedback } from "./pairFeedback";
 import { expect, it } from "vitest";
 import { courses, courseCards } from "./courses";
 import { starters } from "./starter";
@@ -25,8 +25,13 @@ it.each([...courses, ...starters])(
         expect(hints[card.answer]).toBeNull();
         expect(new Set(hints).size).toBe(4);
       }
-      if (!card.prompt.startsWith("Find the mismatched pair:")) continue;
+      const display = answerText(card.prompt, card.choices[card.answer]);
+      if (!card.prompt.startsWith("Find the mismatched pair:")) {
+        expect(display).toBe(card.choices[card.answer]);
+        continue;
+      }
       const [term, meaning] = card.choices[card.answer].split(" — ");
+      expect(display).toBe(term + " does not mean “" + meaning + "”");
       for (const [index, choice] of card.choices.entries()) {
         const feedback = pairFeedback(
           card.prompt,

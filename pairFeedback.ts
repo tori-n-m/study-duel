@@ -39,3 +39,11 @@ export function pairFeedback(
     );
   return null;
 }
+
+// A winning choice on a mismatch question is itself a false statement.
+export function answerText(prompt: string, answer: string) {
+  if (!prompt.startsWith("Find the mismatched pair: ")) return answer;
+  const parts = answer.split(" — ");
+  if (parts.length !== 2 || !parts.every(Boolean)) return answer;
+  return parts[0] + " does not mean “" + parts[1] + "”";
+}

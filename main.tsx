@@ -1,4 +1,4 @@
-import { pairFeedback } from "./pairFeedback";
+import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
@@ -1001,7 +1001,12 @@ function App() {
                             ? "Time’s up."
                             : "Incorrect."}
                       </strong>{" "}
-                      {!f.correct && <>The answer is {g.choices[f.answer]}. </>}
+                      {!f.correct && (
+                        <>
+                          The answer is{" "}
+                          {answerText(g.prompt, g.choices[f.answer])}.{" "}
+                        </>
+                      )}
                       {pairFeedback(
                         g.prompt,
                         g.choices[f.answer],
