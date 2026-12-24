@@ -2818,3 +2818,25 @@ section button:focus-visible {
   margin-top: 5px;
   color: #912543;
 }
+
+.projectActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.knock .projectActions button.primary {
+  margin: 0;
+  width: auto;
+  min-height: 44px;
+}
+.knock .projectActions button:first-child {
+  color: #49318f;
+  background: #f1edff;
+  box-shadow: none;
+}
+.knock .projectActions button:disabled {
+  background: #edeaf5;
+  color: #605976;
+  box-shadow: none;
+}

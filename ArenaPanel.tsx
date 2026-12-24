@@ -266,6 +266,8 @@ export function Arena({
     !!room?.players &&
     room.players.length > 1 &&
     room.players.slice(1).every((p) => p.ready);
+  const canStart = everyoneReady && !busy;
+  const startGame = () => void send("start");
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
@@ -430,8 +432,16 @@ export function Arena({
                     )}
                     {!phone && room.host === name && (
                       <>
-                        <InvitePhones room={room} api={api} code={code} />
                         <InvitePhones
+                          start={startGame}
+                          canStart={canStart}
+                          room={room}
+                          api={api}
+                          code={code}
+                        />
+                        <InvitePhones
+                          start={startGame}
+                          canStart={canStart}
                           room={room}
                           online
                           api={api}
@@ -800,8 +810,8 @@ export function Arena({
                     {room.host === name ? (
                       <button
                         className="primary launch"
-                        disabled={busy || !everyoneReady}
-                        onClick={() => send("start")}
+                        disabled={!canStart}
+                        onClick={startGame}
                       >
                         {room.duel ? "Start duel" : "Start knockout"}
                       </button>

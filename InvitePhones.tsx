@@ -24,12 +24,16 @@ function invitationText(room: LobbyInfo, url: string, pin: string) {
 type Invite = { url: string; pin: string; qr: string; fixed: boolean };
 type Settings = { configured: boolean; canSave: boolean };
 export function InvitePhones({
+  start,
+  canStart,
   code,
   online = false,
   room,
   api,
 }: {
   code: string;
+  start: () => void;
+  canStart: boolean;
   online?: boolean;
   room: LobbyInfo & { players: { ready: boolean }[] };
   api: (op: string, body: object) => Promise<unknown>;
@@ -158,12 +162,25 @@ export function InvitePhones({
               ref={dialog}
               aria-label="Join Study Duel"
             >
-              <button
-                className="primary"
-                onClick={() => dialog.current?.close()}
-              >
-                Back to lobby
-              </button>
+              <div className="projectActions">
+                <button
+                  className="primary"
+                  onClick={() => dialog.current?.close()}
+                >
+                  Back to lobby
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!canStart}
+                  onClick={() => {
+                    dialog.current?.close();
+                    start();
+                  }}
+                >
+                  {room.duel ? "Start duel" : "Start knockout"}
+                </button>
+              </div>
               <h2>{room.title}</h2>
               <div className="projectRules">
                 {room.casual ? "Casual" : "Competitive"}{" "}
