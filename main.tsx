@@ -5,7 +5,7 @@ import { Review, type ReviewItem } from "./Review";
 import { Arena } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
 import { RatingHistory } from "./RatingHistory";
-import { Library, DeckBanner } from "./Library";
+import { Library, DeckBanner, type LibraryPosition } from "./Library";
 import { downloadResult } from "./result";
 import { createRoot } from "react-dom/client";
 import { Fragment, useEffect, useState, useRef } from "react";
@@ -551,6 +551,7 @@ function App() {
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
+  const [position, rememberPosition] = useState<LibraryPosition>();
   const [selected, D] = useState<Listing>();
   useEffect(() => {
     if (page === "create" && editing?.focusNumber) {
@@ -1071,6 +1072,7 @@ function App() {
                             )
                               throw error;
                             H(latest);
+                            rememberPosition(undefined);
                             D(undefined);
                             E(
                               "You already have a live game. Resume it below to continue.",
@@ -1223,7 +1225,11 @@ function App() {
             )}
             <Library
               decks={home.decks}
-              choose={D}
+              position={position}
+              choose={(deck, origin) => {
+                rememberPosition(origin);
+                D(deck);
+              }}
               create={() => {
                 afterLogin.current = "create";
                 P(user ? "create" : "login");

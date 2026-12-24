@@ -419,6 +419,14 @@ test("mobile course filters and distinct popularity", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
+  await page.locator("#library .tile").click();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(page.getByRole("searchbox")).toHaveValue("deriv");
+  await expect(
+    page.getByRole("button", { name: "Math", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#library .tile")).toBeFocused();
+  await expect(page.locator("#library .tile")).toBeInViewport();
   async function post(op: string, data: object) {
     const res = await request.post("/api/" + op, { data });
     expect(res.ok()).toBeTruthy();

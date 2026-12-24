@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Terminal,
   Target,
@@ -170,6 +170,7 @@ function Tile({
   const [Icon, bg, ink] = subjects[d.subject] ?? subjects["My notes"];
   return (
     <button
+      data-deck={d.id}
       className={feature ? "tile featured" : "tile compact"}
       style={{ "--tint": bg, "--ink": ink } as CSSProperties}
       onClick={open}
@@ -194,17 +195,43 @@ function Tile({
     </button>
   );
 }
+export type LibraryPosition = {
+  query: string;
+  group: string;
+  id: string;
+  featured: boolean;
+};
 export function Library<T extends Deck>({
   decks,
+  position,
   choose,
   create,
 }: {
   decks: T[];
-  choose: (d: T) => void;
+  position?: LibraryPosition;
+  choose: (d: T, position: LibraryPosition) => void;
   create: () => void;
 }) {
-  const [query, Q] = useState(""),
-    [group, G] = useState("All");
+  const [query, Q] = useState(position?.query ?? ""),
+    [group, G] = useState(position?.group ?? "All");
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!position) return;
+    const tiles = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("button.tile[data-deck]"),
+    );
+    const target =
+      tiles.find(
+        (tile) =>
+          tile.dataset.deck === position.id &&
+          tile.classList.contains("featured") === position.featured,
+      ) ?? search.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
+  }, [position]);
+  function open(d: T, featured = false) {
+    choose(d, { query, group, id: d.id, featured });
+  }
   const popular = decks
     .filter((d) => (d.players ?? 0) >= 2)
     .sort((a, b) => b.players! - a.players!);
@@ -259,7 +286,7 @@ export function Library<T extends Deck>({
           </h2>
           <div className="shelf">
             {picks.map((d) => (
-              <Tile key={d.id} d={d} feature open={() => choose(d)} />
+              <Tile key={d.id} d={d} feature open={() => open(d, true)} />
             ))}
           </div>
         </>
@@ -273,6 +300,7 @@ export function Library<T extends Deck>({
           <label className="search">
             <Search size={18} />
             <input
+              ref={search}
               type="search"
               aria-label="Search decks"
               placeholder="Search decks"
@@ -299,7 +327,7 @@ export function Library<T extends Deck>({
         </div>
         <div className="shelf">
           {list.map((d) => (
-            <Tile key={d.id} d={d} open={() => choose(d)} />
+            <Tile key={d.id} d={d} open={() => open(d)} />
           ))}
         </div>
         {!list.length && (
