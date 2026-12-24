@@ -2533,7 +2533,16 @@ section button:focus-visible {
   background: #6039d6;
 }
 
+.roundRecap .studyBookmark {
+  position: absolute;
+  top: -4px;
+  right: -1px;
+  color: #5121ac;
+  stroke: white;
+  stroke-width: 1.5;
+}
 .roundRecap li button {
+  position: relative;
   display: flex;
   justify-content: center;
   width: 100%;

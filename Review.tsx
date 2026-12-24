@@ -1,3 +1,4 @@
+import { Bookmark } from "lucide-react";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
@@ -122,6 +123,22 @@ export function Review({
           />
           Missed only ({count})
         </label>
+        {count > 0 && (
+          <button
+            type="button"
+            className="studyCards"
+            disabled={missed.every((item) => marked.includes(item.number))}
+            onClick={() =>
+              mark((current) => [
+                ...new Set([...current, ...missed.map((item) => item.number)]),
+              ])
+            }
+          >
+            {missed.every((item) => marked.includes(item.number))
+              ? "All missed questions selected"
+              : "Add all missed questions to selection"}
+          </button>
+        )}
         {misses && !count && <p>Perfect round. Nothing to review!</p>}
         {items
           .filter((item) => !misses || !item.correct)
@@ -436,6 +453,11 @@ function RoundRecap({
               <button
                 type="button"
                 aria-label={"Review question " + item.number + " · " + outcome}
+                aria-description={
+                  marked.includes(item.number)
+                    ? "Selected for study"
+                    : undefined
+                }
                 aria-expanded={item.number === expanded}
                 aria-controls="recapDetail"
                 onKeyDown={(e) => {
@@ -458,6 +480,14 @@ function RoundRecap({
                   expand(item.number === expanded ? undefined : item.number)
                 }
               >
+                {marked.includes(item.number) && (
+                  <Bookmark
+                    aria-hidden="true"
+                    className="studyBookmark"
+                    size={12}
+                    fill="currentColor"
+                  />
+                )}
                 <span aria-hidden="true">
                   {item.number}{" "}
                   {item.correct ? "✓" : item.selected === null ? "–" : "×"}

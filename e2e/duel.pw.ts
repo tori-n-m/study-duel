@@ -688,6 +688,8 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator("#recapDetail")).toContainText(review[0].answer);
   await expect(guest.locator("#recapDetail")).toContainText(review[0].why);
   await guest.getByText("Add to study selection").click();
+  await expect(quickReview).toHaveAccessibleDescription("Selected for study");
+  await expect(quickReview.locator(".studyBookmark")).toBeVisible();
   await guest.getByText("Study selected flashcards (1)").click();
   await expect(guest.locator(".roundRecap")).toHaveCount(0);
   await expect(guest.locator(".flashStudy h3")).toHaveText(review[0].prompt);
@@ -697,6 +699,15 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await guest.getByText("Remove from study selection").click();
   await quickReview.press("Enter");
   await expect(quickReview).toHaveAttribute("aria-expanded", "false");
+  await expect(quickReview.locator(".studyBookmark")).toHaveCount(0);
+  if (missed.length) {
+    await guest.getByText("Review answers (" + review.length + ")").click();
+    await guest.getByText("Add all missed questions to selection").click();
+    await expect(guest.locator(".studyBookmark")).toHaveCount(missed.length);
+    await guest.getByText("Clear selection").click();
+    await guest.getByText("Review answers (" + review.length + ")").click();
+    await expect(guest.locator(".studyBookmark")).toHaveCount(0);
+  }
   const batch = missed.length ? missed : review;
   await guest.locator(".retryStart").click();
   const panel = guest.locator(".retryPanel");
