@@ -514,6 +514,13 @@ function App() {
             (op === "answer" && latest.index === game.index && latest.feedback))
         )
           return latest;
+        if (
+          !latest &&
+          (error instanceof TypeError || error.name === "TimeoutError")
+        )
+          throw Error(
+            "Connection lost. Check the round to see what was saved.",
+          );
         throw error;
       },
     );
@@ -531,6 +538,22 @@ function App() {
     });
   }
   useEffect(loadHome, []);
+  const recoverRound = !!(
+    error &&
+    match &&
+    user &&
+    game &&
+    game.index < 7 &&
+    !game.invite
+  );
+  function checkRound() {
+    void run(() => play("view"));
+  }
+  useEffect(() => {
+    if (!recoverRound) return;
+    window.addEventListener("online", checkRound);
+    return () => window.removeEventListener("online", checkRound);
+  }, [recoverRound, game]);
   useEffect(() => {
     if (home || !error) return;
     window.addEventListener("online", loadHome);
@@ -813,10 +836,14 @@ function App() {
               <>
                 {" "}
                 {error}{" "}
-                {match && (
-                  <button onClick={() => location.reload()}>
-                    Reload round
-                  </button>
+                {recoverRound ? (
+                  <button onClick={checkRound}>Check round</button>
+                ) : (
+                  match && (
+                    <button onClick={() => location.reload()}>
+                      Reload round
+                    </button>
+                  )
                 )}{" "}
                 <a href="/">Home</a>
               </>

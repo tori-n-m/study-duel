@@ -479,7 +479,19 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await page.getByText("Next question").click();
   await expect(page.getByText("Question 3 of 7")).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
+  let writes = 0;
+  await page.route("**/api/answer", async (route) => {
+    writes++;
+    await route.fetch();
+    await route.abort();
+  });
+  await page.route("**/api/view", (route) => route.abort(), { times: 1 });
   await page.locator(".choice").first().press("2");
+  await expect(page.getByRole("button", { name: "Check round" })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
+  expect(writes).toBe(1);
+  await page.unroute("**/api/answer");
   await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
   const { id } = await (
     await page.request.post("/api/start", {
