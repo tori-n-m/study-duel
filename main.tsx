@@ -420,6 +420,8 @@ function ShareDeck({ deck }: { deck: Listing }) {
   );
 }
 function App() {
+  const [unfinishedOnly, filterRounds] = useState(false);
+  const roundsHeading = useRef<HTMLHeadingElement>(null);
   const [shared, preview] = useState<{ title: string; count: number }>();
   const [editing, setEditing] = useState<EditDeck>();
   const [home, H] = useState<Home>(),
@@ -431,6 +433,7 @@ function App() {
     [seconds, T] = useState(15),
     [copied, C] = useState(false);
   const user = home?.user;
+  const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
   const pending = useRef(false);
   const afterLogin = useRef("home");
   async function run(fn: () => Promise<void>) {
@@ -1223,6 +1226,23 @@ function App() {
                 <ArrowRight size={18} />
               </a>
             )}
+            {!!home.matches.length && (
+              <button
+                type="button"
+                className="lastGame w-full"
+                onClick={() => {
+                  filterRounds(unfinished.length > 0);
+                  roundsHeading.current?.focus({ preventScroll: true });
+                  roundsHeading.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                <BookOpen size={18} aria-hidden="true" />
+                {unfinished.length
+                  ? "Resume unfinished rounds (" + unfinished.length + ")"
+                  : "View recent rounds"}
+                <ArrowRight size={18} aria-hidden="true" />
+              </button>
+            )}
             <Library
               decks={home.decks}
               position={position}
@@ -1237,8 +1257,23 @@ function App() {
             />
             {!!home.matches.length && (
               <>
-                <h2>Recent rounds</h2>
-                {home.matches.map((m) => (
+                <h2 tabIndex={-1} ref={roundsHeading}>
+                  Recent rounds
+                </h2>
+                {unfinished.length > 0 && (
+                  <label className="flex gap-2 items-center py-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={unfinishedOnly}
+                      onChange={(e) => filterRounds(e.target.checked)}
+                    />
+                    Unfinished only ({unfinished.length})
+                  </label>
+                )}
+                {(unfinishedOnly && unfinished.length
+                  ? unfinished
+                  : home.matches
+                ).map((m) => (
                   <button
                     className="choice"
                     key={m.id}

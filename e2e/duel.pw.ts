@@ -403,6 +403,17 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   ).json();
   expect(game.untimed).toBe(false);
   expect(game.remaining).toBe(15000);
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Resume unfinished rounds (2)" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Recent rounds" }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Unfinished only (2)")).toBeChecked();
+  await page.getByRole("button", { name: /Untimed practice.*Resume/ }).click();
+  await expect(page.getByText("Question 3 of 7")).toBeVisible();
+  await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
 });
 
 test("mobile course filters and distinct popularity", async ({
