@@ -87,7 +87,7 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "arena" || op === "phone") &&
+      (op === "arena" || op === "phone" || op === "ratings") &&
       typeof AbortSignal.timeout === "function"
         ? AbortSignal.timeout(4500)
         : undefined,
@@ -452,7 +452,13 @@ function App() {
                 rating={user.rating}
                 refresh={async () => {
                   const latest = await api("ratings");
-                  H({ ...home!, user: latest.user });
+                  H((current) =>
+                    current === home &&
+                    current?.user?.name === latest.user.name &&
+                    current
+                      ? { ...current, user: latest.user }
+                      : current,
+                  );
                   return latest;
                 }}
               />

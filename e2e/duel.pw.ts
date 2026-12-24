@@ -85,6 +85,18 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.route("**/api/ratings", (route) => route.abort(), { times: 1 });
+  await page.getByRole("button", { name: /Rating history/ }).click();
+  const ratings = page.getByRole("dialog");
+  await expect(ratings.getByRole("alert")).toContainText("Could not load");
+  await expect(ratings.locator(".rankNumbers")).toHaveCount(0);
+  await ratings.getByRole("button", { name: "Retry" }).click();
+  await expect(ratings.locator(".rankEntry time")).toHaveAttribute(
+    "datetime",
+    /T/,
+  );
+  await expect(ratings.locator(".rankNumbers")).toContainText("Games");
+  await page.keyboard.press("Escape");
   await other.close();
 });
 test("imports glossary text, edits a question and practices without rating changes", async ({

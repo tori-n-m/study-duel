@@ -27,19 +27,26 @@ export function RatingHistory({
   const dialog = useRef<HTMLDialogElement>(null);
   const [report, set] = useState<Report>();
   const [error, fail] = useState(false);
+  const request = useRef(0);
+  async function load() {
+    const id = ++request.current;
+    set(undefined);
+    fail(false);
+    try {
+      const next = await refresh();
+      if (id === request.current) set(next);
+    } catch {
+      if (id === request.current) fail(true);
+    }
+  }
   return (
     <>
       <button
         className="rankButton"
         aria-label={"Rating history, " + rating + " Elo"}
-        onClick={async () => {
+        onClick={() => {
           dialog.current?.showModal();
-          fail(false);
-          try {
-            set(await refresh());
-          } catch {
-            fail(true);
-          }
+          void load();
         }}
       >
         <Trophy size={18} />
@@ -54,7 +61,7 @@ export function RatingHistory({
           >
             <X size={20} />
           </button>
-          <small>Ranked duels</small>
+          <small>Competitive games</small>
           <h2 id="ranktitle">Rating history</h2>
           {report && (
             <div className="rankNumbers">
@@ -62,7 +69,7 @@ export function RatingHistory({
                 <strong>{report.user.rating}</strong>Elo
               </div>
               <div>
-                <strong>{report.user.games}</strong>Duels
+                <strong>{report.user.games}</strong>Games
               </div>
               <div>
                 <strong>{report.user.streak}</strong>Win streak
@@ -73,7 +80,10 @@ export function RatingHistory({
         <div className="rankBody">
           {error ? (
             <p role="alert">
-              Could not load your rating. Close and reopen to retry.
+              Could not load your rating.{" "}
+              <button className="underline font-bold" onClick={load}>
+                Retry
+              </button>
             </p>
           ) : !report ? (
             <p role="status">Loading…</p>
@@ -81,14 +91,14 @@ export function RatingHistory({
             <>
               <p>
                 Start at 1,000 Elo. Beating a higher-rated player earns more
-                points. A draw can move your rating too. Solo practice never
-                changes it.
+                points. A draw can move your rating too. Casual games and solo
+                practice never change Elo.
               </p>
               {report.history.length === 0 ? (
                 <b>
                   {report.user.games
                     ? "Your next ranked result will appear here."
-                    : "Complete a ranked duel to see your first result."}
+                    : "Complete a competitive game to see your first result."}
                 </b>
               ) : (
                 <>
@@ -109,8 +119,11 @@ export function RatingHistory({
                               </>
                             )}
                           </div>
-                          <time>
-                            {new Date(row.finished).toLocaleDateString()}
+                          <time dateTime={new Date(row.finished).toISOString()}>
+                            {new Date(row.finished).toLocaleString(undefined, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
                           </time>
                           {row.roomCode && (
                             <a
