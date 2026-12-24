@@ -215,14 +215,28 @@ function Board({ deck, name }: { deck: string; name: string }) {
     </div>
   );
 }
-type EditDeck = { id: string; title: string; cards: Card[]; version: string };
+type EditDeck = {
+  focusNumber?: number;
+  id: string;
+  title: string;
+  cards: Card[];
+  version: string;
+};
 type QuestionStat = {
   prompt: string;
   attempts: number;
   correct: number;
   difficulty: number;
 };
-function QuestionStats({ id }: { id: string }) {
+function QuestionStats({
+  id,
+  edit,
+  busy,
+}: {
+  id: string;
+  edit: (number: number, prompt: string) => void;
+  busy: boolean;
+}) {
   const [rows, setRows] = useState<QuestionStat[]>();
   const [failed, setFailed] = useState(false);
   const [query, search] = useState("");
@@ -328,6 +342,14 @@ function QuestionStats({ id }: { id: string }) {
                     Review this question
                   </strong>
                 )}
+                <button
+                  className="block underline font-bold py-2"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => edit(q.number, q.prompt)}
+                >
+                  Edit question {q.number}
+                </button>
               </li>
             ))}
           </ol>
@@ -463,12 +485,31 @@ function App() {
   const [level, setLevel] = useState("Mixed");
   const [selected, D] = useState<Listing>();
   useEffect(() => {
+    if (page === "create" && editing?.focusNumber) {
+      const target = document.getElementById(
+        "edit-question-" + editing.focusNumber,
+      );
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "center" });
+      return;
+    }
     if (selected || page !== "home") window.scrollTo(0, 0);
     if (selected && page === "home")
       document
         .querySelector<HTMLElement>(".deckPanel .backLink")
         ?.focus({ preventScroll: true });
-  }, [selected, page]);
+  }, [selected, page, editing]);
+  function openEditor(id: string, number?: number, prompt?: string) {
+    void run(async () => {
+      const deck: EditDeck = await api("edit", { id });
+      if (number && deck.cards[number - 1]?.prompt !== prompt)
+        throw Error(
+          "The deck changed. Reopen question statistics to refresh the list.",
+        );
+      setEditing({ ...deck, focusNumber: number });
+      P("create");
+    });
+  }
   const auth = (
     <form
       className="playerForm"
@@ -996,18 +1037,18 @@ function App() {
             {user && selected.subject === "My notes" && (
               <>
                 <ShareDeck key={selected.id} deck={selected} />
-                <QuestionStats key={"stats" + selected.id} id={selected.id} />
+                <QuestionStats
+                  key={"stats" + selected.id}
+                  id={selected.id}
+                  busy={busy}
+                  edit={(number, prompt) =>
+                    openEditor(selected.id, number, prompt)
+                  }
+                />
               </>
             )}
             {user && selected.subject === "My notes" && (
-              <button
-                onClick={() =>
-                  run(async () => {
-                    setEditing(await api("edit", { id: selected.id }));
-                    P("create");
-                  })
-                }
-              >
+              <button disabled={busy} onClick={() => openEditor(selected.id)}>
                 Edit deck
               </button>
             )}
@@ -1230,6 +1271,7 @@ function Create({
             <fieldset key={i}>
               <legend className="font-bold">Question {i + 1}</legend>
               <textarea
+                id={"edit-question-" + (i + 1)}
                 aria-label="Question text"
                 value={c.prompt}
                 onChange={(e) => {

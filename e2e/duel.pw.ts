@@ -196,6 +196,13 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(search).toHaveValue("");
   await expect(page.getByText("Showing 7 of 7 questions")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Edit question 6", exact: true })
+    .click();
+  const sixth = page.getByLabel("Question text").nth(5);
+  await expect(sixth).toBeFocused();
+  await expect(sixth).toBeInViewport();
+  await expect(page.getByLabel("Deck title")).toHaveValue("Numbers in French");
 });
 
 test("a retry cannot score twice or skip the next question's feedback", async ({
