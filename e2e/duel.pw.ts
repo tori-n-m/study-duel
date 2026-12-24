@@ -551,6 +551,17 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     await expect(page.locator("[data-correct=true]")).toHaveCount(1);
   }
   await expect(guest.locator(".liveResult")).toContainText("Elo");
+  await expect(guest.locator(".standingRules")).toContainText(
+    "Correct answers break ties",
+  );
+  await expect(guest.locator(".finishState")).toHaveCount(2);
+  await expect(guest.locator(".finishState").last()).toContainText(
+    /Out on Q[3-7]/,
+  );
+  await guest.locator(".ratingBreakdown summary").click();
+  await expect(guest.locator(".relativeFinish")).toContainText(
+    /1 ahead · 0 tied with you · 0 behind|0 ahead · 1 tied with you · 0 behind|0 ahead · 0 tied with you · 1 behind/,
+  );
   await guest.getByText(/Review answers/).click();
   await expect(guest.locator(".answer-review").first()).toBeVisible();
   const response = await guest.request.post("/api/ratings", { data: {} });

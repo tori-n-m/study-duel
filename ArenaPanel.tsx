@@ -192,10 +192,10 @@ export function Arena({
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
   const answered = contenders.filter((player) => player.locked).length;
-  const tied =
-    done &&
-    me &&
-    room?.players.some((p) => p.name !== name && p.place === me.place);
+  const rivals =
+    done && me?.place ? room.players.filter((p) => p.name !== name) : [];
+  const draws = rivals.filter((p) => p.place === me?.place).length;
+  const tied = draws > 0;
   const question = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -521,6 +521,12 @@ export function Arena({
                       <summary>
                         Your Elo · {room.rating.before} → {room.rating.after}
                       </summary>
+                      {!room.duel && me.place && (
+                        <p className="relativeFinish">
+                          Opponents · {me.place - 1} ahead · {draws} tied with
+                          you · {rivals.length - draws - (me.place - 1)} behind
+                        </p>
+                      )}
                       <p>Average opponent rating · {room.rating.average}</p>
                       <p>
                         Your finish counts as a win against each player below
@@ -692,6 +698,13 @@ export function Arena({
                   {done ? "Final standings" : waiting ? "Lobby" : "Standings"} ·{" "}
                   {room.players.length}
                 </h3>
+                {done && !room.duel && !room.abandoned && (
+                  <p className="standingRules">
+                    Survivors rank first. Among eliminated players, lasting
+                    longer ranks higher. Correct answers break ties within each
+                    group.
+                  </p>
+                )}
                 {[...room.players]
                   .sort(
                     (a, b) =>
@@ -712,23 +725,35 @@ export function Arena({
                         {p.name === name ? " (you)" : ""}
                       </b>
                       <span>
-                        {waiting
-                          ? p.name === room.host
-                            ? "Host"
-                            : p.ready
-                              ? "Ready"
-                              : "Not ready"
-                          : done
-                            ? p.score +
-                              "/" +
-                              (p.out ?? room.index + 1) +
-                              " correct"
-                            : !p.lives
-                              ? "Out"
-                              : (room.duel ? "" : p.lives + " ♥ · ") +
-                                p.score +
-                                " pts" +
-                                (p.locked && !review ? " ✓" : "")}
+                        {waiting ? (
+                          p.name === room.host ? (
+                            "Host"
+                          ) : p.ready ? (
+                            "Ready"
+                          ) : (
+                            "Not ready"
+                          )
+                        ) : done ? (
+                          <>
+                            {p.score}/{p.out ?? room.index + 1} correct
+                            {!room.duel && !room.abandoned && (
+                              <small className="finishState">
+                                {p.out
+                                  ? "Out on Q" + p.out
+                                  : p.lives === 1
+                                    ? "1 life left"
+                                    : p.lives + " lives left"}
+                              </small>
+                            )}
+                          </>
+                        ) : !p.lives ? (
+                          "Out"
+                        ) : (
+                          (room.duel ? "" : p.lives + " ♥ · ") +
+                          p.score +
+                          " pts" +
+                          (p.locked && !review ? " ✓" : "")
+                        )}
                         {waiting &&
                           room.host === name &&
                           p.name !== name &&
