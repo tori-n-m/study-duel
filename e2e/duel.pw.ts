@@ -1051,7 +1051,13 @@ test("casual live duel invites a friend and online mode isolates the game server
     await route.fetch();
     await route.abort();
   });
+  await page.route("**/api/home", (route) => route.abort(), { times: 1 });
   await page.getByText("Host live duel").click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Couldn’t confirm your lobby",
+  );
+  await expect(page.locator(".liveMode")).toHaveCount(0);
+  await page.getByRole("button", { name: "Check existing lobby" }).click();
   await expect(page.getByRole("alert")).toContainText("Resume it below");
   await page.unroute("**/api/arena");
   await page.getByRole("link", { name: /Resume duel/ }).click();

@@ -605,6 +605,25 @@ function App() {
   useEffect(() => {
     if (error) alertRef.current?.focus();
   }, [error]);
+  const [unconfirmed, checkLobby] = useState(false);
+  async function recoverLobby(original?: unknown) {
+    const latest = await api("home").catch(() => undefined);
+    if (!latest || latest.user?.name !== user?.name) {
+      checkLobby(true);
+      throw Error(
+        "Couldn’t confirm your lobby. Check for an existing game before trying again.",
+      );
+    }
+    checkLobby(false);
+    if (!latest.room)
+      throw (
+        original ?? Error("No active lobby found. You can start a new game.")
+      );
+    H(latest);
+    rememberPosition(undefined);
+    D(undefined);
+    E("You already have a live game. Resume it below to continue.");
+  }
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
@@ -1117,66 +1136,62 @@ function App() {
                       ? "Elo stays the same."
                       : "Your result affects Elo."}
                   </p>
-                  {["create", "random"].map((action) => (
+                  {unconfirmed ? (
                     <button
-                      key={action}
-                      className={"mode liveMode " + action}
-                      aria-describedby="liveRules"
+                      className="primary"
                       disabled={busy}
-                      onClick={() => {
-                        if (!user) return P("login");
-                        run(async () => {
-                          try {
-                            const { code } = await api("arena", {
-                              action,
-                              deck: selected.id,
-                              level,
-                              duel,
-                              casual,
-                            });
-                            location.href = "/?room=" + code;
-                          } catch (error) {
-                            // Recover a lobby even if the create or matchmaking reply was lost.
-                            const latest = await api("home").catch(
-                              () => undefined,
-                            );
-                            if (
-                              !latest?.room ||
-                              latest.user?.name !== user.name
-                            )
-                              throw error;
-                            H(latest);
-                            rememberPosition(undefined);
-                            D(undefined);
-                            E(
-                              "You already have a live game. Resume it below to continue.",
-                            );
-                          }
-                        });
-                      }}
+                      onClick={() => run(() => recoverLobby())}
                     >
-                      {action === "random" ? <Shuffle /> : <Users />}
-                      <div>
-                        {action === "random"
-                          ? "Random battle"
-                          : duel
-                            ? "Host live duel"
-                            : "Host Live Knockout"}
-                        <small>
-                          {action === "random"
-                            ? [
-                                casual ? "Casual" : "Competitive",
-                                duel ? "Duel" : "Knockout",
-                                level,
-                              ].join(" · ")
-                            : duel
-                              ? "Invite a friend by code or link"
-                              : "Invite friends by code or link"}
-                        </small>
-                      </div>
-                      <ArrowRight />
+                      {busy ? "Checking lobby…" : "Check existing lobby"}
                     </button>
-                  ))}
+                  ) : (
+                    ["create", "random"].map((action) => (
+                      <button
+                        key={action}
+                        className={"mode liveMode " + action}
+                        aria-describedby="liveRules"
+                        disabled={busy}
+                        onClick={() => {
+                          if (!user) return P("login");
+                          run(async () => {
+                            try {
+                              const { code } = await api("arena", {
+                                action,
+                                deck: selected.id,
+                                level,
+                                duel,
+                                casual,
+                              });
+                              location.href = "/?room=" + code;
+                            } catch (error) {
+                              await recoverLobby(error);
+                            }
+                          });
+                        }}
+                      >
+                        {action === "random" ? <Shuffle /> : <Users />}
+                        <div>
+                          {action === "random"
+                            ? "Random battle"
+                            : duel
+                              ? "Host live duel"
+                              : "Host Live Knockout"}
+                          <small>
+                            {action === "random"
+                              ? [
+                                  casual ? "Casual" : "Competitive",
+                                  duel ? "Duel" : "Knockout",
+                                  level,
+                                ].join(" · ")
+                              : duel
+                                ? "Invite a friend by code or link"
+                                : "Invite friends by code or link"}
+                          </small>
+                        </div>
+                        <ArrowRight />
+                      </button>
+                    ))
+                  )}
                   <MatchHelp casual={casual} />
                 </section>
               )}
