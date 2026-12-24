@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Users, Copy } from "lucide-react";
+import { Users, Copy, Share2 } from "lucide-react";
 type Social = {
   code: string;
   sent: string[];
@@ -37,6 +37,16 @@ export function Friends({
   const ownCode = target === data?.code;
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
+  const codeText = useRef<HTMLElement>(null);
+  function selectCode() {
+    const selection = window.getSelection();
+    if (!selection || !codeText.current) return;
+    const range = document.createRange();
+    range.selectNodeContents(codeText.current);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    tell("Friend code selected. Use Copy or press Ctrl+C.");
+  }
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     if (!compact || !open) return;
@@ -211,7 +221,7 @@ export function Friends({
         {data && (
           <>
             <p>
-              Your friend code <strong>{data.code}</strong>
+              Your friend code <strong ref={codeText}>{data.code}</strong>
               <button
                 type="button"
                 aria-label="Copy friend code"
@@ -221,12 +231,30 @@ export function Friends({
                     await navigator.clipboard.writeText(data.code);
                     tell("Friend code copied");
                   } catch {
-                    tell("Select your friend code above to copy it.");
+                    selectCode();
                   }
                 }}
               >
                 <Copy size={16} />
               </button>
+              {typeof navigator.share === "function" && (
+                <button
+                  type="button"
+                  className="copyFriend"
+                  aria-label="Share friend code"
+                  onClick={async () => {
+                    try {
+                      await navigator.share({
+                        text: "Study Duel friend code: " + data.code,
+                      });
+                    } catch (err) {
+                      if ((err as Error).name !== "AbortError") selectCode();
+                    }
+                  }}
+                >
+                  <Share2 size={16} />
+                </button>
+              )}
             </p>
             <div className="friendLine">
               <input

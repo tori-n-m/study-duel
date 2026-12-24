@@ -1136,7 +1136,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   );
   const codeField = online.getByLabel("Game code");
   await codeField.fill("654321");
-  await expect(codeField).toHaveAccessibleDescription(/Check the six-digit code/);
+  await expect(codeField).toHaveAccessibleDescription(
+    /Check the six-digit code/,
+  );
   await codeField.fill("65432");
   await expect(online.locator("#codeNotice")).toHaveCount(0);
   await expect(online.getByLabel("Nickname")).toHaveValue("River");
@@ -1152,6 +1154,17 @@ test("casual live duel invites a friend and online mode isolates the game server
     data: { action: "list" },
   });
   await page.locator(".friendsPanel summary").click();
+  const ownCode = await page.locator(".friendBody p strong").innerText();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  await page.getByRole("button", { name: "Copy friend code" }).click();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(
+    ownCode,
+  );
   const friendCode = (await profile.json()).code;
   const field = page.getByLabel("Friend code", { exact: true });
   const addFriend = page.getByRole("button", { name: "Add friend" });
@@ -1178,7 +1191,20 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.getByText("Friend request sent")).toBeVisible();
   await guest.goto("/");
   await guest.setViewportSize({ width: 360, height: 780 });
+  await guest.evaluate(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async ({ text }: ShareData) => {
+        document.body.dataset.shared = text;
+      },
+    }),
+  );
   await guest.locator(".friendsPanel summary").click();
+  await guest.getByRole("button", { name: "Share friend code" }).click();
+  await expect(guest.locator("body")).toHaveAttribute(
+    "data-shared",
+    "Study Duel friend code: " + friendCode,
+  );
   await expect(guest.getByLabel("Friend code", { exact: true })).toBeVisible();
   expect(
     await guest.evaluate(() => document.documentElement.scrollWidth),
