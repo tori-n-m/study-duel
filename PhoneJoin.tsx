@@ -204,7 +204,9 @@ export function PhoneJoin() {
           }
         },
       );
-      history.replaceState(null, "", "/join?pin=" + pin);
+      const destination = "/join?pin=" + pin;
+      if (location.pathname + location.search !== destination)
+        history.replaceState(null, "", destination);
       set(data);
     } catch (e) {
       if (action === "enter" || e instanceof TypeError)

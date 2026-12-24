@@ -1,3 +1,4 @@
+import { answerText } from "../pairFeedback";
 import { test, expect, type Page } from "@playwright/test";
 async function register(p: Page, name: string) {
   await p.getByPlaceholder("Player name").fill(name);
@@ -284,6 +285,10 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.locator(".answer-review")).toHaveCount(7);
   await page.getByLabel("Select question 4").check();
   await page.getByLabel("Select question 2").check();
+  await page.reload();
+  await expect(page.locator(".studyBookmark")).toHaveCount(2);
+  await page.getByText("Review answers (7)").click();
+  await expect(page.getByLabel("Select question 2")).toBeChecked();
   await page.getByText("Go to study options (2)").click();
   await expect(page.getByText("Study selected flashcards (2)")).toBeFocused();
   await page.getByText("Study selected flashcards (2)").click();
@@ -294,6 +299,9 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText(/Practice 1 of 2/)).toBeVisible();
   await page.getByText("Back to results").click();
   await page.getByText("Clear selection").click();
+  await page.reload();
+  await page.getByText("Review answers (7)").click();
+  await expect(page.locator(".studyBookmark")).toHaveCount(0);
   await expect(launch).toBeVisible();
   await page.getByLabel(/Missed only/).check();
   await expect(page.locator(".answer-review")).toHaveCount(
@@ -606,7 +614,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   const solution = await guest
     .locator("[data-correct=true] .choiceText")
     .innerText();
-  await expect(guest.locator(".liveFeedback")).toContainText(solution);
+  await expect(guest.locator(".liveFeedback")).toContainText(
+    answerText(await guest.locator("#livePrompt").innerText(), solution),
+  );
   await expect(guest.locator(".liveFeedback")).toContainText(
     /Correct!|You chose A/,
   );
@@ -685,7 +695,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   const quickReview = guest.getByRole("button", { name: /Review question 1/ });
   await quickReview.click();
   await expect(guest.locator("#recapDetail")).toContainText(review[0].prompt);
-  await expect(guest.locator("#recapDetail")).toContainText(review[0].answer);
+  await expect(guest.locator("#recapDetail")).toContainText(
+    answerText(review[0].prompt, review[0].answer),
+  );
   await expect(guest.locator("#recapDetail")).toContainText(review[0].why);
   await guest.getByText("Add to study selection").click();
   await expect(quickReview).toHaveAccessibleDescription("Selected for study");

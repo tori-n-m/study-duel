@@ -14,12 +14,31 @@ export type ReviewItem = {
 export function Review({
   items,
   score,
+  player,
 }: {
+  player: string;
   items: ReviewItem[];
   score?: number;
 }) {
   const [misses, filter] = useState(false);
-  const [marked, mark] = useState<number[]>([]);
+  // Each result page owns its selection. Keep prompts, answers and game codes out of history state.
+  const [marked, mark] = useState<number[]>(() => {
+    const saved = window.history.state?.studySelection;
+    if (saved?.player !== player || !Array.isArray(saved?.numbers)) return [];
+    return items
+      .map((item) => item.number)
+      .filter((n) => saved.numbers.includes(n));
+  });
+  useEffect(() => {
+    try {
+      const state = { ...window.history.state };
+      if (marked.length) state.studySelection = { player, numbers: marked };
+      else delete state.studySelection;
+      window.history.replaceState(state, "");
+    } catch {
+      // Browsers may restrict history writes. Keep the in-memory selection usable.
+    }
+  }, [player, marked]);
   const [expanded, expand] = useState(false);
   function toggle(number: number) {
     mark((current) =>

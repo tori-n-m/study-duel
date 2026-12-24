@@ -614,6 +614,7 @@ export function Arena({
                   </small>
                   {room.review && (
                     <Review
+                      player={name}
                       items={room.review}
                       score={room.abandoned ? undefined : me.score}
                     />

@@ -912,7 +912,11 @@ function App() {
                 )}
                 <div role="status">{resultStatus}</div>
                 {!!g.review?.length && (
-                  <Review items={g.review} score={g.score} />
+                  <Review
+                    player={user!.name}
+                    items={g.review}
+                    score={g.score}
+                  />
                 )}
                 <button className="primary" onClick={() => go()}>
                   Back to decks
