@@ -74,6 +74,7 @@ export function PhoneJoin() {
     casual: boolean;
     duel: boolean;
   }>();
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [random, chooseRandom] = useState(false);
   const [duel, chooseDuel] = useState(previous?.duel ?? true);
   const [casual, chooseCasual] = useState(true);
@@ -573,41 +574,48 @@ export function PhoneJoin() {
                 const d = new FormData(e.currentTarget);
                 lock("queue");
                 queueWarn("");
-                try {
-                  const result = await post("phone", {
-                    action: "random",
-                    deck: d.get("deck"),
-                    level: d.get("level"),
-                    duel,
-                    casual,
-                  });
-                  // Always require an explicit competitive selection on the next visit.
+                if (!unconfirmed)
                   try {
-                    sessionStorage.setItem(
-                      battleKey,
-                      JSON.stringify({
-                        deck: d.get("deck"),
-                        level: d.get("level"),
-                        duel,
-                      }),
-                    );
-                  } catch {}
-                  location.href = "/join?pin=" + result.code;
-                } catch (err) {
-                  // A dropped reply can leave the player in a real lobby.
-                  // Look up membership before letting them queue a second time.
-                  const latest = await post("phone", {
-                    action: "profile",
-                  }).catch(() => undefined);
-                  if (latest?.resume) {
-                    remember(latest);
-                    chooseRandom(false);
-                    queueWarn("");
-                  } else {
+                    const result = await post("phone", {
+                      action: "random",
+                      deck: d.get("deck"),
+                      level: d.get("level"),
+                      duel,
+                      casual,
+                    });
+                    // Always require an explicit competitive selection on the next visit.
+                    try {
+                      sessionStorage.setItem(
+                        battleKey,
+                        JSON.stringify({
+                          deck: d.get("deck"),
+                          level: d.get("level"),
+                          duel,
+                        }),
+                      );
+                    } catch {}
+                    location.href = "/join?pin=" + result.code;
+                    return;
+                  } catch (err) {
                     queueWarn((err as Error).message);
                   }
-                  lock(undefined);
-                }
+                // A dropped reply can leave the player in a real lobby.
+                // Look up membership before letting them queue a second time.
+                const latest = await post("phone", {
+                  action: "profile",
+                }).catch(() => undefined);
+                setUnconfirmed(!latest);
+                if (!latest) {
+                  queueWarn(
+                    "Connection lost. Check for an existing lobby before searching again.",
+                  );
+                } else if (latest.resume) {
+                  remember(latest);
+                  chooseRandom(false);
+                  queueWarn("");
+                } else if (unconfirmed)
+                  queueWarn("No active lobby found. You can search again.");
+                lock(undefined);
               }}
             >
               <h2>Random battle</h2>
@@ -711,10 +719,14 @@ export function PhoneJoin() {
                 aria-describedby="queueRules"
               >
                 {busy === "queue"
-                  ? "Finding players…"
-                  : "Find " +
-                    (casual ? "casual" : "competitive") +
-                    (duel ? " duel" : " Knockout")}
+                  ? unconfirmed
+                    ? "Checking lobby…"
+                    : "Finding players…"
+                  : unconfirmed
+                    ? "Check existing lobby"
+                    : "Find " +
+                      (casual ? "casual" : "competitive") +
+                      (duel ? " duel" : " Knockout")}
               </button>
               <MatchHelp casual={casual} />
               {queueError && <p role="alert">{queueError}</p>}

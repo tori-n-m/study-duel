@@ -1462,17 +1462,24 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.locator(".battleBrief")).toContainText(
     "Casual · No Elo change",
   );
+  let searches = 0;
+  let checks = 0;
   await visitor.route("**/api/phone", async (route) => {
+    if (route.request().postDataJSON()?.action === "profile" && checks++ === 0)
+      return route.abort();
     if (route.request().postDataJSON()?.action !== "random")
       return route.continue();
+    searches++;
     await route.fetch();
     await route.abort();
   });
   await visitor
     .getByRole("button", { name: /^Find (casual|competitive)/ })
     .click();
+  await visitor.getByRole("button", { name: "Check existing lobby" }).click();
   const recovered = visitor.getByRole("link", { name: /Resume Knockout/ });
   await expect(recovered).toBeVisible();
+  expect(searches).toBe(1);
   await visitor.unroute("**/api/phone");
   await recovered.click();
   await expect(visitor.locator(".mobileHostCode output")).toHaveText(/^\d{6}$/);
