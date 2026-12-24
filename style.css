@@ -2654,3 +2654,21 @@ section button:focus-visible {
     font-size: 12px;
   }
 }
+
+.statFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.statFilters input,
+.statFilters select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #c8b9ef;
+  border-radius: 10px;
+  background: white;
+  min-height: 44px;
+  font-size: 16px;
+}

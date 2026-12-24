@@ -225,6 +225,22 @@ type QuestionStat = {
 function QuestionStats({ id }: { id: string }) {
   const [rows, setRows] = useState<QuestionStat[]>();
   const [failed, setFailed] = useState(false);
+  const [query, search] = useState("");
+  const [filter, choose] = useState("all");
+  const flagged = (q: QuestionStat) =>
+    q.attempts >= 5 && q.correct * 4 < q.attempts;
+  const questions = (rows ?? []).map((q, index) => ({
+    ...q,
+    number: index + 1,
+  }));
+  const visible = questions.filter(
+    (q) =>
+      q.prompt.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (filter === "all" ||
+        (filter === "missed" && q.correct < q.attempts) ||
+        (filter === "review" && flagged(q)) ||
+        (filter === "new" && !q.attempts)),
+  );
   return (
     <details
       className="my-4"
@@ -251,31 +267,71 @@ function QuestionStats({ id }: { id: string }) {
       ) : !rows ? (
         <p>Loading…</p>
       ) : (
-        <ol>
-          {rows.map((q, i) => (
-            <li key={i} className="border-t border-gray-200 py-3">
-              <b>
-                {i + 1}. {q.prompt}
-              </b>
-              <div className="text-sm mt-1">
-                {q.attempts
-                  ? q.correct +
-                    " / " +
-                    q.attempts +
-                    " correct · " +
-                    Math.round((100 * q.correct) / q.attempts) +
-                    "% · Difficulty " +
-                    q.difficulty
-                  : "No attempts yet"}
-              </div>
-              {q.attempts >= 5 && q.correct * 4 < q.attempts && (
-                <strong className="text-orange-800">
-                  Review this question
-                </strong>
-              )}
-            </li>
-          ))}
-        </ol>
+        <>
+          <div className="statFilters">
+            <input
+              type="search"
+              aria-label="Search questions"
+              placeholder="Search questions"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+            <select
+              aria-label="Filter questions"
+              value={filter}
+              onChange={(e) => choose(e.target.value)}
+            >
+              <option value="all">All questions</option>
+              <option value="missed">Missed at least once</option>
+              <option value="review">
+                Needs review ({questions.filter(flagged).length})
+              </option>
+              <option value="new">No attempts yet</option>
+            </select>
+          </div>
+          <div className="flex justify-between items-center gap-2 my-2">
+            <small role="status">
+              Showing {visible.length} of {questions.length} questions
+            </small>
+            {(filter !== "all" || query) && (
+              <button
+                type="button"
+                className="underline py-2"
+                onClick={() => {
+                  search("");
+                  choose("all");
+                }}
+              >
+                Reset filters
+              </button>
+            )}
+          </div>
+          <ol>
+            {visible.map((q) => (
+              <li key={q.number} className="border-t border-gray-200 py-3">
+                <b>
+                  {q.number}. {q.prompt}
+                </b>
+                <div className="text-sm mt-1">
+                  {q.attempts
+                    ? q.correct +
+                      " / " +
+                      q.attempts +
+                      " correct · " +
+                      Math.round((100 * q.correct) / q.attempts) +
+                      "% · Difficulty " +
+                      q.difficulty
+                    : "No attempts yet"}
+                </div>
+                {flagged(q) && (
+                  <strong className="text-orange-800">
+                    Review this question
+                  </strong>
+                )}
+              </li>
+            ))}
+          </ol>
+        </>
       )}
     </details>
   );

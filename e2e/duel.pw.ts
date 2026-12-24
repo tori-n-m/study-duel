@@ -188,6 +188,14 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(
     page.getByText(/1 correct · .*Difficulty (984|1016)/),
   ).toHaveCount(7);
+  const search = page.getByRole("searchbox", { name: "Search questions" });
+  await search.fill("ONE IN FRENCH");
+  await expect(page.getByText("Showing 1 of 7 questions")).toBeVisible();
+  await page.getByLabel("Filter questions").selectOption("new");
+  await expect(page.getByText("Showing 0 of 7 questions")).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(search).toHaveValue("");
+  await expect(page.getByText("Showing 7 of 7 questions")).toBeVisible();
 });
 
 test("a retry cannot score twice or skip the next question's feedback", async ({
