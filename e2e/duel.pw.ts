@@ -811,6 +811,20 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.locator(".answerProgress")).toContainText(
     "1 of 3 answered",
   );
+  let gatewayFailure = true;
+  await phone.route("**/api/phone", (route) => {
+    if (gatewayFailure && route.request().postDataJSON()?.action === "view") {
+      gatewayFailure = false;
+      return route.fulfill({
+        status: 503,
+        json: { error: "Temporarily unavailable" },
+      });
+    }
+    return route.continue();
+  });
+  await expect(phone.getByText(/Reconnecting/)).toBeVisible();
+  await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  await phone.unroute("**/api/phone");
   await phone.context().setOffline(true);
   await expect(phone.getByText(/Reconnecting/)).toBeVisible();
   await expect(phone.locator(".choice")).toHaveCount(0);
@@ -1051,6 +1065,13 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.getByRole("button", { name: "Dismiss", exact: true }).click();
   await expect(guest.getByRole("alert")).toHaveCount(0);
   await guest.unroute("**/api/arena");
+  await guest.route(
+    "**/api/arena",
+    (route) => route.fulfill({ status: 502, body: "Bad Gateway" }),
+    { times: 1 },
+  );
+  await expect(guest.getByText(/Reconnecting to the lobby/)).toBeVisible();
+  await expect(guest.getByText("Ready to play")).toBeVisible();
   await guest.route("**/api/arena", (route) =>
     route.fulfill({ status: 400, json: { error: "Lobby expired." } }),
   );

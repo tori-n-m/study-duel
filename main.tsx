@@ -104,6 +104,8 @@ async function api(op: string, body = {}) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (op === "arena" && [502, 503, 504].includes(res.status))
+    throw new TypeError("Game server temporarily unavailable.");
   if (res.status === 429)
     throw Error("Too many requests. Try again in a minute.");
   const data = await res.json();

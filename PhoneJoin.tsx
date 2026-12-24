@@ -25,6 +25,8 @@ async function post(op: string, body: object) {
   }).catch(() => {
     throw new TypeError("Connection lost. Check your network and try again.");
   });
+  if ([502, 503, 504].includes(res.status))
+    throw new TypeError("Game server temporarily unavailable.");
   if (res.status === 429)
     throw Error("Too many attempts. Try again in a minute.");
   const data = await res.json().catch(() => {
