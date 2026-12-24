@@ -95,6 +95,15 @@ export function PhoneJoin() {
     }[];
     title?: string;
   }>({});
+  const [subjectQuery, searchSubjects] = useState("");
+  const [subjectId, chooseSubject] = useState(previous?.deck);
+  const subjects = (profile.decks ?? []).filter((deck) =>
+    (deck.title + " " + deck.id)
+      .toLowerCase()
+      .includes(subjectQuery.trim().toLowerCase()),
+  );
+  const selectedSubject =
+    subjects.find((deck) => deck.id === subjectId) ?? subjects[0];
   const [profileFailures, countFailures] = useState(0);
   const [profileState, profileStatus] = useState<
     "loading" | "ready" | "failed"
@@ -600,6 +609,7 @@ export function PhoneJoin() {
               onChange={() => queueWarn("")}
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (!selectedSubject && !unconfirmed) return;
                 const d = new FormData(e.currentTarget);
                 lock("queue");
                 queueWarn("");
@@ -648,20 +658,49 @@ export function PhoneJoin() {
               }}
             >
               <h2>Random battle</h2>
+              <input
+                type="search"
+                placeholder="Search subjects"
+                aria-label="Search subjects"
+                autoComplete="off"
+                disabled={!!busy}
+                value={subjectQuery}
+                onChange={(e) => searchSubjects(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (selectedSubject)
+                      e.currentTarget.form
+                        ?.querySelector<HTMLSelectElement>(
+                          'select[name="deck"]',
+                        )
+                        ?.focus();
+                  }
+                }}
+              />
+              <small role="status">
+                {subjectQuery.trim() &&
+                  (subjects.length
+                    ? subjects.length +
+                      (subjects.length === 1
+                        ? " subject found"
+                        : " subjects found")
+                    : "No matching subjects. Try a shorter search.")}
+              </small>
               <label>
                 Subject
                 <select
-                  disabled={!!busy}
+                  disabled={!!busy || !selectedSubject}
                   name="deck"
-                  defaultValue={
-                    profile.decks?.some((deck) => deck.id === previous?.deck)
-                      ? previous?.deck
-                      : undefined
-                  }
+                  value={selectedSubject?.id ?? ""}
+                  onChange={(e) => chooseSubject(e.target.value)}
                 >
-                  {profile.decks?.map((d) => (
+                  {!selectedSubject && <option value="">No matches</option>}
+                  {subjects.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.title}
+                      {d.title.toLowerCase().includes(d.id.toLowerCase())
+                        ? d.title
+                        : d.id + " · " + d.title}
                     </option>
                   ))}
                 </select>
@@ -743,7 +782,7 @@ export function PhoneJoin() {
                   : "2–16 players · Three lives. A miss or timeout costs a life. Up to seven questions."}
               </div>
               <button
-                disabled={!!busy}
+                disabled={!!busy || (!selectedSubject && !unconfirmed)}
                 className="primary"
                 aria-describedby="queueRules"
               >
