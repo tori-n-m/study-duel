@@ -243,11 +243,13 @@ export function Library<T extends Deck>({
         .filter((d) => ["Biology", "Calculus", "Chemistry"].includes(d.id))
         .reverse();
 
-  const list = decks.filter(
-    (d) =>
-      (group === "All" || subjects[d.subject]?.[3] === group) &&
-      matchesDeck(d.title, d.subject, query),
+  const matching = decks.filter((d) => matchesDeck(d.title, d.subject, query));
+  const list = matching.filter(
+    (d) => group === "All" || subjects[d.subject]?.[3] === group,
   );
+  const searching = !!query.trim();
+  const outside = searching && matching.length > list.length;
+  const emptyPersonal = group === "My decks" && !searching && !list.length;
   return (
     <>
       <section className="hero">
@@ -324,26 +326,49 @@ export function Library<T extends Deck>({
             </button>
           ))}
         </div>
+        {(searching || group !== "All" || !list.length) && (
+          <div className="libraryMatches">
+            <span role="status">
+              {emptyPersonal
+                ? "Your saved decks will appear here."
+                : list.length
+                  ? list.length +
+                    (list.length === 1 ? " deck" : " decks") +
+                    (group === "All" ? "" : " in " + group)
+                  : outside
+                    ? "No matches in " + group + "."
+                    : "No matching decks."}
+            </span>
+            {outside && (
+              <button
+                onClick={() => {
+                  G("All");
+                  search.current?.focus();
+                }}
+              >
+                Show{" "}
+                {matching.length === 1
+                  ? "1 match"
+                  : "all " + matching.length + " matches"}
+              </button>
+            )}
+            {emptyPersonal && <button onClick={create}>Create a deck</button>}
+            <button
+              onClick={() => {
+                G("All");
+                Q("");
+                search.current?.focus();
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
         <div className="shelf">
           {list.map((d) => (
             <Tile key={d.id} d={d} open={() => open(d)} />
           ))}
         </div>
-        {!list.length && (
-          <p role="status">
-            {group === "My decks" && !query
-              ? "Your saved decks will appear here."
-              : "No matching decks."}
-            <button
-              onClick={() => {
-                G("All");
-                Q("");
-              }}
-            >
-              Clear filters
-            </button>
-          </p>
-        )}
       </div>
     </>
   );

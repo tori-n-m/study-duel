@@ -471,6 +471,22 @@ main {
   width: 185px;
   color: #22213f;
 }
+.libraryMatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.libraryMatches button {
+  color: #51339e;
+  font-weight: 700;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .filters {
   display: flex;
   gap: 7px;

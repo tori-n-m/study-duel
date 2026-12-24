@@ -525,6 +525,16 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.getByText("Featured decks")).toBeVisible();
   await page.getByRole("button", { name: "Math", exact: true }).click();
   await expect(page.locator("#library .tile")).toHaveCount(3);
+  await page.getByRole("searchbox").fill("derivatives");
+  await page.getByRole("button", { name: "Business", exact: true }).click();
+  await expect(page.locator(".libraryMatches")).toContainText(
+    "No matches in Business",
+  );
+  await page.getByRole("button", { name: "Show 1 match" }).click();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await expect(page.getByRole("searchbox")).toHaveValue("derivatives");
+  await expect(page.locator("#library .tile")).toHaveCount(1);
+  await page.getByRole("button", { name: "Math", exact: true }).click();
   await page.getByRole("searchbox").fill("stats");
   await expect(page.locator("#library .tile")).toContainText("Statistics");
   await page.getByRole("searchbox").fill("calc deriv");
