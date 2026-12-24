@@ -93,6 +93,7 @@ export function PhoneJoin() {
     }[];
     title?: string;
   }>({});
+  const [profileFailures, countFailures] = useState(0);
   const [profileState, profileStatus] = useState<
     "loading" | "ready" | "failed"
   >("loading");
@@ -205,8 +206,22 @@ export function PhoneJoin() {
     if (player || profileState === "ready") return;
     if (profileState === "failed") {
       const retry = () => profileStatus("loading");
+      const visibleRetry = () => {
+        if (!document.hidden && navigator.onLine) retry();
+      };
+      // Only repeat transient profile reads. A rate limit needs a manual retry.
+      const timer =
+        profileFailures > 0 && profileFailures <= 3
+          ? window.setTimeout(visibleRetry, 2000 * 2 ** (profileFailures - 1))
+          : undefined;
+      if (timer !== undefined)
+        document.addEventListener("visibilitychange", visibleRetry);
       window.addEventListener("online", retry);
-      return () => window.removeEventListener("online", retry);
+      return () => {
+        window.clearTimeout(timer);
+        document.removeEventListener("visibilitychange", visibleRetry);
+        window.removeEventListener("online", retry);
+      };
     }
     let active = true;
     void post("phone", { action: "profile" })
@@ -215,13 +230,15 @@ export function PhoneJoin() {
         remember(data);
         profileStatus("ready");
       })
-      .catch(() => {
-        if (active) profileStatus("failed");
+      .catch((error) => {
+        if (!active) return;
+        countFailures((n) => (error instanceof TypeError ? n + 1 : 0));
+        profileStatus("failed");
       });
     return () => {
       active = false;
     };
-  }, [profileState, player]);
+  }, [profileState, player, profileFailures]);
   useEffect(() => {
     if (/^\d{6}$/.test(pin)) void enter("resume");
   }, []);
@@ -441,7 +458,10 @@ export function PhoneJoin() {
           )}
           {profileState === "failed" && (
             <div className="lobbyPreview" role="alert">
-              Couldn’t load your player profile. Your code is still here.
+              Couldn’t load your player profile. Your code is still here.{" "}
+              {profileFailures > 0 &&
+                profileFailures <= 3 &&
+                "Retrying automatically…"}
               <button
                 type="button"
                 className="underline"

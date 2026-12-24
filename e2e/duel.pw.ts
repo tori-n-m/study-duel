@@ -925,7 +925,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.getByText("Retry profile")).toBeVisible();
   await expect(phone.getByLabel("Nickname")).toHaveCount(0);
   await phone.unroute("**/api/phone");
-  await phone.getByText("Retry profile").click();
+  await expect(phone.getByRole("alert")).toContainText(
+    "Retrying automatically",
+  );
   await expect(phone.getByText(/Playing as Sky#/)).toBeVisible();
   await expect(phone.getByLabel("Game code")).toHaveValue(pin);
   await expect(phone.getByLabel("Nickname")).toHaveCount(0);
