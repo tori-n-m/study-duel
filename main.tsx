@@ -419,6 +419,51 @@ function ShareDeck({ deck }: { deck: Listing }) {
     </details>
   );
 }
+function ChallengeLink() {
+  const url = location.origin + "/#" + match;
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  return (
+    <div className="challengeLink">
+      <p id="challengeScope">
+        {local
+          ? "This link works only on this computer. For phone play, host a live duel from a shared deck."
+          : "Your rival needs a separate account on this server."}
+      </p>
+      <button
+        type="button"
+        aria-describedby="challengeScope"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(url);
+            setState("copied");
+          } catch {
+            setState("manual");
+          }
+        }}
+      >
+        <Link2 aria-hidden="true" />
+        Copy challenge link
+      </button>
+      <div role="status">
+        {state === "copied"
+          ? "Challenge link copied."
+          : state === "manual"
+            ? "Copy the selected link below."
+            : ""}
+      </div>
+      {state === "manual" && (
+        <input
+          aria-label="Challenge link"
+          readOnly
+          autoFocus
+          value={url}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
 function App() {
   const [unfinishedOnly, filterRounds] = useState(false);
   const roundsHeading = useRef<HTMLHeadingElement>(null);
@@ -430,8 +475,7 @@ function App() {
     [busy, B] = useState(false),
     [page, P] = useState("home"),
     [signup, S] = useState(true),
-    [seconds, T] = useState(15),
-    [copied, C] = useState(false);
+    [seconds, T] = useState(15);
   const user = home?.user;
   const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
   const pending = useRef(false);
@@ -659,19 +703,6 @@ function App() {
       ),
     );
   }
-  const share = (
-    <button
-      onClick={() =>
-        run(async () => {
-          await navigator.clipboard.writeText(location.href);
-          C(true);
-        })
-      }
-    >
-      <Link2 />
-      {copied ? "Copied!" : "Copy challenge link"}
-    </button>
-  );
   const g = game,
     f = g?.feedback;
   const accepting =
@@ -848,7 +879,7 @@ function App() {
                 ) : (
                   g.ranked && (
                     <>
-                      {!g.rival && share}
+                      {!g.rival && <ChallengeLink />}
                       <button disabled={checking} onClick={refreshResult}>
                         {checking ? "Checking result…" : "Refresh result"}
                       </button>
@@ -1122,7 +1153,8 @@ function App() {
                     <div>
                       Start ranked duel
                       <small>
-                        Send a challenge link. Your rival plays later.
+                        Your rival plays later. Local links only work on this
+                        computer.
                       </small>
                     </div>
                     <ArrowRight />

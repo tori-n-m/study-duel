@@ -33,6 +33,23 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.getByText("Start ranked duel").click();
   const prompts = await round(page, "Hard");
   await expect(page.getByText("Waiting for your rival")).toBeVisible();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  const copyChallenge = page.getByRole("button", {
+    name: "Copy challenge link",
+  });
+  await expect(copyChallenge).toHaveAccessibleDescription(
+    /only on this computer/,
+  );
+  await copyChallenge.click();
+  const challenge = page.getByRole("textbox", { name: "Challenge link" });
+  await expect(challenge).toBeFocused();
+  await expect(challenge).toHaveValue(page.url());
+  await expect(challenge).toHaveJSProperty("selectionEnd", page.url().length);
   await page.getByText("Study flashcards (7)").click();
   await page.getByText("Show answer").click();
   await page.getByText("Got it").click();
@@ -43,7 +60,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const other = await browser.newPage({
     viewport: { width: 375, height: 812 },
   });
-  await other.goto(page.url());
+  await other.goto(await challenge.inputValue());
   await register(other, "playertwo");
   const accept = other.getByRole("button", { name: "Accept duel" });
   await expect(accept).toHaveAccessibleDescription(/affects Elo/);
