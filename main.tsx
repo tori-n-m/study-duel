@@ -91,7 +91,10 @@ async function api(op: string, body = {}) {
       (op === "arena" ||
         op === "phone" ||
         op === "ratings" ||
-        op === "board") &&
+        op === "board" ||
+        op === "answer" ||
+        op === "next" ||
+        op === "view") &&
       typeof AbortSignal.timeout === "function"
         ? AbortSignal.timeout(4500)
         : undefined,
@@ -444,7 +447,20 @@ function App() {
     }
   }
   async function play(op: string, choice?: number) {
-    const g = await api(op, { id: match, index: game?.index, choice });
+    const g = await api(op, { id: match, index: game?.index, choice }).catch(
+      async (error) => {
+        if (!game || (op !== "answer" && op !== "next")) throw error;
+        // A lost response or another tab may have advanced the round. Never repeat a write.
+        const latest = await api("view", { id: match }).catch(() => undefined);
+        if (
+          latest &&
+          (latest.index > game.index ||
+            (op === "answer" && latest.index === game.index && latest.feedback))
+        )
+          return latest;
+        throw error;
+      },
+    );
     T(Math.max(0, Math.ceil(g.remaining / 1000)));
     G(g);
     if (g.delta !== undefined) H(await api("home"));
