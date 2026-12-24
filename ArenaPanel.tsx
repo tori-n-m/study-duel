@@ -102,6 +102,7 @@ export function Arena({
       confirmRemoval(undefined);
     } else if (!dialog.open) dialog.showModal();
   }, [removal, room, name]);
+  const cancellingReady = useRef(false);
   const checkingLeave = useRef(false);
   const [uncertainAnswer, rememberAttempt] = useState<number>();
   const [failures, retryCount] = useState(0);
@@ -121,6 +122,9 @@ export function Arena({
   }, [deadline]);
   const remaining = Math.max(0, Math.ceil(deadline - clock));
   async function send(action: string, choice?: number, target?: string) {
+    // A normal view renews a ready guest's lease. Repeat the idempotent
+    // cancellation first so reconnecting cannot silently renew it.
+    if (action === "view" && cancellingReady.current) action = "unready";
     const token = ++seq.current;
     if (action !== "view") {
       lock(true);
@@ -135,6 +139,7 @@ export function Arena({
         index: room?.index,
       });
       if (seq.current !== token) return;
+      cancellingReady.current = false;
       if (next.nextRoom) {
         location.href =
           (phone ? "/join?pin=" : "/?room=") +
@@ -237,17 +242,21 @@ export function Arena({
           return;
         }
         if (disconnected) {
+          if (action === "unready") cancellingReady.current = true;
           if (action === "leave") checkingLeave.current = true;
           if (action === "answer") rememberAttempt(room?.index);
           retryCount((n) => n + 1);
           warn(
-            checkingLeave.current
-              ? "Checking whether you left the lobby…"
-              : room?.phase === "waiting"
-                ? "Reconnecting to the lobby…"
-                : "Reconnecting… The game clock keeps running.",
+            cancellingReady.current
+              ? "Ready cancellation unconfirmed. Retrying…"
+              : checkingLeave.current
+                ? "Checking whether you left the lobby…"
+                : room?.phase === "waiting"
+                  ? "Reconnecting to the lobby…"
+                  : "Reconnecting… The game clock keeps running.",
           );
         } else {
+          cancellingReady.current = false;
           retryCount(0);
           if (action === "view") warn((e as Error).message);
           else notify((e as Error).message);

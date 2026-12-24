@@ -954,7 +954,18 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  const cancellation: string[] = [];
+  await phone.route("**/api/phone", async (route) => {
+    const { action } = route.request().postDataJSON();
+    if (action === "unready" || (action === "view" && cancellation.length))
+      cancellation.push(action);
+    if (action === "unready" && cancellation.length === 1) return route.abort();
+    return route.continue();
+  });
   await phone.getByText("Ready · Cancel").click();
+  await expect(phone.getByText("Ready to play")).toBeVisible();
+  expect(cancellation.slice(0, 2)).toEqual(["unready", "unready"]);
+  await phone.unroute("**/api/phone");
   await page.getByRole("button", { name: /^Remove Sky#/ }).click();
   await page.getByRole("button", { name: "Confirm removal" }).click();
   await expect(phone.getByRole("alert")).toContainText(
