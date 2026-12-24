@@ -1111,10 +1111,21 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.locator(".friendsPanel summary")).toHaveAccessibleName(
     /1 spot left/,
   );
+  let sentInvites = 0;
+  await page.route("**/api/friends", async (route) => {
+    if (route.request().postDataJSON().action !== "invite")
+      return route.continue();
+    sentInvites++;
+    await route.fetch();
+    await route.abort();
+  });
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Withdraw invite" }),
   ).toBeVisible();
+  expect(sentInvites).toBe(1);
+  await expect(page.getByText(/Check the updated list/)).toBeVisible();
+  await page.unroute("**/api/friends");
   await guest.getByRole("link", { name: /Casual duel/ }).click();
   await expect(guest.getByText("Join duel")).toBeVisible();
   await expect(guest.getByText("Leave lobby")).toHaveCount(0);

@@ -53,6 +53,8 @@ export function Friends({
   async function run(action = "list", name = "", code = room) {
     if (writing.current) return;
     const write = action !== "list";
+    if (!write && current.current) return;
+    let reconcile = false;
     if (write) {
       writing.current = true;
       lock(true);
@@ -98,11 +100,12 @@ export function Friends({
             } as Record<string, string>
           )[action],
         );
-    } catch (e) {
+    } catch {
+      reconcile = write && current.current === controller;
       if (current.current === controller)
         connection(
           write
-            ? "Couldn’t confirm the change. Refresh friends before retrying."
+            ? "Checking whether the change went through…"
             : "Friends unavailable. Retrying automatically.",
         );
     } finally {
@@ -112,6 +115,11 @@ export function Friends({
         writing.current = false;
         lock(false);
       }
+    }
+    if (reconcile) {
+      // A lost response can follow a committed change. Only read back the current list.
+      tell("Check the updated list before retrying your change.");
+      await run("list");
     }
   }
   useEffect(() => {
