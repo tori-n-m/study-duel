@@ -232,6 +232,19 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.reload();
   await page.getByText("Review answers (7)").click();
   await expect(page.locator(".answer-review")).toHaveCount(7);
+  await page.getByLabel("Select question 4").check();
+  await page.getByLabel("Select question 2").check();
+  await page.getByText("Go to study options (2)").click();
+  await expect(page.getByText("Study selected flashcards (2)")).toBeFocused();
+  await page.getByText("Study selected flashcards (2)").click();
+  await expect(panel.getByText("0 of 2 learned")).toBeVisible();
+  await panel.getByText("Back to results").click();
+  await expect(page.getByLabel("Select question 4")).toBeChecked();
+  await page.getByText("Practice selected (2)").click();
+  await expect(page.getByText(/Practice 1 of 2/)).toBeVisible();
+  await page.getByText("Back to results").click();
+  await page.getByText("Clear selection").click();
+  await expect(launch).toBeVisible();
   await page.getByLabel(/Missed only/).check();
   await expect(page.locator(".answer-review")).toHaveCount(
     7 - h.matches[0].score,

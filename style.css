@@ -2734,3 +2734,34 @@ section button:focus-visible {
   color: #991b36;
   background: #ffe6eb;
 }
+
+.studySelection,
+.markQuestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: #49318f;
+  font-weight: 650;
+  min-height: 44px;
+}
+.studySelection {
+  justify-content: space-between;
+  background: #f3efff;
+  padding: 8px 14px;
+  border-radius: 12px;
+  margin-top: 14px;
+}
+.studySelection button {
+  text-decoration: underline;
+  min-height: 44px;
+}
+.markQuestion {
+  cursor: pointer;
+  font-size: 14px;
+}
+.markQuestion input {
+  width: 18px;
+  height: 18px;
+  accent-color: #5634b7;
+}

@@ -11,8 +11,13 @@ export type ReviewItem = {
 };
 export function Review({ items }: { items: ReviewItem[] }) {
   const [misses, filter] = useState(false);
+  const [marked, mark] = useState<number[]>([]);
+  const [expanded, expand] = useState(false);
+  const selected = items.filter((item) => marked.includes(item.number));
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
+  const study = selected.length ? selected : items;
+  const retry = selected.length ? selected : count ? missed : items;
   const [practice, start] = useState<"retry" | "cards">();
   const cards = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -26,7 +31,7 @@ export function Review({ items }: { items: ReviewItem[] }) {
   if (practice === "cards")
     return (
       <Flashcards
-        items={items}
+        items={study}
         close={() => {
           returning.current = "cards";
           start(undefined);
@@ -36,7 +41,7 @@ export function Review({ items }: { items: ReviewItem[] }) {
   if (practice)
     return (
       <Retry
-        items={count ? missed : items}
+        items={retry}
         close={() => {
           returning.current = "retry";
           start(undefined);
@@ -45,13 +50,25 @@ export function Review({ items }: { items: ReviewItem[] }) {
     );
   return (
     <>
-      {items.length > 0 && items.every((item) => item.choices?.length) && (
+      {selected.length > 0 && (
+        <div className="studySelection">
+          <strong role="status">{selected.length} selected for study</strong>
+          <button type="button" onClick={() => mark([])}>
+            Clear selection
+          </button>
+        </div>
+      )}
+      {retry.length > 0 && retry.every((item) => item.choices?.length) && (
         <button
           ref={trigger}
           className="primary retryStart"
           onClick={() => start("retry")}
         >
-          {count ? "Retry missed questions (" + count + ")" : "Practice again"}
+          {selected.length
+            ? "Practice selected (" + selected.length + ")"
+            : count
+              ? "Retry missed questions (" + count + ")"
+              : "Practice again"}
         </button>
       )}
       {items.length > 0 && (
@@ -60,13 +77,21 @@ export function Review({ items }: { items: ReviewItem[] }) {
           className="studyCards"
           onClick={() => start("cards")}
         >
-          Study flashcards ({items.length})
+          {selected.length ? "Study selected flashcards" : "Study flashcards"} (
+          {study.length})
         </button>
       )}
-      <details className="my-6">
+      <details
+        className="my-6"
+        open={expanded}
+        onToggle={(e) => expand(e.currentTarget.open)}
+      >
         <summary className="cursor-pointer font-bold">
           Review answers ({items.length})
         </summary>
+        <p>
+          Select questions below to practice them or study them as flashcards.
+        </p>
         <label className="flex gap-2 my-4">
           <input
             type="checkbox"
@@ -97,8 +122,27 @@ export function Review({ items }: { items: ReviewItem[] }) {
                 Correct answer · {item.answer}
               </div>
               <div>{item.why}</div>
+              <label className="markQuestion">
+                <input
+                  type="checkbox"
+                  checked={marked.includes(item.number)}
+                  onChange={(e) =>
+                    mark(
+                      e.target.checked
+                        ? [...marked, item.number]
+                        : marked.filter((n) => n !== item.number),
+                    )
+                  }
+                />
+                Select question {item.number}
+              </label>
             </div>
           ))}
+        {selected.length > 0 && (
+          <button className="studyCards" onClick={() => cards.current?.focus()}>
+            Go to study options ({selected.length})
+          </button>
+        )}
       </details>
     </>
   );
