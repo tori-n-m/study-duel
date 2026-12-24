@@ -102,6 +102,7 @@ export function Arena({
       confirmRemoval(undefined);
     } else if (!dialog.open) dialog.showModal();
   }, [removal, room, name]);
+  const checkingLeave = useRef(false);
   const [uncertainAnswer, rememberAttempt] = useState<number>();
   const [failures, retryCount] = useState(0);
   const seq = useRef(0);
@@ -140,7 +141,7 @@ export function Arena({
           encodeURIComponent(next.nextRoom);
         return;
       }
-      if (next.left) {
+      if (next.left || (checkingLeave.current && next.invite)) {
         location.href = phone ? "/join" : "/";
         return;
       }
@@ -153,6 +154,15 @@ export function Arena({
       if (!samePhase) {
         notify("");
         announce("");
+      }
+      if (checkingLeave.current) {
+        checkingLeave.current = false;
+        if (next.phase === "waiting")
+          notify(
+            "You’re still in this lobby. Choose Leave lobby again to exit.",
+          );
+        else if (next.phase === "question" || next.phase === "review")
+          notify("The game started before you could leave.");
       }
       if (room?.phase === "waiting" && next.phase === "waiting") {
         const changes: string[] = [];
@@ -227,12 +237,15 @@ export function Arena({
           return;
         }
         if (disconnected) {
+          if (action === "leave") checkingLeave.current = true;
           if (action === "answer") rememberAttempt(room?.index);
           retryCount((n) => n + 1);
           warn(
-            room?.phase === "waiting"
-              ? "Reconnecting to the lobby…"
-              : "Reconnecting… The game clock keeps running.",
+            checkingLeave.current
+              ? "Checking whether you left the lobby…"
+              : room?.phase === "waiting"
+                ? "Reconnecting to the lobby…"
+                : "Reconnecting… The game clock keeps running.",
           );
         } else {
           retryCount(0);

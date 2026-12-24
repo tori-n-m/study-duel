@@ -828,7 +828,19 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(leaveHost).toHaveAccessibleDescription(
     /knightguest becomes the host/,
   );
+  let exits = 0;
+  await page.route("**/api/arena", async (route) => {
+    if (route.request().postDataJSON()?.action !== "leave")
+      return route.continue();
+    if (++exits === 2) await route.fetch();
+    await route.abort();
+  });
   await leaveHost.click();
+  await expect(page.getByRole("alert")).toContainText("still in this lobby");
+  expect(exits).toBe(1);
+  await leaveHost.click();
+  await expect(page.locator("#library")).toBeVisible();
+  expect(exits).toBe(2);
   await expect(guest.getByRole("alert")).toContainText("now the host");
   await expect(guest.getByText("Start knockout")).toBeDisabled();
   await guest.getByText("Leave lobby").click();
