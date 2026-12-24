@@ -55,6 +55,7 @@ export function Arena({
     [notice, notify] = useState(""),
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
+  const [readyLost, setReadyLost] = useState(false);
   const [expanded, expand] = useState<number>();
   const detail = room?.review?.find((item) => item.number === expanded);
   const [failures, retryCount] = useState(0);
@@ -105,6 +106,19 @@ export function Arena({
       const samePhase =
         room?.index === next.index && room?.phase === next.phase;
       if (!samePhase) notify("");
+      if (
+        next.phase !== "waiting" ||
+        next.host === name ||
+        action === "unready" ||
+        next.players.find((p) => p.name === name)?.ready
+      ) {
+        setReadyLost(false);
+      } else if (
+        action === "view" &&
+        room?.players?.find((p) => p.name === name)?.ready
+      ) {
+        setReadyLost(true);
+      }
       setDeadline(
         timed
           ? Math.min(
@@ -188,6 +202,10 @@ export function Arena({
     };
   }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
+  const everyoneReady =
+    !!room?.players &&
+    room.players.length > 1 &&
+    room.players.slice(1).every((p) => p.ready);
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
@@ -286,7 +304,11 @@ export function Arena({
                         : room.searchIdle
                           ? "Waiting for the host to reconnect. Random search will resume automatically."
                           : room.players.length >= (room.duel ? 2 : 16)
-                            ? "Lobby full · Waiting for everyone to confirm."
+                            ? everyoneReady
+                              ? room.host === name
+                                ? "Lobby full · You can start the game."
+                                : "Lobby full · Waiting for the host to start."
+                              : "Lobby full · Waiting for everyone to confirm."
                             : "Searching for players on this server…"}
                     </p>
                     {room.host === name && (
@@ -785,7 +807,7 @@ export function Arena({
                     <p className="readyLine" role="status">
                       {room.players.length === 1
                         ? "Waiting for another player…"
-                        : room.players.slice(1).every((p) => p.ready)
+                        : everyoneReady
                           ? "Everyone is ready"
                           : room.players.filter((p, i) => i === 0 || p.ready)
                               .length +
@@ -793,14 +815,19 @@ export function Arena({
                             room.players.length +
                             " ready"}
                     </p>
+                    {room.host !== name && (
+                      <p className="readyHint" id="readyHint" role="status">
+                        {me.ready
+                          ? "Keep this tab open and visible to stay ready."
+                          : readyLost
+                            ? "Your ready status changed. Confirm again when you’re ready."
+                            : "Confirm when you’re ready for the host to start."}
+                      </p>
+                    )}
                     {room.host === name ? (
                       <button
                         className="primary launch"
-                        disabled={
-                          busy ||
-                          room.players.length < 2 ||
-                          room.players.slice(1).some((p) => !p.ready)
-                        }
+                        disabled={busy || !everyoneReady}
                         onClick={() => send("start")}
                       >
                         {room.duel ? "Start duel" : "Start knockout"}
@@ -809,6 +836,7 @@ export function Arena({
                       <button
                         className="primary launch"
                         disabled={busy}
+                        aria-describedby="readyHint"
                         aria-pressed={me?.ready}
                         onClick={() => send(me?.ready ? "unready" : "ready")}
                       >

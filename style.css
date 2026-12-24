@@ -2689,3 +2689,12 @@ section button:focus-visible {
 .knock .relativeFinish {
   font-weight: 700;
 }
+
+.knock .readyHint {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  color: #49318f;
+  background: #f3efff;
+  border-radius: 12px;
+  font-size: 14px;
+}

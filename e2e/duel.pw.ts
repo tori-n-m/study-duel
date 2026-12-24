@@ -1007,6 +1007,21 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.unroute("**/api/arena");
   await guest.getByRole("button", { name: "Retry", exact: true }).click();
   await guest.getByText("Ready to play").click();
+  await expect(guest.getByText("Ready · Cancel")).toHaveAccessibleDescription(
+    /visible to stay ready/,
+  );
+  const reset = await guest.request.post("/api/arena", {
+    data: {
+      action: "unready",
+      code: new URL(guest.url()).searchParams.get("room"),
+    },
+  });
+  expect(reset.ok()).toBeTruthy();
+  await expect(guest.getByText("Ready to play")).toHaveAccessibleDescription(
+    /Confirm again/,
+  );
+  await expect(page.getByText("Start duel")).toBeDisabled();
+  await guest.getByText("Ready to play").click();
   await page.getByText("Start duel").click();
   await expect(guest.locator(".choice")).toHaveCount(4);
   const clock = guest.getByRole("progressbar", {
