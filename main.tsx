@@ -575,7 +575,16 @@ function App() {
   function start(d: Listing, ranked: boolean, untimed = false) {
     if (!user) return P("login");
     run(async () =>
-      go((await api("start", { deck: d.id, ranked, untimed, level })).id),
+      go(
+        (
+          await api("start", {
+            deck: d.id,
+            ranked,
+            untimed,
+            level: d.levels ? level : "Mixed",
+          })
+        ).id,
+      ),
     );
   }
   const share = (
@@ -870,6 +879,7 @@ function App() {
                     }).map(([key, n]) => (
                       <button
                         key={key}
+                        disabled={busy}
                         aria-pressed={key === level}
                         onClick={() => setLevel(key)}
                       >
@@ -899,6 +909,7 @@ function App() {
                       {["Knockout", "Live duel"].map((label, i) => (
                         <button
                           key={label}
+                          disabled={busy}
                           aria-pressed={duel === !!i}
                           onClick={() => setDuel(!!i)}
                         >
@@ -914,6 +925,7 @@ function App() {
                       {["Competitive", "Casual"].map((label, i) => (
                         <button
                           key={label}
+                          disabled={busy}
                           aria-pressed={casual === !!i}
                           onClick={() => setCasual(!!i)}
                         >
@@ -922,7 +934,7 @@ function App() {
                       ))}
                     </div>
                   </div>
-                  <p className="ruleLine">
+                  <p className="ruleLine" role="status" id="liveRules">
                     {duel
                       ? "Two players. Highest score after seven questions wins."
                       : "Up to 16 players. Three misses and you’re out."}{" "}
@@ -934,6 +946,7 @@ function App() {
                     <button
                       key={action}
                       className={"mode liveMode " + action}
+                      aria-describedby="liveRules"
                       disabled={busy}
                       onClick={() => {
                         if (!user) return P("login");
@@ -975,7 +988,11 @@ function App() {
                             : "Host Live Knockout"}
                         <small>
                           {action === "random"
-                            ? "Match with players on this server"
+                            ? [
+                                casual ? "Casual" : "Competitive",
+                                duel ? "Duel" : "Knockout",
+                                level,
+                              ].join(" · ")
                             : duel
                               ? "Invite a friend by code or link"
                               : "Invite friends by code or link"}

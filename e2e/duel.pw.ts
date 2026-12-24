@@ -151,6 +151,12 @@ test("imports glossary text, edits a question and practices without rating chang
   );
   await page.getByText("Remove", { exact: true }).last().click();
   await page.getByText("Save deck").click();
+  await page.locator("#library").getByText("Our solar system").click();
+  await page.getByRole("button", { name: /^Hard/ }).click();
+  await expect(page.locator(".liveMode.random")).toContainText(
+    "Competitive · Knockout · Hard",
+  );
+  await page.getByRole("button", { name: "Deck library" }).click();
   await page.getByText("Numbers in French").click();
   await page.getByRole("button", { name: "Solo practice" }).click();
   await round(page);
@@ -736,6 +742,12 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.locator(".ownPace")).toBeInViewport();
   await page.getByRole("button", { name: "Live duel", exact: true }).click();
   await page.getByRole("button", { name: "Casual", exact: true }).click();
+  await expect(page.locator(".liveMode.random")).toContainText(
+    "Casual · Duel · Mixed",
+  );
+  await expect(page.locator(".liveMode.random")).toHaveAccessibleDescription(
+    /Elo stays the same/,
+  );
   await page.route("**/api/arena", async (route) => {
     if (route.request().postDataJSON()?.action !== "create")
       return route.continue();
