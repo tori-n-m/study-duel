@@ -2698,3 +2698,15 @@ section button:focus-visible {
   border-radius: 12px;
   font-size: 14px;
 }
+
+.mobileHostCode button {
+  display: block;
+  min-height: 44px;
+  color: #4528a1;
+  font-weight: 700;
+}
+.mobileHostCode textarea {
+  display: block;
+  min-width: 0;
+  font-size: 16px;
+}

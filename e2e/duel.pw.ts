@@ -1154,16 +1154,24 @@ test("one shared join address routes two different live codes", async ({
     .click();
   const hostCode = visitor.locator(".mobileHostCode output");
   await expect(hostCode).toHaveText(/^\d{6}$/);
+  await visitor.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  await visitor.getByText("Copy address and code").click();
+  const message = await visitor.getByLabel("Invitation text").inputValue();
+  expect(message).toContain("Competitive Knockout");
+  expect(message).toContain("Game code: " + (await hostCode.innerText()));
+  expect(
+    await visitor.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
   await visitor.getByText("Pause random search").click();
   await expect(visitor.getByText("Resume random search")).toBeVisible();
   const guest = await browser.newPage();
   await guest.goto("http://127.0.0.1:5301/join");
-  await guest
-    .getByLabel("Game code")
-    .fill(
-      "Study Duel · Biology 101 http://127.0.0.1:5301/join Game code: " +
-        (await hostCode.innerText()),
-    );
+  await guest.getByLabel("Game code").fill(message);
   await expect(guest.locator(".lobbyPreview")).toContainText(
     "Competitive · Elo at stake",
   );

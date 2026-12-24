@@ -1,6 +1,6 @@
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
-import { InvitePhones, invitationText } from "./InvitePhones";
+import { InvitePhones, InviteCopy } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio, Users, Timer, Heart, Swords } from "lucide-react";
@@ -352,32 +352,11 @@ export function Arena({
                         <small>Game code</small>
                         <output aria-label="Game code">{code}</output>
                         <small>{location.origin}/join</small>
-                        <button
-                          className="localLink"
-                          type="button"
-                          onClick={async () => {
-                            const message = invitationText(
-                              room,
-                              location.origin + "/join",
-                              code,
-                            );
-                            try {
-                              await navigator.clipboard.writeText(message);
-                              notify("");
-                              copy(true);
-                            } catch {
-                              copy(false);
-                              notify(
-                                "Select the address and code above to copy them.",
-                              );
-                            }
-                          }}
-                        >
-                          <Copy size={16} />
-                          {copied
-                            ? "Invitation copied"
-                            : "Copy address and code"}
-                        </button>
+                        <InviteCopy
+                          room={room}
+                          url={location.origin + "/join"}
+                          pin={code}
+                        />
                       </div>
                     )}
                     {!phone && room.host === name && (

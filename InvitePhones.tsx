@@ -6,7 +6,7 @@ type LobbyInfo = {
   casual?: boolean;
   level: string;
 };
-export function invitationText(room: LobbyInfo, url: string, pin: string) {
+function invitationText(room: LobbyInfo, url: string, pin: string) {
   return [
     "Study Duel · " + room.title,
     (room.casual ? "Casual" : "Competitive") +
@@ -73,22 +73,6 @@ export function InvitePhones({
   }, [code, api]);
   const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
-  const [manual, showManual] = useState("");
-  const fallback = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (manual) fallback.current?.select();
-  }, [manual]);
-  async function copyText(text: string, success: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      showManual("");
-      tell(success);
-    } catch {
-      showManual(text);
-      tell("Copy the selected text below.");
-      if (manual === text) fallback.current?.select();
-    }
-  }
   const busy = status === "Connecting…" || status === "Checking ngrok…";
   async function checkConnection() {
     tell("Checking ngrok…");
@@ -143,31 +127,12 @@ export function InvitePhones({
                 Enter the new code each game.
               </small>
             )}
-            <button
-              type="button"
-              className="underline"
-              onClick={() => copyText(info.url, "Address copied")}
-            >
-              Copy join address
-            </button>
-            <button
-              type="button"
-              className="block underline"
-              onClick={() =>
-                copyText(
-                  invitationText(room, info.url, info.pin),
-                  "Invitation copied",
-                )
-              }
-            >
-              Copy address and code
-            </button>
+            <InviteCopy room={room} url={info.url} pin={info.pin} />
             <button
               className="block underline"
               onClick={async () => {
                 try {
                   await api("enablePhones", { code, online, disable: true });
-                  showManual("");
                   set(undefined);
                   tell("Invitation closed.");
                 } catch {
@@ -180,17 +145,6 @@ export function InvitePhones({
               {online ? "Close online invitation" : "Close Wi-Fi invitation"}
             </button>
             <span role="status">{status}</span>
-            {manual && (
-              <textarea
-                className="w-full"
-                rows={manual === info.url ? 2 : 6}
-                ref={fallback}
-                aria-label="Invitation text"
-                readOnly
-                value={manual}
-                onFocus={(e) => e.currentTarget.select()}
-              />
-            )}
             <small>Game code</small>
             <output>{info.pin}</output>
             <button
@@ -311,5 +265,67 @@ export function InvitePhones({
         </div>
       )}
     </section>
+  );
+}
+
+export function InviteCopy({
+  room,
+  url,
+  pin,
+}: {
+  room: LobbyInfo;
+  url: string;
+  pin: string;
+}) {
+  const [status, tell] = useState("");
+  const [manual, showManual] = useState("");
+  const fallback = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (manual) fallback.current?.select();
+  }, [manual]);
+  async function copyText(text: string, success: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showManual("");
+      tell(success);
+    } catch {
+      showManual(text);
+      tell("Copy the selected text below.");
+      if (manual === text) fallback.current?.select();
+    }
+  }
+
+  return (
+    <>
+      {" "}
+      <button
+        type="button"
+        className="underline"
+        onClick={() => copyText(url, "Address copied")}
+      >
+        Copy join address
+      </button>
+      <button
+        type="button"
+        className="block underline"
+        onClick={() =>
+          copyText(invitationText(room, url, pin), "Invitation copied")
+        }
+      >
+        Copy address and code
+      </button>
+      <span role="status">{status}</span>
+      {manual && (
+        <textarea
+          className="w-full"
+          rows={manual === url ? 2 : 6}
+          ref={fallback}
+          aria-label="Invitation text"
+          readOnly
+          value={manual}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+    </>
   );
 }
