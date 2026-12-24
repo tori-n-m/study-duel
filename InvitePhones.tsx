@@ -332,6 +332,23 @@ export function InviteCopy({
   const [status, tell] = useState("");
   const [manual, showManual] = useState("");
   const fallback = useRef<HTMLTextAreaElement>(null);
+  const message = invitationText(room, url, pin);
+  useEffect(() => {
+    showManual("");
+    tell("");
+  }, [message]);
+  async function shareInvite() {
+    try {
+      await navigator.share({ text: message });
+      showManual("");
+      tell("");
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      showManual(message);
+      tell("Sharing unavailable. Copy the selected invitation below.");
+      if (manual === message) fallback.current?.select();
+    }
+  }
   useEffect(() => {
     if (manual) fallback.current?.select();
   }, [manual]);
@@ -360,12 +377,15 @@ export function InviteCopy({
       <button
         type="button"
         className="block underline"
-        onClick={() =>
-          copyText(invitationText(room, url, pin), "Invitation copied")
-        }
+        onClick={() => copyText(message, "Invitation copied")}
       >
         Copy address and code
       </button>
+      {typeof navigator.share === "function" && (
+        <button type="button" className="block underline" onClick={shareInvite}>
+          Share game invitation
+        </button>
+      )}
       <span role="status">{status}</span>
       {manual && (
         <textarea

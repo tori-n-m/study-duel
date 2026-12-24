@@ -1453,6 +1453,14 @@ test("one shared join address routes two different live codes", async ({
   await visitor
     .getByRole("combobox", { name: "Difficulty" })
     .selectOption("Hard");
+  await visitor.addInitScript(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async ({ text }: ShareData) => {
+        document.body.dataset.invite = text;
+      },
+    }),
+  );
   await visitor
     .getByRole("button", { name: "Find competitive Knockout" })
     .click();
@@ -1467,6 +1475,21 @@ test("one shared join address routes two different live codes", async ({
   await visitor.getByText("Copy address and code").click();
   const message = await visitor.getByLabel("Invitation text").inputValue();
   expect(message).toContain("Competitive Knockout");
+  await visitor.getByRole("button", { name: "Share game invitation" }).click();
+  expect(await visitor.locator("body").getAttribute("data-invite")).toBe(
+    message,
+  );
+  await expect(visitor.getByLabel("Invitation text")).toHaveCount(0);
+  await visitor.evaluate(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async () => {
+        throw new DOMException("Blocked", "NotAllowedError");
+      },
+    }),
+  );
+  await visitor.getByRole("button", { name: "Share game invitation" }).click();
+  await expect(visitor.getByLabel("Invitation text")).toHaveValue(message);
   expect(message).toContain("Game code: " + (await hostCode.innerText()));
   expect(
     await visitor.evaluate(() => document.documentElement.scrollWidth),
