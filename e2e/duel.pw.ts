@@ -1019,7 +1019,19 @@ test("casual live duel invites a friend and online mode isolates the game server
     online.getByRole("button", { name: "Lobby full" }),
   ).toBeDisabled();
   await expect(online.getByText(/Checking for openings/)).toBeVisible();
+  await online.route("**/api/phone", (route) =>
+    route.request().postDataJSON().action === "preview"
+      ? route.abort()
+      : route.continue(),
+  );
   await online.getByText("Check for a spot").click();
+  await expect(online.getByText(/Showing the last known lobby/)).toBeVisible();
+  await expect(
+    online.getByRole("button", { name: "Lobby full" }),
+  ).toBeDisabled();
+  await online.unroute("**/api/phone");
+  await online.getByText("Retry lobby check").click();
+  await expect(online.getByText(/Checking for openings/)).toBeVisible();
   await expect(
     online.getByRole("button", { name: "Lobby full" }),
   ).toBeDisabled();

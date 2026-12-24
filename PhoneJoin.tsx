@@ -63,6 +63,7 @@ export function PhoneJoin() {
       new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
       "",
   );
+  const [stalePin, setStalePin] = useState("");
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
     pin: string;
@@ -111,11 +112,19 @@ export function PhoneJoin() {
       void post("phone", { action: "preview", code: pin })
         .then((data) => {
           if (!active) return;
+          setStalePin("");
           showPreview({ ...data, pin });
           if (!document.hidden) timer = window.setTimeout(refresh, 10000);
         })
-        .catch(() => {
-          if (active) showPreview(undefined);
+        .catch((error) => {
+          if (!active) return;
+          if (error instanceof TypeError) {
+            setStalePin(pin);
+            if (!document.hidden) timer = window.setTimeout(refresh, 10000);
+            return;
+          }
+          setStalePin("");
+          showPreview(undefined);
         })
         .finally(() => {
           pending = false;
@@ -381,6 +390,22 @@ export function PhoneJoin() {
               onChange={(e) => updateCode(e.target.value)}
             />
           </label>
+          {pin && stalePin === pin && (
+            <div role="status" className="lobbyPreview">
+              {preview?.pin === pin
+                ? "Showing the last known lobby."
+                : "Couldn’t check the lobby."}{" "}
+              Retrying in 10 seconds.
+              <button
+                className="underline"
+                type="button"
+                disabled={!!busy}
+                onClick={() => refreshPreview((n) => n + 1)}
+              >
+                Retry lobby check
+              </button>
+            </div>
+          )}
           {preview && preview.pin === pin && (
             <div role="status" className="lobbyPreview">
               <strong>{preview.title}</strong>
@@ -388,7 +413,7 @@ export function PhoneJoin() {
                 {preview.occupancy} of {preview.capacity} players
                 {full ? " · Lobby full" : ""}
               </span>
-              {full && (
+              {full && stalePin !== pin && (
                 <>
                   {" "}
                   <small>Checking for openings every 10 seconds.</small>
