@@ -1233,3 +1233,15 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     true,
   );
 });
+
+test("startup recovers in place after a network failure", async ({ page }) => {
+  await page.route("**/api/home", (route) => route.abort(), { times: 2 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Retry connection" }).click();
+  await expect(page.getByRole("alert")).toContainText("Check your connection");
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(
+    page.getByRole("searchbox", { name: "Search decks" }),
+  ).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});

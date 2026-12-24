@@ -88,7 +88,8 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "arena" ||
+      (op === "home" ||
+        op === "arena" ||
         op === "phone" ||
         op === "ratings" ||
         op === "board" ||
@@ -517,15 +518,21 @@ function App() {
     G(g);
     if (g.delta !== undefined) H(await api("home"));
   }
-  useEffect(() => {
-    run(async () => {
+  function loadHome() {
+    void run(async () => {
       const h = await api("home");
       H(h);
       if (h.user && shareToken)
         preview(await api("previewShare", { token: shareToken }));
       else if (match && h.user) await play("view");
     });
-  }, []);
+  }
+  useEffect(loadHome, []);
+  useEffect(() => {
+    if (home || !error) return;
+    window.addEventListener("online", loadHome);
+    return () => window.removeEventListener("online", loadHome);
+  }, [home, error]);
   useEffect(() => {
     if (!game?.choices || game.feedback || game.untimed) return;
     const end = Date.now() + game.remaining;
@@ -775,14 +782,28 @@ function App() {
       <main aria-busy={busy}>
         {error && (
           <div role="alert" ref={alertRef} tabIndex={-1}>
-            {error}{" "}
-            {match && (
-              <button onClick={() => location.reload()}>Reload round</button>
-            )}{" "}
-            <a href="/">Home</a>
+            {!home ? (
+              <>
+                Couldn’t load Study Duel. Check your connection.{" "}
+                <button onClick={loadHome}>Retry connection</button>
+              </>
+            ) : (
+              <>
+                {" "}
+                {error}{" "}
+                {match && (
+                  <button onClick={() => location.reload()}>
+                    Reload round
+                  </button>
+                )}{" "}
+                <a href="/">Home</a>
+              </>
+            )}
           </div>
         )}
-        {!home ? null : !user && (match || roomCode || page === "login") ? (
+        {!home ? (
+          !error && <p role="status">Loading Study Duel…</p>
+        ) : !user && (match || roomCode || page === "login") ? (
           auth
         ) : roomCode && user ? (
           <Arena code={roomCode} name={user.name} api={api} />
