@@ -27,6 +27,18 @@ it.each([...courses, ...starters])(
       }
       if (!card.prompt.startsWith("Find the mismatched pair:")) continue;
       const [term, meaning] = card.choices[card.answer].split(" — ");
+      for (const [index, choice] of card.choices.entries()) {
+        const feedback = pairFeedback(
+          card.prompt,
+          card.choices[card.answer],
+          choice,
+        );
+        if (index === card.answer) expect(feedback).toBeNull();
+        else {
+          expect(feedback).toContain(choice.split(" — ")[0]);
+          expect(feedback).toContain("beside " + term + ".");
+        }
+      }
       expect(card.why.startsWith(term + " means ")).toBe(true);
       expect(card.why).toContain(" — " + meaning + ".");
       expect(card.why.match(/For example,/g)).toHaveLength(2);

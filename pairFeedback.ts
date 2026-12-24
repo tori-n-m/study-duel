@@ -1,12 +1,24 @@
-// Give feedback on the two independent clues without awarding partial credit.
+// Explain common mistakes in paired concepts without awarding partial credit.
 export function pairFeedback(
   prompt: string,
   answer: string,
   selected?: string | null,
 ) {
+  if (!selected || answer === selected) return null;
+  if (prompt.startsWith("Find the mismatched pair: ")) {
+    const [term, meaning] = selected.split(" — ");
+    const [wrongTerm, wrongMeaning] = answer.split(" — ");
+    if (term && meaning && wrongTerm && wrongMeaning && term !== wrongTerm)
+      return (
+        "The definition for " +
+        term +
+        " matches. The mismatched definition is the one beside " +
+        wrongTerm +
+        "."
+      );
+    return null;
+  }
   if (
-    !selected ||
-    answer === selected ||
     !prompt.startsWith("Name both in order: (1) ") ||
     !prompt.includes("; (2) ")
   )

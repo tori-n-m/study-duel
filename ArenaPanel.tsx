@@ -1,3 +1,4 @@
+import { pairFeedback } from "./pairFeedback";
 import { downloadResult } from "./result";
 import { Download } from "lucide-react";
 import { answerKey } from "./answerKey";
@@ -679,7 +680,15 @@ export function Arena({
                                   Correct answer · {"ABCD"[room.answer]} ·{" "}
                                   {room.choices?.[room.answer]}
                                 </strong>
-                                <p>{room.why}</p>
+                                <p>
+                                  {(room.pick !== undefined && room.choices
+                                    ? pairFeedback(
+                                        room.prompt,
+                                        room.choices[room.answer],
+                                        room.choices[room.pick],
+                                      )
+                                    : null) ?? room.why}
+                                </p>
                               </>
                             ) : !remaining && !me.locked ? (
                               "Time’s up · Waiting for results"
