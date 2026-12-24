@@ -828,12 +828,20 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await expect.poll(() => polls).toBeGreaterThan(0);
+  const readyOffset = () =>
+    phone
+      .locator(".launch")
+      .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const beforeJoin = await readyOffset();
   const second = await browser.newPage();
   await second.goto(url + "?pin=" + pin);
   await expect(second.getByLabel("Game code")).toHaveValue(pin);
   await second.getByLabel("Nickname").fill("Alex");
   await second.getByText("Join game").click();
   await second.getByText("Ready to play").click();
+  await expect(phone.locator(".liveRow")).toHaveCount(3);
+  await expect(phone.locator(".readyLine")).toContainText("Everyone is ready");
+  expect(await readyOffset()).toBeCloseTo(beforeJoin, 0);
   await page.getByText("Start knockout").click();
   await phone.locator(".choice").first().click();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();

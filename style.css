@@ -1669,7 +1669,7 @@ section button:focus-visible {
   display: block;
   width: 100%;
   padding: 13px 16px;
-  margin: 12px 0 0;
+  margin: 12px 0;
 }
 .knock .launch:disabled {
   background: #e4dff3;
@@ -2771,6 +2771,9 @@ section button:focus-visible {
   accent-color: #5634b7;
 }
 
+.lobbyActivity {
+  min-height: 44px;
+}
 .lobbyActivity:not(:empty) {
   font-size: 14px;
   font-weight: 650;
@@ -2779,5 +2782,4 @@ section button:focus-visible {
   padding: 8px 12px;
   border-radius: 10px;
   overflow-wrap: anywhere;
-  margin-bottom: 8px;
 }

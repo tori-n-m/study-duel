@@ -688,88 +688,6 @@ export function Arena({
                   {room.players.length}
                 </h3>
                 {waiting && (
-                  <div
-                    className="lobbyActivity"
-                    role="status"
-                    aria-atomic="true"
-                  >
-                    {activity}
-                  </div>
-                )}
-                {done && !room.duel && !room.abandoned && (
-                  <p className="standingRules">
-                    Survivors rank first. Among eliminated players, lasting
-                    longer ranks higher. Correct answers break ties within each
-                    group.
-                  </p>
-                )}
-                {[...room.players]
-                  .sort(
-                    (a, b) =>
-                      (a.place ?? 0) - (b.place ?? 0) ||
-                      (b.out ?? 8) - (a.out ?? 8) ||
-                      b.score - a.score,
-                  )
-                  .map((p) => (
-                    <div
-                      className="liveRow"
-                      key={p.name}
-                      data-self={p.name === name}
-                    >
-                      <i aria-hidden="true">{p.name[0].toUpperCase()}</i>
-                      <b>
-                        {done && !room.abandoned && "#" + p.place + " "}
-                        {p.name}
-                        {p.name === name ? " (you)" : ""}
-                      </b>
-                      <span>
-                        {waiting ? (
-                          p.name === room.host ? (
-                            "Host"
-                          ) : p.ready ? (
-                            "Ready"
-                          ) : (
-                            "Not ready"
-                          )
-                        ) : done ? (
-                          <>
-                            {p.score}/{p.out ?? room.index + 1} correct
-                            {!room.duel && !room.abandoned && (
-                              <small className="finishState">
-                                {p.out
-                                  ? "Out on Q" + p.out
-                                  : p.lives === 1
-                                    ? "1 life left"
-                                    : p.lives + " lives left"}
-                              </small>
-                            )}
-                          </>
-                        ) : !p.lives ? (
-                          "Out"
-                        ) : (
-                          (room.duel ? "" : p.lives + " ♥ · ") +
-                          p.score +
-                          " pts" +
-                          (p.locked && !review ? " ✓" : "")
-                        )}
-                        {waiting &&
-                          room.host === name &&
-                          p.name !== name &&
-                          !p.ready && (
-                            <button
-                              disabled={busy}
-                              className="block underline"
-                              aria-label={"Remove " + p.name}
-                              aria-haspopup="dialog"
-                              onClick={() => confirmRemoval(p.name)}
-                            >
-                              Remove
-                            </button>
-                          )}
-                      </span>
-                    </div>
-                  ))}
-                {waiting && (
                   <>
                     <dialog
                       ref={removalDialog}
@@ -851,6 +769,88 @@ export function Arena({
                     )}
                   </>
                 )}
+                {waiting && (
+                  <div
+                    className="lobbyActivity"
+                    role="status"
+                    aria-atomic="true"
+                  >
+                    {activity}
+                  </div>
+                )}
+                {done && !room.duel && !room.abandoned && (
+                  <p className="standingRules">
+                    Survivors rank first. Among eliminated players, lasting
+                    longer ranks higher. Correct answers break ties within each
+                    group.
+                  </p>
+                )}
+                {[...room.players]
+                  .sort(
+                    (a, b) =>
+                      (a.place ?? 0) - (b.place ?? 0) ||
+                      (b.out ?? 8) - (a.out ?? 8) ||
+                      b.score - a.score,
+                  )
+                  .map((p) => (
+                    <div
+                      className="liveRow"
+                      key={p.name}
+                      data-self={p.name === name}
+                    >
+                      <i aria-hidden="true">{p.name[0].toUpperCase()}</i>
+                      <b>
+                        {done && !room.abandoned && "#" + p.place + " "}
+                        {p.name}
+                        {p.name === name ? " (you)" : ""}
+                      </b>
+                      <span>
+                        {waiting ? (
+                          p.name === room.host ? (
+                            "Host"
+                          ) : p.ready ? (
+                            "Ready"
+                          ) : (
+                            "Not ready"
+                          )
+                        ) : done ? (
+                          <>
+                            {p.score}/{p.out ?? room.index + 1} correct
+                            {!room.duel && !room.abandoned && (
+                              <small className="finishState">
+                                {p.out
+                                  ? "Out on Q" + p.out
+                                  : p.lives === 1
+                                    ? "1 life left"
+                                    : p.lives + " lives left"}
+                              </small>
+                            )}
+                          </>
+                        ) : !p.lives ? (
+                          "Out"
+                        ) : (
+                          (room.duel ? "" : p.lives + " ♥ · ") +
+                          p.score +
+                          " pts" +
+                          (p.locked && !review ? " ✓" : "")
+                        )}
+                        {waiting &&
+                          room.host === name &&
+                          p.name !== name &&
+                          !p.ready && (
+                            <button
+                              disabled={busy}
+                              className="block underline"
+                              aria-label={"Remove " + p.name}
+                              aria-haspopup="dialog"
+                              onClick={() => confirmRemoval(p.name)}
+                            >
+                              Remove
+                            </button>
+                          )}
+                      </span>
+                    </div>
+                  ))}
               </section>
             </>
           )}
