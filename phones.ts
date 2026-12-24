@@ -136,6 +136,9 @@ export function phoneRooms(
             .all(),
           title: active?.title,
           duel: active?.duel,
+          casual: active?.casual,
+          level: active?.level,
+          active: active?.active,
         });
       }
       if (name && b.action === "friends") {

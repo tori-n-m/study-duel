@@ -86,6 +86,9 @@ export function PhoneJoin() {
     rating?: number;
     duel?: number;
     resume?: string;
+    casual?: number;
+    level?: string;
+    active?: number;
     recent?: string;
     history?: {
       title: string;
@@ -292,7 +295,20 @@ export function PhoneJoin() {
           </div>
           {profile.resume ? (
             <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>
-              Resume {profile.duel ? "duel" : "Knockout"} · {profile.title}
+              <span>
+                <strong>
+                  Resume {profile.duel ? "duel" : "Knockout"} · {profile.title}
+                </strong>
+                {profile.level && (
+                  <small>
+                    {profile.level} ·{" "}
+                    {profile.casual
+                      ? "Casual · No Elo change"
+                      : "Competitive · Elo at stake"}{" "}
+                    · {profile.active ? "In progress" : "Waiting in lobby"}
+                  </small>
+                )}
+              </span>
               <ArrowRight size={18} />
             </a>
           ) : (

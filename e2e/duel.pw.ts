@@ -639,6 +639,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.getByText("Answer locked · A")).toBeVisible();
   await expect(guest.locator("#liveKeys")).toHaveCount(0);
   await guest.goto("/");
+  await expect(guest.locator(".resumeKnockout")).toContainText(
+    "Mixed · Competitive · Elo at stake · In progress",
+  );
   await guest.getByRole("link", { name: /Resume Knockout/ }).click();
   await expect(guest.locator(".choice").first()).toBeDisabled();
   await expect(guest.getByText("Answer locked · A")).toBeVisible();
@@ -1610,6 +1613,9 @@ test("one shared join address routes two different live codes", async ({
   await visitor.getByRole("button", { name: "Check existing lobby" }).click();
   const recovered = visitor.getByRole("link", { name: /Resume Knockout/ });
   await expect(recovered).toBeVisible();
+  await expect(recovered).toContainText(
+    "Hard · Casual · No Elo change · Waiting in lobby",
+  );
   expect(searches).toBe(1);
   await visitor.unroute("**/api/phone");
   await recovered.click();

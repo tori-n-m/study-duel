@@ -68,7 +68,8 @@ export function arena(
     if (!name) return undefined;
     return db
       .prepare(
-        `SELECT code,json_extract(state,'$.title') AS title,json_extract(state,'$.duel') AS duel,active
+        `SELECT code,json_extract(state,'$.title') AS title,json_extract(state,'$.duel') AS duel,active,
+        json_extract(state,'$.level') AS level, json_extract(state,'$.casual') AS casual
       FROM rooms WHERE (active=1 OR (json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.until')>?))
       AND EXISTS(SELECT 1 FROM json_each(state,'$.players') WHERE json_extract(value,'$.name')=?)
       ORDER BY active DESC,rowid DESC LIMIT 1`,

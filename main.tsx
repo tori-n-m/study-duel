@@ -44,7 +44,14 @@ type Listing = {
 type Home = {
   hosting?: { url: string; fixed: boolean };
   latest?: { code: string; title: string; duel?: number; casual?: number };
-  room?: { duel?: number; code: string; title: string; active: number };
+  room?: {
+    casual?: number;
+    level?: string;
+    duel?: number;
+    code: string;
+    title: string;
+    active: number;
+  };
   user?: { name: string; rating: number; streak: number };
   ai: boolean;
   decks: Listing[];
@@ -1326,8 +1333,11 @@ function App() {
                 <span>
                   <strong>Resume {home.room.duel ? "duel" : "Knockout"}</strong>
                   <small>
-                    {home.room.title} &middot;{" "}
-                    {home.room.active ? "In progress" : "Waiting in lobby"}
+                    {home.room.title} · {home.room.level} ·{" "}
+                    {home.room.casual
+                      ? "Casual · No Elo change"
+                      : "Competitive · Elo at stake"}{" "}
+                    · {home.room.active ? "In progress" : "Waiting in lobby"}
                   </small>
                 </span>
                 <ArrowRight />
