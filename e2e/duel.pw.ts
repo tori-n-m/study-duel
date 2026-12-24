@@ -574,6 +574,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     /Correct!|You chose A/,
   );
   await expect(guest.locator(".liveFeedback")).toBeInViewport();
+  for (const player of [page, guest]) {
+    const correct = await player
+      .locator('.choice[aria-pressed="true"][data-correct="true"]')
+      .count();
+    await expect(player.locator(".roundImpact")).toHaveText(
+      correct ? "+1 point" : "Life lost · 2 lives left",
+    );
+  }
   await expect(guest.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
   let eliminationSeen = false;
   for (let i = 1; i <= 7; i++) {
@@ -1228,6 +1236,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   ).toContainText("answer locked");
   await page.locator(".choice").first().click();
   await expect(page.locator(".duelUpdate")).toContainText("6 questions left");
+  await expect(page.locator(".roundImpact")).toHaveText(
+    /^(No point|\+1 point) · (Tied|You (lead|trail) by 1)$/,
+  );
   await guest.close();
 });
 

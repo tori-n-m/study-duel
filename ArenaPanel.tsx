@@ -708,6 +708,26 @@ export function Arena({
                           >
                             {review && room.answer !== undefined ? (
                               <>
+                                <span className="block text-sm font-bold roundImpact">
+                                  {room.pick === room.answer
+                                    ? "+1 point"
+                                    : room.duel
+                                      ? "No point"
+                                      : me.lives === 0
+                                        ? "Last life lost · Knocked out"
+                                        : me.lives === 1
+                                          ? "Life lost · 1 life left"
+                                          : "Life lost · " +
+                                            me.lives +
+                                            " lives left"}
+                                  {room.duel &&
+                                    opponent &&
+                                    (gap === 0
+                                      ? " · Tied"
+                                      : gap > 0
+                                        ? " · You lead by " + gap
+                                        : " · You trail by " + -gap)}
+                                </span>
                                 <strong>
                                   {room.pick === undefined
                                     ? "Time’s up."
