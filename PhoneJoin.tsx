@@ -10,7 +10,7 @@ import {
 import { Friends } from "./Friends";
 import { useState, useEffect } from "react";
 
-import { Arena } from "./ArenaPanel";
+import { Arena, MatchHelp } from "./ArenaPanel";
 
 async function post(op: string, body: object) {
   const res = await fetch("/api/" + op, {
@@ -656,6 +656,7 @@ export function PhoneJoin() {
                     (casual ? "casual" : "competitive") +
                     (duel ? " duel" : " Knockout")}
               </button>
+              <MatchHelp casual={casual} />
               {queueError && <p role="alert">{queueError}</p>}
             </form>
           )}

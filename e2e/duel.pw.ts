@@ -1297,6 +1297,15 @@ test("one shared join address routes two different live codes", async ({
   await visitor.getByRole("button", { name: "Competitive" }).click();
   await expect(visitor.locator(".battleBrief")).toContainText("Elo at stake");
   await expect(visitor.locator(".battleBrief")).toContainText("Three lives");
+  const help = visitor.locator(".matchHelp");
+  await help.locator("summary").click();
+  await expect(help).toContainText("closest to your Elo");
+  await visitor.getByRole("button", { name: "Casual", exact: true }).click();
+  await expect(help).toContainText("leave your Elo unchanged");
+  await expect(help).not.toContainText("closest to your Elo");
+  await visitor
+    .getByRole("button", { name: "Competitive", exact: true })
+    .click();
   expect(
     await visitor.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);

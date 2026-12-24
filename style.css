@@ -2892,3 +2892,18 @@ section button:focus-visible {
     max-width: 100%;
   }
 }
+
+.matchHelp {
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+  grid-column: 1 / -1;
+}
+.matchHelp summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 0;
+}
+.matchHelp p {
+  margin: 0 0 10px;
+}

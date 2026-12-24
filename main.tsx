@@ -3,7 +3,7 @@ import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
 import { Review, type ReviewItem } from "./Review";
-import { Arena } from "./ArenaPanel";
+import { Arena, MatchHelp } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
 import { RatingHistory } from "./RatingHistory";
 import { Library, DeckBanner, type LibraryPosition } from "./Library";
@@ -1168,6 +1168,7 @@ function App() {
                       <ArrowRight />
                     </button>
                   ))}
+                  <MatchHelp casual={casual} />
                 </section>
               )}
               <section className="ownPace">

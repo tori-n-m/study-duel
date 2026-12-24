@@ -42,6 +42,28 @@ type State = {
   nextRoom?: string;
   left?: boolean;
 };
+export function MatchHelp({ casual }: { casual: boolean }) {
+  return (
+    <details className="matchHelp">
+      <summary>How random battles work</summary>
+      <p>
+        We look for a lobby on this server with the same subject, difficulty,
+        format and stakes.{" "}
+        {casual
+          ? "Casual games ignore ratings and leave your Elo unchanged."
+          : "If several competitive lobbies match, we favor the one closest to your Elo on average."}
+      </p>
+      <p>
+        If none match, you host a new lobby. Keep it open while we search. You
+        can also invite friends by code.
+      </p>
+      <p>
+        After you leave a waiting lobby, random search skips it for one minute.
+      </p>
+    </details>
+  );
+}
+
 export function Arena({
   phone = false,
   name,
@@ -370,7 +392,9 @@ export function Arena({
                   <div className="searchControls">
                     <p role="status">
                       {room.searchPaused
-                        ? "Random search paused · Invitations still work."
+                        ? room.players.length >= (room.duel ? 2 : 16)
+                          ? "Lobby full · Random search paused."
+                          : "Random search paused · Invitations still work."
                         : room.searchIdle
                           ? "Waiting for the host to reconnect. Random search will resume automatically."
                           : room.players.length >= (room.duel ? 2 : 16)
