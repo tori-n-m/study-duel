@@ -2,10 +2,15 @@ import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
+export function ensureInvitations(db: DatabaseSync) {
+  db.exec(
+    "CREATE TABLE IF NOT EXISTS invitations(sender TEXT,recipient TEXT,room TEXT,PRIMARY KEY(recipient,room))",
+  );
+}
 export function friends(db: DatabaseSync) {
+  ensureInvitations(db);
   db.exec(`CREATE TABLE IF NOT EXISTS friend_codes(name TEXT PRIMARY KEY,code TEXT UNIQUE);
- CREATE TABLE IF NOT EXISTS friendships(sender TEXT,recipient TEXT,accepted INTEGER,PRIMARY KEY(sender,recipient));
- CREATE TABLE IF NOT EXISTS invitations(sender TEXT,recipient TEXT,room TEXT,PRIMARY KEY(recipient,room));`);
+ CREATE TABLE IF NOT EXISTS friendships(sender TEXT,recipient TEXT,accepted INTEGER,PRIMARY KEY(sender,recipient));`);
   return (name: string, input: unknown) => {
     const { action, target, room } = z
       .object({

@@ -1,3 +1,4 @@
+import { ensureInvitations } from "./social";
 import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
 import { elo, selectRound, shuffle, type Card } from "./game";
@@ -73,6 +74,16 @@ export function arena(
   db.exec(
     "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, state TEXT, active INTEGER)",
   );
+  ensureInvitations(db);
+  function joinLobby(room: Room, player: Player) {
+    room.players.push(player);
+    save(room);
+    // A used invite must not reappear if the player leaves or is removed.
+    db.prepare("DELETE FROM invitations WHERE room=? AND recipient=?").run(
+      room.code,
+      player.name,
+    );
+  }
   function current(name: string, now = Date.now()) {
     if (!name) return undefined;
     return db
@@ -270,8 +281,7 @@ export function arena(
                 gap(room) < gap(best) ? room : best,
               );
             }
-            match.players.push(player);
-            save(match);
+            joinLobby(match, player);
             return { code: match.code };
           }
         }
@@ -366,8 +376,7 @@ export function arena(
               "Finish or leave your other live room first. You can resume it from home.",
           };
         me = player;
-        r.players.push(me);
-        save(r);
+        joinLobby(r, me);
       }
       if (b.action === "pauseSearch" || b.action === "resumeSearch") {
         if (!waiting || me !== r.players[0] || r.queueUntil === undefined)
@@ -389,6 +398,8 @@ export function arena(
       }
       if (b.action === "leave" && waiting) {
         skipNextSearch(name);
+        if (me === r.players[0])
+          db.prepare("DELETE FROM invitations WHERE room=?").run(r.code);
         r.players = r.players.filter((p) => p !== me);
         if (r.players.length) save(r);
         else db.prepare("DELETE FROM rooms WHERE code=?").run(r.code);
