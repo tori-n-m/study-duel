@@ -2840,3 +2840,55 @@ section button:focus-visible {
   color: #605976;
   box-shadow: none;
 }
+
+.projectToggle {
+  font-weight: 700;
+  text-decoration: underline;
+  color: #49318f;
+  min-height: 44px;
+}
+.projectPlayers {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+  align-content: start;
+}
+.projectPlayers li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fff3de;
+  color: #763e08;
+  font-size: clamp(14px, 2dvh, 21px);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.projectPlayers li[data-ready="true"] {
+  color: #135841;
+  background: #e6f9ef;
+}
+.projectPlayers b {
+  flex: none;
+  font-size: 0.85em;
+}
+@media (min-width: 800px) {
+  .projectCode:has(.projectSplit) {
+    width: min(96vw, 1200px);
+  }
+  .projectSplit {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .projectSplit > div {
+    position: sticky;
+    top: 0;
+  }
+  .knock .projectSplit img {
+    max-width: 100%;
+  }
+}

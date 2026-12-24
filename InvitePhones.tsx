@@ -35,9 +35,10 @@ export function InvitePhones({
   start: () => void;
   canStart: boolean;
   online?: boolean;
-  room: LobbyInfo & { players: { ready: boolean }[] };
+  room: LobbyInfo & { players: { name: string; ready: boolean }[] };
   api: (op: string, body: object) => Promise<unknown>;
 }) {
+  const [showNames, toggleNames] = useState(false);
   const [settings, update] = useState<Settings>();
   const secret = useRef<HTMLInputElement>(null);
   async function configure(action: "save" | "forget") {
@@ -159,6 +160,7 @@ export function InvitePhones({
             </button>
             <dialog
               className="projectCode"
+              onClose={() => toggleNames(false)}
               ref={dialog}
               aria-label="Join Study Duel"
             >
@@ -180,6 +182,14 @@ export function InvitePhones({
                 >
                   {room.duel ? "Start duel" : "Start knockout"}
                 </button>
+                <button
+                  type="button"
+                  className="projectToggle"
+                  aria-pressed={showNames}
+                  onClick={() => toggleNames(!showNames)}
+                >
+                  {showNames ? "Hide player names" : "Show player names"}
+                </button>
               </div>
               <h2>{room.title}</h2>
               <div className="projectRules">
@@ -187,20 +197,45 @@ export function InvitePhones({
                 {room.duel ? "duel" : "Knockout"} · {room.level} ·{" "}
                 {online ? "Any network" : "Same Wi-Fi"}
               </div>
-              <img src={info.qr} alt="Scan to join" />
-              <p>{info.url}</p>
-              <strong aria-label={"Game code " + info.pin.split("").join(" ")}>
-                {info.pin}
-              </strong>
-              <div className="projectRoster" role="status">
-                {room.players.length} / {room.duel ? 2 : 16} joined ·{" "}
-                {room.players.length === 1
-                  ? "Waiting for players"
-                  : room.players.slice(1).every((p) => p.ready)
-                    ? "Everyone ready"
-                    : 1 +
-                      room.players.slice(1).filter((p) => p.ready).length +
-                      " ready"}
+              <div className={showNames ? "projectSplit" : undefined}>
+                <div>
+                  <img src={info.qr} alt="Scan to join" />
+                  <p>{info.url}</p>
+                  <strong
+                    aria-label={"Game code " + info.pin.split("").join(" ")}
+                  >
+                    {info.pin}
+                  </strong>
+                  <div className="projectRoster" role="status">
+                    {room.players.length} / {room.duel ? 2 : 16} joined ·{" "}
+                    {room.players.length === 1
+                      ? "Waiting for players"
+                      : room.players.slice(1).every((p) => p.ready)
+                        ? "Everyone ready"
+                        : 1 +
+                          room.players.slice(1).filter((p) => p.ready).length +
+                          " ready"}
+                  </div>
+                </div>
+                {showNames && (
+                  <ul aria-label="Lobby players" className="projectPlayers">
+                    {room.players.map((player, index) => (
+                      <li
+                        key={player.name}
+                        data-ready={index === 0 || player.ready}
+                      >
+                        <span>{player.name}</span>
+                        <b>
+                          {index === 0
+                            ? "Host"
+                            : player.ready
+                              ? "Ready"
+                              : "Waiting"}
+                        </b>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </dialog>
           </div>
