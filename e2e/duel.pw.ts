@@ -38,7 +38,18 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   });
   await other.goto(page.url());
   await register(other, "playertwo");
-  await other.getByText("Accept duel").click();
+  const accept = other.getByRole("button", { name: "Accept duel" });
+  await expect(accept).toHaveAccessibleDescription(/affects Elo/);
+  await expect(other.locator(".roundBar")).toContainText("Ranked / Hard");
+  let joins = 0;
+  await other.route("**/api/join", async (route) => {
+    joins++;
+    await route.fetch();
+    await route.abort();
+  });
+  await accept.click();
+  await expect(other.getByText("Question 1 of 7")).toBeVisible();
+  expect(joins).toBe(1);
   expect(await round(other, "Hard")).toEqual(prompts);
   await expect(other.getByText(/Elo ·/)).toBeVisible();
   expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBe(

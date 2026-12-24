@@ -92,6 +92,7 @@ async function api(op: string, body = {}) {
         op === "phone" ||
         op === "ratings" ||
         op === "board" ||
+        op === "join" ||
         op === "answer" ||
         op === "next" ||
         op === "view") &&
@@ -449,12 +450,16 @@ function App() {
   async function play(op: string, choice?: number) {
     const g = await api(op, { id: match, index: game?.index, choice }).catch(
       async (error) => {
-        if (!game || (op !== "answer" && op !== "next")) throw error;
+        if (!game || !["join", "answer", "next"].includes(op)) throw error;
         // A lost response or another tab may have advanced the round. Never repeat a write.
         const latest = await api("view", { id: match }).catch(() => undefined);
         if (
           latest &&
-          (latest.index > game.index ||
+          ((op === "join" &&
+            !latest.invite &&
+            latest.ranked &&
+            Number.isInteger(latest.index)) ||
+            latest.index > game.index ||
             (op === "answer" && latest.index === game.index && latest.feedback))
         )
           return latest;
@@ -734,7 +739,7 @@ function App() {
               <Swords size={20} />
               <strong>{g.title}</strong>
               <small>
-                {g.ranked ? "Ranked" : "Practice"}
+                {g.invite || g.ranked ? "Ranked" : "Practice"}
                 {g.questionLevel || g.level
                   ? " / " + (g.questionLevel ?? g.level)
                   : ""}
@@ -748,12 +753,17 @@ function App() {
             {g.invite ? (
               <>
                 <h2>{g.host} challenged you</h2>
-                <p>7 questions · 15 seconds each · Ranked</p>
+                <p id="challengeRules">
+                  7 questions · 15 seconds each · Your result affects Elo. The
+                  timer starts when you accept.
+                </p>
                 <button
                   className="primary"
+                  disabled={busy}
+                  aria-describedby="challengeRules"
                   onClick={() => run(() => play("join"))}
                 >
-                  Accept duel
+                  {busy ? "Joining duel…" : "Accept duel"}
                 </button>
               </>
             ) : g.index === 7 ? (
