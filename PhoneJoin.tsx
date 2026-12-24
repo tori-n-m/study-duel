@@ -129,6 +129,35 @@ export function PhoneJoin() {
       window.removeEventListener("online", refresh);
     };
   }, [pin, player, busy, revision, random]);
+  function updateCode(raw: string, pasted = false) {
+    if (location.search) history.replaceState(null, "", "/join");
+    const codes = new Set(
+      Array.from(
+        raw.matchAll(
+          /(?:\bgame code\s*:\s*|[?&]pin=)(\d{3}[ -]?\d{3})(?![\w-])/gi,
+        ),
+        (match) => match[1].replace(/[ -]/g, ""),
+      ),
+    );
+    const digits = raw.replace(/[\s-]/g, "");
+    const code = codes.size === 1 ? [...codes][0] : digits;
+    if (codes.size > 1) {
+      change("");
+      warn(
+        "This invitation contains different game codes. Enter one code at a time.",
+      );
+    } else if (/^\d{6}$/.test(code) || (!pasted && /^\d{0,5}$/.test(code))) {
+      change(code);
+      warn("");
+    } else {
+      change("");
+      warn(
+        /^(?:friendcode:)?[a-f0-9]{10}$/i.test(digits)
+          ? "That looks like a friend code. Use Friends to add a player, or enter a six-digit game code here."
+          : "Enter a six-digit game code or paste an invitation that includes one.",
+      );
+    }
+  }
   const recentChange =
     profile.history?.reduce((sum, game) => sum + game.after - game.before, 0) ??
     0;
@@ -332,30 +361,9 @@ export function PhoneJoin() {
               placeholder="6 digits"
               onPaste={(e) => {
                 e.preventDefault();
-                const text = e.clipboardData.getData("text").trim();
-                const explicit = text.match(
-                  /(?:game code\s*:\s*|[?&]pin=)([0-9]{6})(?![0-9])/i,
-                );
-                const digits = text.replace(/[\s-]/g, "");
-                const code =
-                  explicit?.[1] ?? (/^\d{6}$/.test(digits) ? digits : "");
-                history.replaceState(null, "", "/join");
-                change(code);
-                warn(
-                  code
-                    ? ""
-                    : "Paste a six-digit game code or an invitation that includes one.",
-                );
+                updateCode(e.clipboardData.getData("text"), true);
               }}
-              onChange={(e) => {
-                if (location.search) history.replaceState(null, "", "/join");
-                const raw = e.target.value;
-                const invite = raw.match(
-                  /(?:game code\s*:\s*|[?&]pin=)([0-9]{6})(?![0-9])/i,
-                );
-                warn("");
-                change(invite?.[1] ?? raw.replace(/\D/g, "").slice(0, 6));
-              }}
+              onChange={(e) => updateCode(e.target.value)}
             />
           </label>
           {preview && preview.pin === pin && (
