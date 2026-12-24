@@ -558,6 +558,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   );
   await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
   await expect(guest.locator(".liveStrip").last()).toContainText("Next in");
+  const solution = await guest
+    .locator("[data-correct=true] .choiceText")
+    .innerText();
+  await expect(guest.locator(".liveFeedback")).toContainText(solution);
+  await expect(guest.locator(".liveFeedback")).toContainText(
+    /Correct!|You chose A/,
+  );
+  await expect(guest.locator(".liveFeedback")).toBeInViewport();
   await expect(guest.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
   for (let i = 1; i <= 7; i++) {
     await expect(

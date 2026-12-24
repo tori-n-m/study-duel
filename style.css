@@ -2783,3 +2783,24 @@ section button:focus-visible {
   border-radius: 10px;
   overflow-wrap: anywhere;
 }
+
+.liveFeedback:not(:empty) {
+  background: #fff5e9;
+  color: #753511;
+  border-left: 4px solid #c96117;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.liveFeedback[data-right="true"]:not(:empty) {
+  background: #e8faef;
+  color: #135841;
+  border-color: #13845e;
+}
+.knock .liveFeedback p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 6px 0 0;
+}

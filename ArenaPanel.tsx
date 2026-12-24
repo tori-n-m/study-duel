@@ -272,10 +272,15 @@ export function Arena({
   const draws = rivals.filter((p) => p.place === me?.place).length;
   const tied = draws > 0;
   const question = useRef<HTMLDivElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (done) result.current?.focus();
-    else if (room?.phase === "question" && question.current) {
+    else if (room?.phase === "review" && feedback.current) {
+      const box = feedback.current.getBoundingClientRect();
+      if (box.top < 0 || box.bottom > window.innerHeight)
+        feedback.current.scrollIntoView({ block: "center" });
+    } else if (room?.phase === "question" && question.current) {
       question.current.focus({ preventScroll: true });
       const box = question.current.getBoundingClientRect();
       if (box.top < 0 || box.bottom > window.innerHeight)
@@ -625,6 +630,32 @@ export function Arena({
                           }}
                         >
                           <h3 id="livePrompt">{room.prompt}</h3>
+                          <div
+                            ref={feedback}
+                            role="status"
+                            aria-atomic="true"
+                            className="liveFeedback"
+                            data-right={room.pick === room.answer}
+                          >
+                            {review && room.answer !== undefined ? (
+                              <>
+                                <strong>
+                                  {room.pick === undefined
+                                    ? "Time’s up."
+                                    : room.pick === room.answer
+                                      ? "Correct!"
+                                      : "You chose " +
+                                        "ABCD"[room.pick] +
+                                        "."}{" "}
+                                  Correct answer · {"ABCD"[room.answer]} ·{" "}
+                                  {room.choices?.[room.answer]}
+                                </strong>
+                                <p>{room.why}</p>
+                              </>
+                            ) : !remaining && !me.locked ? (
+                              "Time’s up · Waiting for results"
+                            ) : null}
+                          </div>
                           {accepting && (
                             <span id="liveKeys" className="liveKeys">
                               Choose with A–D or 1–4
@@ -656,26 +687,6 @@ export function Arena({
                               ) : null}
                             </button>
                           ))}
-                        </div>
-                        <div role="status">
-                          {review ? (
-                            <>
-                              <strong>
-                                {room.pick === undefined
-                                  ? "Time’s up"
-                                  : room.pick === room.answer
-                                    ? "Correct"
-                                    : "Miss"}{" "}
-                                ·{" "}
-                                {room.answer !== undefined &&
-                                  "ABCD"[room.answer]}{" "}
-                                · {room.choices?.[room.answer!]}
-                              </strong>
-                              <p>{room.why}</p>
-                            </>
-                          ) : !remaining && !me.locked ? (
-                            "Time’s up · Waiting for results"
-                          ) : null}
                         </div>
                       </>
                     )}
