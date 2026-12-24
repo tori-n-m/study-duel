@@ -1,3 +1,4 @@
+import { deckStandings } from "./standings";
 import {
   checkJoin,
   JoinConnectionError,
@@ -364,13 +365,7 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       )
     )
       return fail("Deck unavailable.");
-    return res.json(
-      db
-        .prepare(
-          `SELECT player,wins,draws,played,correct,3*wins+draws AS points FROM standings WHERE deck=? ORDER BY points DESC,correct*1.0/played DESC,player LIMIT 10`,
-        )
-        .all(b.deck),
-    );
+    return res.json(db.prepare(deckStandings).all(b.deck, name));
   }
   if (op === "draft") {
     try {

@@ -129,6 +129,7 @@ function Board({ deck, name }: { deck: string; name: string }) {
       played: number;
       correct: number;
       points: number;
+      place: number;
     }[]
   >();
   const [failed, fail] = useState(false);
@@ -147,16 +148,6 @@ function Board({ deck, name }: { deck: string; name: string }) {
     };
   }, [deck, attempt]);
   const mine = rows?.find((row) => row.player === name);
-  function place(row: NonNullable<typeof rows>[number]) {
-    return (
-      1 +
-      (rows?.findIndex(
-        (other) =>
-          other.points === row.points &&
-          other.correct * row.played === row.correct * other.played,
-      ) ?? -1)
-    );
-  }
   return (
     <div>
       <h2>Deck standings</h2>
@@ -187,10 +178,11 @@ function Board({ deck, name }: { deck: string; name: string }) {
           </p>
           {mine && (
             <div className="deckRecord">
-              <strong>Your record · #{place(mine)}</strong>
+              <strong>Your record · #{mine.place}</strong>
               <span>
                 {mine.wins}W · {mine.draws}D ·{" "}
-                {mine.played - mine.wins - mine.draws}L
+                {mine.played - mine.wins - mine.draws}L · {mine.points} pts ·{" "}
+                {Math.round((100 * mine.correct) / (7 * mine.played))}% accuracy
               </span>
             </div>
           )}
@@ -206,14 +198,14 @@ function Board({ deck, name }: { deck: string; name: string }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {rows.slice(0, 10).map((r) => (
                 <tr
                   key={r.player}
                   data-self={r.player === name}
                   className="border-t border-gray-200"
                 >
                   <td className="py-3 max-w-24">
-                    <b>#{place(r)}</b> {r.player}
+                    <b>#{r.place}</b> {r.player}
                     {r.player === name && " (you)"}
                   </td>
                   <td>{r.wins}</td>
