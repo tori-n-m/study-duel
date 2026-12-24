@@ -1415,7 +1415,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
               ],
             }
           : {
-              people: [],
+              people: [{ name: "Jordan", accepted: 0, incoming: 1 }],
               sent: [],
               invites: [
                 {
@@ -1435,7 +1435,17 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     route.fulfill({ response: await page.request.get("/") }),
   );
   await page.goto("/join");
-  await page.locator(".friendsPanel summary").click();
+  const summary = page.locator(".friendsPanel summary");
+  await expect(summary).toHaveAccessibleName(
+    "Friends · 1 friend request, 1 game invitation",
+  );
+  await expect(summary.getByRole("status")).toHaveText(
+    "1 friend request, 1 game invitation",
+  );
+  await summary.click();
+  await expect(
+    page.getByRole("button", { name: "Accept", exact: true }),
+  ).toHaveAccessibleDescription("Jordan");
   await expect(page.getByText(/Leave your current lobby/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Dismiss invitation from Sam" }),

@@ -163,10 +163,19 @@ export function Friends({
         p.name.toLowerCase().includes(query.trim().toLowerCase()),
     )
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-  const n = data
-    ? data.invites.length +
-      data.people.filter((p) => !p.accepted && p.incoming).length
-    : 0;
+  const requests = data?.people.filter(incoming).length ?? 0;
+  const invites = data?.invites.length ?? 0;
+  const n = requests + invites;
+  const updates = [
+    requests
+      ? requests + (requests === 1 ? " friend request" : " friend requests")
+      : "",
+    invites
+      ? invites + (invites === 1 ? " game invitation" : " game invitations")
+      : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <details
       ref={panel}
@@ -183,14 +192,13 @@ export function Friends({
       }}
     >
       <summary
-        aria-label={[
-          "Friends",
-          n ? n + (n === 1 ? " update" : " updates") : "",
-          lobbyLabel,
-        ]
+        aria-label={["Friends", updates, lobbyLabel]
           .filter(Boolean)
           .join(" · ")}
       >
+        <span className="sr-only" role="status" aria-atomic="true">
+          {updates}
+        </span>
         <Users size={18} /> <em>Friends</em> {n > 0 && <mark>{n}</mark>}
         {room ? " · " + lobbyLabel : ""}
       </summary>
@@ -340,6 +348,7 @@ export function Friends({
                     data.sent?.includes(p.name) ? (
                       <button
                         type="button"
+                        aria-description={p.name}
                         disabled={busy}
                         onClick={() => run("withdraw", p.name)}
                       >
@@ -348,6 +357,7 @@ export function Friends({
                     ) : (
                       <button
                         type="button"
+                        aria-description={p.name}
                         disabled={busy || !spaces}
                         onClick={() => run("invite", p.name)}
                       >
@@ -358,6 +368,7 @@ export function Friends({
                 ) : p.incoming ? (
                   <button
                     type="button"
+                    aria-description={p.name}
                     disabled={busy}
                     onClick={() => run("accept", p.name)}
                   >
@@ -368,6 +379,7 @@ export function Friends({
                 )}
                 <button
                   type="button"
+                  aria-description={p.name}
                   disabled={busy}
                   onClick={() => {
                     if (!p.accepted) return void run("cancelRequest", p.name);
