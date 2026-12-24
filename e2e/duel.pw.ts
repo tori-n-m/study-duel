@@ -53,8 +53,16 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   expect(home.user.games).toBe(1);
   await page.goto("/");
   await page.reload();
+  await page.route("**/api/board", (route) => route.abort(), { times: 1 });
   await page.getByText("Our solar system", { exact: true }).first().click();
+  await page.getByRole("button", { name: "Retry standings" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(page.locator(".deckRecord")).toContainText(
+    /Your record · #[12]/,
+  );
+  await expect(page.locator('tbody tr[data-self="true"]')).toContainText(
+    "playerone (you)",
+  );
   await expect(
     page
       .locator("tbody tr")

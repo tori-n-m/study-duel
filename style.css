@@ -2622,3 +2622,35 @@ section button:focus-visible {
 .cardFooter button:last-child {
   color: #49318f;
 }
+
+.deckRecord {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  background: #eee9ff;
+  color: #48308d;
+  padding: 12px;
+  margin: 12px 0;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.deckRanks tr[data-self="true"] {
+  background: #f6f3ff;
+  color: #48308d;
+  font-weight: 700;
+}
+.deckRanks td:first-child {
+  overflow-wrap: anywhere;
+  padding-right: 6px;
+}
+.deckRanks th,
+.deckRanks td {
+  padding-inline: 3px;
+}
+@media (max-width: 420px) {
+  .deckRanks table {
+    font-size: 12px;
+  }
+}

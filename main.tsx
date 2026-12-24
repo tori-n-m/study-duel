@@ -87,7 +87,10 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "arena" || op === "phone" || op === "ratings") &&
+      (op === "arena" ||
+        op === "phone" ||
+        op === "ratings" ||
+        op === "board") &&
       typeof AbortSignal.timeout === "function"
         ? AbortSignal.timeout(4500)
         : undefined,
@@ -101,7 +104,7 @@ async function api(op: string, body = {}) {
   if (!res.ok) throw Error(data.error);
   return data;
 }
-function Board({ deck }: { deck: string }) {
+function Board({ deck, name }: { deck: string; name: string }) {
   const [rows, set] = useState<
     {
       player: string;
@@ -113,22 +116,72 @@ function Board({ deck }: { deck: string }) {
     }[]
   >();
   const [failed, fail] = useState(false);
+  const [attempt, retry] = useState(0);
   useEffect(() => {
+    let active = true;
     api("board", { deck })
-      .then(set)
-      .catch(() => fail(true));
-  }, [deck]);
+      .then((data) => {
+        if (active) set(data);
+      })
+      .catch(() => {
+        if (active) fail(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [deck, attempt]);
+  const mine = rows?.find((row) => row.player === name);
+  function place(row: NonNullable<typeof rows>[number]) {
+    return (
+      1 +
+      (rows?.findIndex(
+        (other) =>
+          other.points === row.points &&
+          other.correct * row.played === row.correct * other.played,
+      ) ?? -1)
+    );
+  }
   return (
     <div>
       <h2>Deck standings</h2>
       {!rows ? (
-        <p>{failed ? "Standings unavailable." : "Loading…"}</p>
+        failed ? (
+          <p role="alert">
+            Standings unavailable.{" "}
+            <button
+              className="underline"
+              onClick={() => {
+                fail(false);
+                retry((n) => n + 1);
+              }}
+            >
+              Retry standings
+            </button>
+          </p>
+        ) : (
+          <p role="status">Loading standings…</p>
+        )
       ) : !rows.length ? (
         <p>Finish the first ranked duel to claim a spot.</p>
       ) : (
         <>
-          <p>Top 10 · 3 points per win, 1 per draw. Accuracy breaks ties.</p>
-          <table className="w-full text-left text-sm">
+          <p>
+            Top 10 ranked duel players · 3 points per win, 1 per draw. Accuracy
+            breaks ties.
+          </p>
+          {mine && (
+            <div className="deckRecord">
+              <strong>Your record · #{place(mine)}</strong>
+              <span>
+                {mine.wins}W · {mine.draws}D ·{" "}
+                {mine.played - mine.wins - mine.draws}L
+              </span>
+            </div>
+          )}
+          <table
+            aria-label="Ranked duel standings"
+            className="w-full text-left text-sm"
+          >
             <thead>
               <tr>
                 {["Player", "Won", "Played", "Accuracy", "Pts"].map((v) => (
@@ -138,8 +191,15 @@ function Board({ deck }: { deck: string }) {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.player} className="border-t border-gray-200">
-                  <td className="py-3 max-w-24">{r.player}</td>
+                <tr
+                  key={r.player}
+                  data-self={r.player === name}
+                  className="border-t border-gray-200"
+                >
+                  <td className="py-3 max-w-24">
+                    <b>#{place(r)}</b> {r.player}
+                    {r.player === name && " (you)"}
+                  </td>
                   <td>{r.wins}</td>
                   <td>{r.played}</td>
                   <td>{Math.round((100 * r.correct) / (7 * r.played))}%</td>
@@ -897,7 +957,7 @@ function App() {
             )}
             {user && (
               <section className="deckRanks">
-                <Board deck={selected.id} />
+                <Board key={selected.id} deck={selected.id} name={user.name} />
               </section>
             )}
           </article>
