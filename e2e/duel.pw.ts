@@ -615,6 +615,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator("#recapDetail")).toContainText(review[0].prompt);
   await expect(guest.locator("#recapDetail")).toContainText(review[0].answer);
   await expect(guest.locator("#recapDetail")).toContainText(review[0].why);
+  await guest.getByText("Add to study selection").click();
+  await guest.getByText("Study selected flashcards (1)").click();
+  await expect(guest.locator(".roundRecap")).toHaveCount(0);
+  await expect(guest.locator(".flashStudy h3")).toHaveText(review[0].prompt);
+  await guest.getByText("Back to results").click();
+  await expect(quickReview).toHaveAttribute("aria-expanded", "false");
+  await quickReview.click();
+  await guest.getByText("Remove from study selection").click();
   await quickReview.press("Enter");
   await expect(quickReview).toHaveAttribute("aria-expanded", "false");
   const batch = missed.length ? missed : review;

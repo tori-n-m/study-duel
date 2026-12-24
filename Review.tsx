@@ -9,10 +9,23 @@ export type ReviewItem = {
   correct: boolean;
   why: string;
 };
-export function Review({ items }: { items: ReviewItem[] }) {
+export function Review({
+  items,
+  score,
+}: {
+  items: ReviewItem[];
+  score?: number;
+}) {
   const [misses, filter] = useState(false);
   const [marked, mark] = useState<number[]>([]);
   const [expanded, expand] = useState(false);
+  function toggle(number: number) {
+    mark((current) =>
+      current.includes(number)
+        ? current.filter((n) => n !== number)
+        : [...current, number],
+    );
+  }
   const selected = items.filter((item) => marked.includes(item.number));
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
@@ -50,6 +63,14 @@ export function Review({ items }: { items: ReviewItem[] }) {
     );
   return (
     <>
+      {score !== undefined && items.length > 0 && (
+        <RoundRecap
+          items={items}
+          score={score}
+          marked={marked}
+          toggle={toggle}
+        />
+      )}
       {selected.length > 0 && (
         <div className="studySelection">
           <strong role="status">{selected.length} selected for study</strong>
@@ -126,13 +147,7 @@ export function Review({ items }: { items: ReviewItem[] }) {
                 <input
                   type="checkbox"
                   checked={marked.includes(item.number)}
-                  onChange={(e) =>
-                    mark(
-                      e.target.checked
-                        ? [...marked, item.number]
-                        : marked.filter((n) => n !== item.number),
-                    )
-                  }
+                  onChange={() => toggle(item.number)}
                 />
                 Select question {item.number}
               </label>
@@ -355,12 +370,16 @@ function Flashcards({
   );
 }
 
-export function RoundRecap({
+function RoundRecap({
+  marked,
+  toggle,
   items,
   score,
 }: {
   items: ReviewItem[];
   score: number;
+  marked: number[];
+  toggle: (number: number) => void;
 }) {
   const [expanded, expand] = useState<number>();
   const detail = items.find((item) => item.number === expanded);
@@ -436,6 +455,16 @@ export function RoundRecap({
               <b>Correct answer · {detail.answer}</b>
             </p>
             <p>{detail.why}</p>
+            <button
+              type="button"
+              className="studyCards"
+              aria-pressed={marked.includes(detail.number)}
+              onClick={() => toggle(detail.number)}
+            >
+              {marked.includes(detail.number)
+                ? "Remove from study selection"
+                : "Add to study selection"}
+            </button>
           </div>
         ) : (
           <small>Select a question to see its explanation.</small>

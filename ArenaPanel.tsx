@@ -1,7 +1,7 @@
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { InvitePhones, InviteCopy } from "./InvitePhones";
-import { RoundRecap, Review, type ReviewItem } from "./Review";
+import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio, Users, Timer, Heart, Swords } from "lucide-react";
 type Player = {
@@ -464,9 +464,7 @@ export function Arena({
                       </>
                     )}
                   </div>
-                  {!room.abandoned && room.review && (
-                    <RoundRecap items={room.review} score={me.score} />
-                  )}
+
                   {room.rating && (
                     <details className="ratingBreakdown">
                       <summary>
@@ -508,7 +506,12 @@ export function Arena({
                       : "Competitive · Elo at stake."}{" "}
                     Same deck and difficulty. Everyone joins and confirms again.
                   </small>
-                  {room.review && <Review items={room.review} />}
+                  {room.review && (
+                    <Review
+                      items={room.review}
+                      score={room.abandoned ? undefined : me.score}
+                    />
+                  )}
                 </>
               ) : (
                 !waiting && (
