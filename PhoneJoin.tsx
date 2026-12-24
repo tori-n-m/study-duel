@@ -91,6 +91,7 @@ export function PhoneJoin() {
     active?: number;
     recent?: string;
     history?: {
+      reviewPin?: string;
       title: string;
       duel: number;
       before: number;
@@ -395,6 +396,21 @@ export function PhoneJoin() {
                           {game.duel ? "Duel" : "Knockout"} · {game.before} →{" "}
                           {game.after} Elo
                         </small>
+                        {game.reviewPin && (
+                          <a
+                            className="inline-block py-2 font-bold underline"
+                            href={"/join?pin=" + game.reviewPin}
+                            aria-label={
+                              "Review " +
+                              game.title +
+                              (game.duel ? " duel" : " Knockout") +
+                              " from " +
+                              finished.toLocaleString()
+                            }
+                          >
+                            Review answers
+                          </a>
+                        )}
                       </div>
                       <b data-gain={Math.sign(delta)}>
                         {delta > 0 ? "+" : ""}

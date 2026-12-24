@@ -496,6 +496,12 @@ it("shows only the signed-in player's live Elo history, newest five first", () =
       16000 + i,
     );
   }
+  const reviews = game.recentRatings("a", (code) =>
+    code === "extra6" ? "123456" : undefined,
+  );
+  expect(reviews[0]).toMatchObject({ reviewPin: "123456" });
+  expect(reviews[1]).not.toHaveProperty("reviewPin");
+  expect(JSON.stringify(reviews)).not.toContain("extra");
   expect(game.recentRatings("a").map((row) => row.finished)).toEqual([
     16006, 16005, 16004, 16003, 16002,
   ]);

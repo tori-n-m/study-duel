@@ -556,16 +556,23 @@ export function arena(
       )
       .get(name);
   }
-  function recentRatings(name: string) {
+  function recentRatings(
+    name: string,
+    reviewPin?: (code: string) => string | undefined,
+  ) {
     if (!name) return [];
     return db
       .prepare(
-        `SELECT json_extract(a.state,'$.title') AS title,
+        `SELECT a.code AS internalCode, json_extract(a.state,'$.title') AS title,
       json_extract(a.state,'$.duel') AS duel, r.before, r.after, r.finished
       FROM ratings r JOIN rooms a ON a.code=r.match_id
       WHERE r.player=? ORDER BY r.rowid DESC LIMIT 5`,
       )
-      .all(name);
+      .all(name)
+      .map(({ internalCode, ...row }) => {
+        const pin = reviewPin?.(String(internalCode));
+        return pin ? { ...row, reviewPin: pin } : row;
+      });
   }
   return { tick, play, current, latest, recentRatings };
 }

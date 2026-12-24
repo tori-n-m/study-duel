@@ -1648,6 +1648,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                   before: 992,
                   after: 1004,
                   finished: 1700000600000,
+                  reviewPin: "234567",
                 },
                 {
                   title: "Algebra",
@@ -1699,6 +1700,10 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   const history = page.locator(".phoneRatings");
   await history.getByText("Recent competitive games").click();
   await expect(history.locator("summary")).toContainText("+4 Elo");
+  await expect(history.getByRole("link")).toHaveCount(1);
+  await expect(
+    history.getByRole("link", { name: /Review Algebra duel/ }),
+  ).toHaveAttribute("href", "/join?pin=234567");
   await expect(history.locator("li")).toContainText(["Duel", "Knockout"]);
   await expect(history.locator("time").first()).toHaveAttribute(
     "datetime",

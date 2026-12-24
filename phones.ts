@@ -111,24 +111,19 @@ export function phoneRooms(
         if (!name) return res.json({});
         const active = live.current(name);
         const last = live.latest(name);
-        const recent =
-          last &&
+        const availablePin = (code: string) =>
           [...links].find(
-            ([, link]) => link.code === last.code && link.expires > Date.now(),
+            ([, link]) => link.code === code && link.expires > Date.now(),
           )?.[0];
-        const resume =
-          active &&
-          [...links].find(
-            ([, link]) =>
-              link.code === active.code && link.expires > Date.now(),
-          )?.[0];
+        const recent = last && availablePin(String(last.code));
+        const resume = active && availablePin(String(active.code));
         return res.json({
           name,
           rating: db.prepare("SELECT rating FROM users WHERE name=?").get(name)
             ?.rating,
           resume,
           recent,
-          history: live.recentRatings(name),
+          history: live.recentRatings(name, availablePin),
           decks: db
             .prepare(
               "SELECT id,title FROM decks WHERE owner IS NULL ORDER BY title",
