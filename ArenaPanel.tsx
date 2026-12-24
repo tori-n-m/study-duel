@@ -102,6 +102,7 @@ export function Arena({
       confirmRemoval(undefined);
     } else if (!dialog.open) dialog.showModal();
   }, [removal, room, name]);
+  const [uncertainAnswer, rememberAttempt] = useState<number>();
   const [failures, retryCount] = useState(0);
   const seq = useRef(0);
   const [deadline, setDeadline] = useState(0);
@@ -226,6 +227,7 @@ export function Arena({
           return;
         }
         if (disconnected) {
+          if (action === "answer") rememberAttempt(room?.index);
           retryCount((n) => n + 1);
           warn(
             room?.phase === "waiting"
@@ -758,6 +760,17 @@ export function Arena({
                               "Time’s up · Waiting for results"
                             ) : null}
                           </div>
+                          {accepting &&
+                            uncertainAnswer === room.index &&
+                            !busy && (
+                              <strong
+                                className="block text-rose-800"
+                                role="alert"
+                              >
+                                Answer not confirmed. Choose again before time
+                                runs out.
+                              </strong>
+                            )}
                           {accepting && (
                             <span id="liveKeys" className="liveKeys">
                               Choose with A–D or 1–4

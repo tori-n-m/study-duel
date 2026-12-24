@@ -590,7 +590,22 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".knockQuestion")).toBeFocused();
   await guest.keyboard.press("Shift+B");
   await expect(guest.locator(".choice").first()).toBeEnabled();
+  let attempts = 0;
+  await guest.route("**/api/arena", async (route) => {
+    if (route.request().postDataJSON()?.action !== "answer")
+      return route.continue();
+    if (++attempts === 2) await route.fetch();
+    await route.abort();
+  });
   await guest.keyboard.press("1");
+  await expect(guest.getByText(/Answer not confirmed/)).toBeVisible();
+  await expect(guest.locator(".knockQuestion")).toBeFocused();
+  expect(attempts).toBe(1);
+  await guest.keyboard.press("1");
+  await expect(guest.getByText("Answer locked · A")).toBeVisible();
+  await expect(guest.getByText(/Answer not confirmed/)).toHaveCount(0);
+  expect(attempts).toBe(2);
+  await guest.unroute("**/api/arena");
   await expect(guest.locator(".choice").first()).toHaveAttribute(
     "aria-pressed",
     "true",
