@@ -558,6 +558,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   );
   await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
   await expect(guest.locator(".liveStrip").last()).toContainText("Next in");
+  await expect(guest.locator(".knockoutUpdate")).toContainText(
+    "2 of 2 still in",
+  );
   const solution = await guest
     .locator("[data-correct=true] .choiceText")
     .innerText();
@@ -567,6 +570,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   );
   await expect(guest.locator(".liveFeedback")).toBeInViewport();
   await expect(guest.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
+  let eliminationSeen = false;
   for (let i = 1; i <= 7; i++) {
     await expect(
       page.locator(".liveResult, .knock .choice:enabled").first(),
@@ -578,7 +582,12 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
       guest.locator(".choice").last().click(),
     ]);
     await expect(page.locator("[data-correct=true]")).toHaveCount(1);
+    if (
+      (await page.locator(".knockoutUpdate").innerText()).includes("Out on Q")
+    )
+      eliminationSeen = true;
   }
+  expect(eliminationSeen).toBe(true);
   await expect(guest.locator(".liveResult")).toContainText("Elo");
   await expect(guest.locator(".standingRules")).toContainText(
     "Correct answers break ties",

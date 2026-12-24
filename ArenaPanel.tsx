@@ -266,6 +266,9 @@ export function Arena({
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
+  const lastLife = contenders.filter((p) => p.lives === 1).length;
+  const eliminated =
+    review && room ? room.players.filter((p) => p.out === room.index + 1) : [];
   const answered = contenders.filter((player) => player.locked).length;
   const rivals =
     done && me?.place ? room.players.filter((p) => p.name !== name) : [];
@@ -585,9 +588,8 @@ export function Arena({
                     />
                     {!me.lives && (
                       <p role="status">
-                        Eliminated in question {me.out}. {contenders.length}{" "}
-                        still playing. Stay for the final standings or return
-                        home.
+                        Eliminated in question {me.out}. Stay for the final
+                        standings or return home.
                       </p>
                     )}
                     {!review && (me.locked || !me.lives) && (
@@ -789,6 +791,28 @@ export function Arena({
                     {activity}
                   </div>
                 )}
+                {!room.duel && !waiting && !done && (
+                  <div
+                    className="knockoutUpdate"
+                    role="status"
+                    aria-atomic="true"
+                  >
+                    <strong>
+                      {contenders.length} of {room.players.length} still in
+                    </strong>
+                    {lastLife > 0 && (
+                      <span> · {lastLife} on their last life</span>
+                    )}
+                    {eliminated.length > 0 && (
+                      <div>
+                        Out on Q{room.index + 1} ·{" "}
+                        {eliminated
+                          .map((p) => (p.name === name ? "You" : p.name))
+                          .join(", ")}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {done && !room.duel && !room.abandoned && (
                   <p className="standingRules">
                     Survivors rank first. Among eliminated players, lasting
@@ -838,7 +862,7 @@ export function Arena({
                             )}
                           </>
                         ) : !p.lives ? (
-                          "Out"
+                          "Out on Q" + p.out
                         ) : (
                           (room.duel ? "" : p.lives + " ♥ · ") +
                           p.score +

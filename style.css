@@ -2804,3 +2804,17 @@ section button:focus-visible {
   color: var(--ink);
   margin: 6px 0 0;
 }
+
+.knockoutUpdate {
+  padding: 10px 14px;
+  margin: 8px 0 12px;
+  background: #f3efff;
+  color: #48308d;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.knockoutUpdate div {
+  margin-top: 5px;
+  color: #912543;
+}
