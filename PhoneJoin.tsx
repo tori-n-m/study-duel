@@ -70,6 +70,7 @@ export function PhoneJoin() {
   const [preview, showPreview] = useState<{
     pin: string;
     occupancy: number;
+    deadline?: number;
     capacity: number;
     title: string;
     level: string;
@@ -543,12 +544,21 @@ export function PhoneJoin() {
             </div>
           )}
           {preview && preview.pin === pin && (
-            <div role="status" className="lobbyPreview">
+            <div id="joinDetails" role="status" className="lobbyPreview">
               <strong>{preview.title}</strong>
               <span>
                 {preview.occupancy} of {preview.capacity} players
                 {full ? " · Lobby full" : ""}
               </span>
+              {preview.deadline && (
+                <small>
+                  Lobby closes at{" "}
+                  {new Date(preview.deadline).toLocaleTimeString(undefined, {
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </small>
+              )}
               {full && stalePin !== pin && (
                 <>
                   {" "}
@@ -614,6 +624,7 @@ export function PhoneJoin() {
             </small>
           )}
           <button
+            aria-describedby={preview?.pin === pin ? "joinDetails" : undefined}
             disabled={!!busy || profileState !== "ready" || full}
             className="primary"
           >

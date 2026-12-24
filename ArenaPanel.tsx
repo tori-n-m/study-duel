@@ -28,6 +28,8 @@ type State = {
   title: string;
   level: string;
   invite?: boolean;
+  occupancy?: number;
+  deadline?: number;
   review?: ReviewItem[];
   phase: string;
   host: string;
@@ -413,7 +415,17 @@ export function Arena({
                     Hosted by <b>{room.host}</b>
                   </p>
                 )}
-                <p className="rules">
+                {room.invite && room.deadline && (
+                  <p id="inviteCapacity">
+                    {room.occupancy} of {room.duel ? 2 : 16} players · Lobby
+                    closes at{" "}
+                    {new Date(room.deadline).toLocaleTimeString(undefined, {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                )}
+                <p className="rules" id="inviteRules">
                   {room.duel
                     ? "Most correct answers after seven questions wins."
                     : "A miss or timeout costs a life. Last player standing wins, or the highest score after seven questions."}{" "}
@@ -469,6 +481,11 @@ export function Arena({
                   <button
                     className="primary"
                     disabled={busy}
+                    aria-describedby={
+                      room.deadline
+                        ? "inviteCapacity inviteRules"
+                        : "inviteRules"
+                    }
                     onClick={() => send("join")}
                   >
                     {room.duel ? "Join duel" : "Join knockout"}

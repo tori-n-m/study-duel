@@ -363,6 +363,8 @@ export function arena(
         if (b.action === "view")
           return {
             invite: true,
+            occupancy: r.players.length,
+            deadline: r.until,
             title: r.title,
             level: r.level,
             host: r.players[0].name,

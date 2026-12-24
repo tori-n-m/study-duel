@@ -1159,6 +1159,9 @@ test("casual live duel invites a friend and online mode isolates the game server
     "Casual · No Elo change",
   );
   await expect(online.locator(".lobbyPreview")).toContainText("1 of 2 players");
+  await expect(online.getByText("Join game")).toHaveAccessibleDescription(
+    /Lobby closes at.*No Elo change/,
+  );
   const extra = await browser.newPage();
   await extra.goto("http://127.0.0.1:5301/join?pin=" + pin);
   await extra.getByLabel("Nickname").fill("Lake");
@@ -1324,6 +1327,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(inviteLink).toContainText("1 spot left · Closes at");
   await inviteLink.click();
   await expect(guest.getByText("Join duel")).toBeVisible();
+  await expect(guest.getByText("Join duel")).toHaveAccessibleDescription(
+    /1 of 2 players.*Lobby closes at.*No Elo change/,
+  );
   await expect(guest.getByText("Leave lobby")).toHaveCount(0);
   await expect(guest.getByText("Ready to play")).toHaveCount(0);
   await guest.getByText("Join duel").click();
