@@ -1125,6 +1125,21 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(online.getByText("Join game")).toBeEnabled();
   await online.getByText("Clear code").click();
   await expect(online.locator(".lobbyPreview")).toHaveCount(0);
+  await online.route(
+    "**/api/phone",
+    (route) =>
+      route.fulfill({
+        status: 400,
+        json: { error: "Check the six-digit code. This game may have closed." },
+      }),
+    { times: 1 },
+  );
+  const codeField = online.getByLabel("Game code");
+  await codeField.fill("654321");
+  await expect(codeField).toHaveAccessibleDescription(/Check the six-digit code/);
+  await codeField.fill("65432");
+  await expect(online.locator("#codeNotice")).toHaveCount(0);
+  await expect(online.getByLabel("Nickname")).toHaveValue("River");
   expect(
     (
       await online.request.post("http://127.0.0.1:5301/api/auth", { data: {} })

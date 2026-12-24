@@ -63,6 +63,7 @@ export function PhoneJoin() {
       new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
       "",
   );
+  const [previewError, explainPreview] = useState("");
   const [stalePin, setStalePin] = useState("");
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
@@ -114,6 +115,7 @@ export function PhoneJoin() {
       void post("phone", { action: "preview", code: pin })
         .then((data) => {
           if (!active) return;
+          explainPreview("");
           setStalePin("");
           showPreview({ ...data, pin });
           if (!document.hidden) timer = window.setTimeout(refresh, 10000);
@@ -121,12 +123,14 @@ export function PhoneJoin() {
         .catch((error) => {
           if (!active) return;
           if (error instanceof TypeError) {
+            explainPreview("");
             setStalePin(pin);
             if (!document.hidden) timer = window.setTimeout(refresh, 10000);
             return;
           }
           setStalePin("");
           showPreview(undefined);
+          explainPreview(error.message || "Lobby unavailable.");
         })
         .finally(() => {
           pending = false;
@@ -154,6 +158,11 @@ export function PhoneJoin() {
     );
     const digits = raw.replace(/[\s-]/g, "");
     const code = codes.size === 1 ? [...codes][0] : digits;
+    if (code !== pin) {
+      explainPreview("");
+      showPreview(undefined);
+      setStalePin("");
+    }
     if (codes.size > 1) {
       change("");
       warn(
@@ -420,8 +429,7 @@ export function PhoneJoin() {
                 className="underline"
                 onClick={(e) => {
                   e.preventDefault();
-                  change("");
-                  warn("");
+                  updateCode("");
                   history.replaceState(null, "", "/join");
                   document.querySelector<HTMLInputElement>(".joinPin")?.focus();
                 }}
@@ -435,6 +443,11 @@ export function PhoneJoin() {
             <input
               autoComplete="off"
               className="joinPin"
+              aria-describedby={
+                previewError && !error && pin !== profile.resume
+                  ? "codeNotice"
+                  : undefined
+              }
               inputMode="numeric"
               disabled={!!busy}
               required
@@ -448,6 +461,22 @@ export function PhoneJoin() {
               onChange={(e) => updateCode(e.target.value)}
             />
           </label>
+          {previewError && !error && pin !== profile.resume && (
+            <div id="codeNotice" role="status" className="lobbyPreview">
+              {previewError}
+              <button
+                type="button"
+                className="underline"
+                disabled={!!busy}
+                onClick={() => {
+                  explainPreview("");
+                  refreshPreview((n) => n + 1);
+                }}
+              >
+                Check code again
+              </button>
+            </div>
+          )}
           {pin && stalePin === pin && (
             <div role="status" className="lobbyPreview">
               {preview?.pin === pin
