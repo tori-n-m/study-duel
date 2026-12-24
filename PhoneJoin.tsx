@@ -1,3 +1,4 @@
+import { matchesDeck } from "./deckSearch";
 import {
   Swords,
   Shuffle,
@@ -98,9 +99,7 @@ export function PhoneJoin() {
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
   const subjects = (profile.decks ?? []).filter((deck) =>
-    (deck.title + " " + deck.id)
-      .toLowerCase()
-      .includes(subjectQuery.trim().toLowerCase()),
+    matchesDeck(deck.title, deck.id, subjectQuery),
   );
   const selectedSubject =
     subjects.find((deck) => deck.id === subjectId) ?? subjects[0];

@@ -525,6 +525,10 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.getByText("Featured decks")).toBeVisible();
   await page.getByRole("button", { name: "Math", exact: true }).click();
   await expect(page.locator("#library .tile")).toHaveCount(3);
+  await page.getByRole("searchbox").fill("stats");
+  await expect(page.locator("#library .tile")).toContainText("Statistics");
+  await page.getByRole("searchbox").fill("calc deriv");
+  await expect(page.locator("#library .tile")).toHaveCount(1);
   await page.getByRole("searchbox").fill("deriv");
   await expect(page.locator("#library .tile")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
@@ -1481,6 +1485,10 @@ test("one shared join address routes two different live codes", async ({
   await expect(
     visitor.getByRole("button", { name: "Find competitive Knockout" }),
   ).toBeDisabled();
+  await searchSubjects.fill("A&P");
+  await expect(
+    visitor.locator('select[name="deck"] option:checked'),
+  ).toContainText("Anatomy");
   await searchSubjects.fill("  CALCULUS ");
   await searchSubjects.press("Enter");
   await expect(

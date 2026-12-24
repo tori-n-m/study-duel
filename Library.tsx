@@ -1,3 +1,4 @@
+import { matchesDeck } from "./deckSearch";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Terminal,
@@ -245,9 +246,7 @@ export function Library<T extends Deck>({
   const list = decks.filter(
     (d) =>
       (group === "All" || subjects[d.subject]?.[3] === group) &&
-      (d.title + " " + d.subject)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      matchesDeck(d.title, d.subject, query),
   );
   return (
     <>
