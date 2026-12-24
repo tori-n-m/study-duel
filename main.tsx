@@ -7,7 +7,7 @@ import { RatingHistory } from "./RatingHistory";
 import { Library, DeckBanner } from "./Library";
 import { downloadResult } from "./result";
 import { createRoot } from "react-dom/client";
-import { useEffect, useState, useRef } from "react";
+import { Fragment, useEffect, useState, useRef } from "react";
 import {
   ArrowLeft,
   Shuffle,
@@ -1169,11 +1169,39 @@ function Create({
   run: (fn: () => Promise<void>) => void;
   busy: boolean;
 }) {
+  const [removed, remember] = useState<{ index: number; card: Card }>();
+  const focusNext = useRef<number | "undo" | null>(null);
   const [cards, K] = useState<Card[]>(editing?.cards ?? []),
     [title, L] = useState(editing?.title ?? ""),
     [text, X] = useState(""),
     [auto, A] = useState(false),
     [file, F] = useState<File>();
+  useEffect(() => {
+    const target = focusNext.current;
+    if (target === null) return;
+    focusNext.current = null;
+    document.getElementById("edit-question-" + target)?.focus();
+  }, [cards.length]);
+  const undo = removed && (
+    <div className="my-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 p-3">
+      <span role="status">Question {removed.index + 1} removed</span>
+      <button
+        type="button"
+        id="edit-question-undo"
+        className="font-bold underline py-2"
+        disabled={busy || cards.length >= 50}
+        onClick={() => {
+          const restored = [...cards];
+          restored.splice(removed.index, 0, removed.card);
+          focusNext.current = removed.index + 1;
+          remember(undefined);
+          K(restored);
+        }}
+      >
+        Undo removal
+      </button>
+    </div>
+  );
   return (
     <article>
       <h2>{editing ? "Edit deck" : "New deck"}</h2>
@@ -1268,70 +1296,87 @@ function Create({
             seven.
           </p>
           {cards.map((c, i) => (
-            <fieldset key={i}>
-              <legend className="font-bold">Question {i + 1}</legend>
-              <textarea
-                id={"edit-question-" + (i + 1)}
-                aria-label="Question text"
-                value={c.prompt}
-                onChange={(e) => {
-                  c.prompt = e.target.value;
-                  K([...cards]);
-                }}
-              />
-              {c.choices.map((v, j) => (
-                <label className="flex gap-3" key={j}>
-                  <input
-                    aria-label={"Mark choice " + (j + 1) + " correct"}
-                    type="radio"
-                    name={"q" + i}
-                    checked={c.answer === j}
-                    onChange={() => {
-                      c.answer = j;
-                      K([...cards]);
-                    }}
-                  />
-                  <input
-                    aria-label={"Choice " + (j + 1)}
-                    value={v}
-                    onChange={(e) => {
-                      c.choices[j] = e.target.value;
-                      K([...cards]);
-                    }}
-                  />
-                </label>
-              ))}
-              <textarea
-                aria-label="Explanation"
-                value={c.why}
-                onChange={(e) => {
-                  c.why = e.target.value;
-                  K([...cards]);
-                }}
-              />
-              <button
-                disabled={cards.length <= 7}
-                onClick={() => K(cards.filter((q) => q !== c))}
-              >
-                Remove
-              </button>
-            </fieldset>
+            <Fragment key={i}>
+              {removed?.index === i && undo}
+              <fieldset>
+                <legend className="font-bold">Question {i + 1}</legend>
+                <textarea
+                  id={"edit-question-" + (i + 1)}
+                  aria-label="Question text"
+                  value={c.prompt}
+                  onChange={(e) => {
+                    c.prompt = e.target.value;
+                    K([...cards]);
+                  }}
+                />
+                {c.choices.map((v, j) => (
+                  <label className="flex gap-3" key={j}>
+                    <input
+                      aria-label={"Mark choice " + (j + 1) + " correct"}
+                      type="radio"
+                      name={"q" + i}
+                      checked={c.answer === j}
+                      onChange={() => {
+                        c.answer = j;
+                        K([...cards]);
+                      }}
+                    />
+                    <input
+                      aria-label={"Choice " + (j + 1)}
+                      value={v}
+                      onChange={(e) => {
+                        c.choices[j] = e.target.value;
+                        K([...cards]);
+                      }}
+                    />
+                  </label>
+                ))}
+                <textarea
+                  aria-label="Explanation"
+                  value={c.why}
+                  onChange={(e) => {
+                    c.why = e.target.value;
+                    K([...cards]);
+                  }}
+                />
+                <button
+                  disabled={busy || cards.length <= 7}
+                  onClick={() => {
+                    remember({ index: i, card: c });
+                    focusNext.current = "undo";
+                    K(cards.filter((q) => q !== c));
+                  }}
+                >
+                  Remove
+                </button>
+              </fieldset>
+            </Fragment>
           ))}
+          {removed?.index === cards.length && undo}
           <button
-            disabled={cards.length >= 50}
-            onClick={() =>
+            disabled={busy || cards.length >= 50}
+            onClick={() => {
+              if (cards.length === 49) remember(undefined);
+              focusNext.current = cards.length + 1;
               K([
                 ...cards,
                 { prompt: "", choices: ["", "", "", ""], answer: 0, why: "" },
-              ])
-            }
+              ]);
+            }}
           >
             Add question
           </button>
           {editing ? (
             <button onClick={() => go()}>Cancel</button>
           ) : (
-            <button onClick={() => K([])}>Edit source</button>
+            <button
+              onClick={() => {
+                remember(undefined);
+                K([]);
+              }}
+            >
+              Edit source
+            </button>
           )}
           <button
             disabled={busy || !title.trim()}

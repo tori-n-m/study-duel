@@ -136,6 +136,19 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByLabel("Deck title").fill("Numbers in French");
   await page.getByText("Add question").click();
   await expect(page.locator("fieldset")).toHaveCount(8);
+  await expect(page.getByLabel("Question text").last()).toBeFocused();
+  await page.getByText("Remove", { exact: true }).first().click();
+  const undo = page.getByRole("button", { name: "Undo removal" });
+  await expect(undo).toBeFocused();
+  await page.getByLabel("Question text").last().fill("Unsaved change");
+  await undo.click();
+  await expect(page.getByLabel("Question text").first()).toBeFocused();
+  await expect(page.getByLabel("Question text").first()).toHaveValue(
+    "How do you say one in French?",
+  );
+  await expect(page.getByLabel("Question text").last()).toHaveValue(
+    "Unsaved change",
+  );
   await page.getByText("Remove", { exact: true }).last().click();
   await page.getByText("Save deck").click();
   await page.getByText("Numbers in French").click();
