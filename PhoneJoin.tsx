@@ -170,6 +170,17 @@ export function PhoneJoin() {
       );
     }
   }
+  const [format, filterHistory] = useState("All");
+  const recent = profile.history ?? [];
+  const mixed = recent.some((g) => g.duel) && recent.some((g) => !g.duel);
+  const visibleGames = recent.filter(
+    (g) =>
+      format === "All" || !mixed || Boolean(g.duel) === (format === "Duels"),
+  );
+  const formatChange = visibleGames.reduce(
+    (sum, g) => sum + g.after - g.before,
+    0,
+  );
   const recentChange =
     profile.history?.reduce((sum, game) => sum + game.after - game.before, 0) ??
     0;
@@ -297,12 +308,39 @@ export function PhoneJoin() {
                   {recentChange} Elo
                 </b>
               </summary>
-              <small>
-                Last {profile.history.length} live{" "}
-                {profile.history.length === 1 ? "game" : "games"} · newest first
+              {mixed && (
+                <div
+                  className="ratingFilters"
+                  role="group"
+                  aria-label="Filter recent games"
+                >
+                  {["All", "Duels", "Knockout"].map((label) => (
+                    <button
+                      type="button"
+                      key={label}
+                      aria-pressed={format === label}
+                      onClick={() => filterHistory(label)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <small role="status">
+                {visibleGames.length} of {recent.length} recent{" "}
+                {recent.length === 1 ? "game" : "games"} · newest first
+                {mixed && format !== "All" && (
+                  <span className="block">
+                    {format} ·{" "}
+                    <b data-gain={Math.sign(formatChange)}>
+                      {formatChange > 0 ? "+" : ""}
+                      {formatChange} Elo
+                    </b>
+                  </span>
+                )}
               </small>
               <ol>
-                {profile.history.map((game, index) => {
+                {visibleGames.map((game, index) => {
                   const finished = new Date(game.finished);
                   const delta = game.after - game.before;
                   return (

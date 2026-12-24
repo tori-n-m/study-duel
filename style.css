@@ -2434,6 +2434,25 @@ section button:focus-visible {
   color: #45318a;
   font-weight: 750;
 }
+.ratingFilters {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0;
+}
+.ratingFilters button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #45318a;
+  background: #f1edff;
+  border-radius: 10px;
+}
+.ratingFilters button[aria-pressed="true"] {
+  background: #45318a;
+  color: white;
+}
 .phoneRatings li {
   display: flex;
   align-items: center;

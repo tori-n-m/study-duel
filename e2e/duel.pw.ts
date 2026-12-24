@@ -1500,6 +1500,17 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     "datetime",
     new Date(1700000600000).toISOString(),
   );
+  for (const [name, delta] of [
+    ["Duels", "+12 Elo"],
+    ["Knockout", "-8 Elo"],
+  ]) {
+    await history.getByRole("button", { name }).click();
+    await expect(history.locator("li")).toHaveCount(1);
+    await expect(history.getByRole("status")).toContainText(delta);
+    await expect(history.locator("summary")).toContainText("+4 Elo");
+  }
+  await history.getByRole("button", { name: "All" }).click();
+  await expect(history.locator("li")).toHaveCount(2);
   expect(await history.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
