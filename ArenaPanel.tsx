@@ -284,6 +284,11 @@ export function Arena({
     };
   }, [room, busy, error, done, failures]);
   const me = room?.players?.find((p) => p.name === name);
+  const opponent = room?.duel
+    ? room.players?.find((p) => p.name !== name)
+    : undefined;
+  const gap = me && opponent ? me.score - opponent.score : 0;
+  const left = room ? 7 - room.index - Number(review) : 0;
   const everyoneReady =
     !!room?.players &&
     room.players.length > 1 &&
@@ -861,6 +866,20 @@ export function Arena({
                     {activity}
                   </div>
                 )}
+                {me && opponent && !waiting && !done && (
+                  <div className="duelUpdate" role="status" aria-atomic="true">
+                    <strong>
+                      {gap === 0 ? "Tied" : gap > 0 ? "You lead" : "You trail"}{" "}
+                      {me.score}–{opponent.score}
+                    </strong>
+                    {" · "}
+                    {left === 0
+                      ? "Final score"
+                      : left === 1
+                        ? "Last question"
+                        : left + " questions left"}
+                  </div>
+                )}
                 {!room.duel && !waiting && !done && (
                   <div
                     className="knockoutUpdate"
@@ -934,10 +953,23 @@ export function Arena({
                         ) : !p.lives ? (
                           "Out on Q" + p.out
                         ) : (
-                          (room.duel ? "" : p.lives + " ♥ · ") +
-                          p.score +
-                          " pts" +
-                          (p.locked && !review ? " ✓" : "")
+                          <>
+                            <span aria-hidden="true">
+                              {(room.duel ? "" : p.lives + " ♥ · ") +
+                                p.score +
+                                " pts" +
+                                (p.locked && !review ? " ✓" : "")}
+                            </span>
+                            <span className="sr-only">
+                              {!room.duel &&
+                                (p.lives === 1
+                                  ? "1 life, "
+                                  : p.lives + " lives, ")}
+                              {p.score === 1 ? "1 point" : p.score + " points"}
+                              {!review &&
+                                (p.locked ? ", answer locked" : ", answering")}
+                            </span>
+                          </>
                         )}
                         {waiting &&
                           room.host === name &&

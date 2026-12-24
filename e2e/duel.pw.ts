@@ -1201,6 +1201,12 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.getByText("Ready to play").click();
   await page.getByText("Start duel").click();
   await expect(guest.locator(".choice")).toHaveCount(4);
+  await expect(guest.locator(".duelUpdate")).toHaveText(
+    "Tied 0–0 · 7 questions left",
+  );
+  await expect(guest.locator(".liveRow[data-self=true] .sr-only")).toHaveText(
+    "0 points, answering",
+  );
   const clock = guest.getByRole("progressbar", {
     name: "Answer time remaining",
   });
@@ -1215,6 +1221,13 @@ test("casual live duel invites a friend and online mode isolates the game server
     })
     .toBeLessThan(initial - 600);
   await expect(clock).toHaveAttribute("aria-valuetext", /seconds remaining/);
+  await guest.unroute("**/api/arena");
+  await guest.locator(".choice").first().click();
+  await expect(
+    guest.locator(".liveRow[data-self=true] .sr-only"),
+  ).toContainText("answer locked");
+  await page.locator(".choice").first().click();
+  await expect(page.locator(".duelUpdate")).toContainText("6 questions left");
   await guest.close();
 });
 
