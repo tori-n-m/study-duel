@@ -6,6 +6,8 @@ type Social = {
   people: { name: string; accepted: number; incoming: number }[];
   invites: {
     sender: string;
+    occupancy?: number;
+    deadline?: number;
     room: string;
     title: string;
     level: string;
@@ -311,13 +313,26 @@ export function Friends({
               <p>Leave your current lobby before joining another game.</p>
             )}
             {data.invites.map((i) => {
+              const spots = (i.duel ? 2 : 16) - (i.occupancy ?? 0);
               const label = [
                 i.sender,
                 i.title,
                 i.level,
                 (i.casual ? "Casual" : "Competitive") +
                   (i.duel ? " duel" : " Knockout"),
-              ].join(" · ");
+                i.occupancy
+                  ? spots + (spots === 1 ? " spot left" : " spots left")
+                  : "",
+                i.deadline
+                  ? "Closes at " +
+                    new Date(i.deadline).toLocaleTimeString(undefined, {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" · ");
               return (
                 <div className="friendLine" key={i.room}>
                   {inLobby ? (

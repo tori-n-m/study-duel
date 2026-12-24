@@ -112,9 +112,12 @@ export function friends(db: DatabaseSync) {
       .all(name, name, name, name);
     const invites = db
       .prepare(
-        `SELECT i.sender,i.room,json_extract(r.state,'$.title') AS title,json_extract(r.state,'$.duel') AS duel,json_extract(r.state,'$.casual') AS casual,json_extract(r.state,'$.level') AS level FROM invitations i JOIN rooms r ON r.code=i.room WHERE i.recipient=? AND json_extract(r.state,'$.phase')='waiting' AND json_extract(r.state,'$.until')>? AND json_extract(r.state,'$.players[0].name')=i.sender
+        `SELECT i.sender,i.room,json_extract(r.state,'$.title') AS title,json_extract(r.state,'$.duel') AS duel,json_extract(r.state,'$.casual') AS casual,json_extract(r.state,'$.level') AS level,
+        json_extract(r.state,'$.until') AS deadline,
+        json_array_length(r.state,'$.players') AS occupancy
+        FROM invitations i JOIN rooms r ON r.code=i.room WHERE i.recipient=? AND json_extract(r.state,'$.phase')='waiting' AND json_extract(r.state,'$.until')>? AND json_extract(r.state,'$.players[0].name')=i.sender
         AND json_array_length(r.state,'$.players') < CASE WHEN json_extract(r.state,'$.duel') THEN 2 ELSE 16 END
-        AND NOT EXISTS (SELECT 1 FROM json_each(r.state,'$.players') p WHERE json_extract(p.value,'$.name')=?)`,
+        AND NOT EXISTS (SELECT 1 FROM json_each(r.state,'$.players') p WHERE json_extract(p.value,'$.name')=?) ORDER BY deadline, i.room`,
       )
       .all(name, Date.now(), name);
     const sent = room

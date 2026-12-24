@@ -146,17 +146,10 @@ export function phoneRooms(
         if (result.error) return fail(result.error);
         return res.json({
           ...result,
-          invites: result.invites?.map((invite) => {
-            const deadline = db
-              .prepare(
-                "SELECT json_extract(state,'$.until') AS deadline FROM rooms WHERE code=?",
-              )
-              .get(invite.room);
-            return {
-              ...invite,
-              room: pinFor(String(invite.room), Number(deadline?.deadline)),
-            };
-          }),
+          invites: result.invites?.map((invite) => ({
+            ...invite,
+            room: pinFor(String(invite.room), Number(invite.deadline)),
+          })),
         });
       }
       if (name && b.action === "random") {

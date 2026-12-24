@@ -289,7 +289,7 @@ it("requires friendship acceptance, rejects third duel players and honors remova
   expect(social("b", { action: "list" }).invites).toHaveLength(0);
   game.play("c", request.parse({ action: "leave", code: room }));
   expect(social("b", { action: "list" }).invites).toMatchObject([
-    { room, duel: 1 },
+    { room, duel: 1, occupancy: 1, deadline: expect.any(Number) },
   ]);
   expect(social("c", { action: "list" }).invites).toHaveLength(0);
   game.play("b", request.parse({ action: "join", code: room }));

@@ -1320,7 +1320,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   expect(sentInvites).toBe(1);
   await expect(page.getByText(/Check the updated list/)).toBeVisible();
   await page.unroute("**/api/friends");
-  await guest.getByRole("link", { name: /Casual duel/ }).click();
+  const inviteLink = guest.getByRole("link", { name: /Casual duel/ });
+  await expect(inviteLink).toContainText("1 spot left · Closes at");
+  await inviteLink.click();
   await expect(guest.getByText("Join duel")).toBeVisible();
   await expect(guest.getByText("Leave lobby")).toHaveCount(0);
   await expect(guest.getByText("Ready to play")).toHaveCount(0);
