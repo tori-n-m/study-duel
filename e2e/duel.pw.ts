@@ -999,6 +999,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   expect(dialog.message()).toContain("duelbuddy");
   await dialog.dismiss();
   await removing;
+  await expect(page.locator(".friendsPanel summary")).toHaveAccessibleName(
+    /1 spot left/,
+  );
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Withdraw invite" }),
@@ -1009,6 +1012,11 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.getByText("Ready to play")).toHaveCount(0);
   await guest.getByText("Join duel").click();
   await expect(guest.getByText("Ready to play")).toBeVisible();
+  await expect(page.locator(".friendsPanel summary")).toHaveAccessibleName(
+    /Lobby full/,
+  );
+  await expect(friend).toContainText("In lobby");
+  await expect(page.getByText(/You can invite friends again/)).toBeVisible();
   await guest.route("**/api/arena", (route) =>
     route.request().postDataJSON().action === "ready"
       ? route.fulfill({ status: 400, json: { error: "Unable to mark ready." } })

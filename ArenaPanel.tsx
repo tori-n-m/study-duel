@@ -342,6 +342,7 @@ export function Arena({
                 )}
                 {waiting && (
                   <Friends
+                    capacity={room.duel ? 2 : 16}
                     inLobby={!room.invite}
                     phone={phone}
                     room={room.host === name ? code : undefined}

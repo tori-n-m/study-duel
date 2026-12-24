@@ -19,12 +19,14 @@ export function Friends({
   compact = false,
   inLobby = false,
   roster = [],
+  capacity,
 }: {
   room?: string;
   phone?: boolean;
   compact?: boolean;
   inLobby?: boolean;
   roster?: string[];
+  capacity?: number;
 }) {
   const [data, set] = useState<Social>(),
     [msg, tell] = useState(""),
@@ -135,6 +137,14 @@ export function Friends({
       }
     };
   }, [open, room]);
+  const spaces = capacity ? Math.max(0, capacity - roster.length) : 0;
+  const lobbyLabel = !room
+    ? ""
+    : spaces === 0
+      ? "Lobby full"
+      : "Invite players · " +
+        spaces +
+        (spaces === 1 ? " spot left" : " spots left");
   const incoming = (p: Social["people"][number]) => !p.accepted && !!p.incoming;
   const rank = (p: Social["people"][number]) =>
     incoming(p) ? 0 : p.accepted ? 1 : 2;
@@ -164,11 +174,24 @@ export function Friends({
         if (!e.currentTarget.open) search("");
       }}
     >
-      <summary aria-label={"Friends" + (n ? " · " + n + " updates" : "")}>
+      <summary
+        aria-label={[
+          "Friends",
+          n ? n + (n === 1 ? " update" : " updates") : "",
+          lobbyLabel,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      >
         <Users size={18} /> <em>Friends</em> {n > 0 && <mark>{n}</mark>}
-        {room ? " · Invite players" : ""}
+        {room ? " · " + lobbyLabel : ""}
       </summary>
       <div className="friendBody">
+        {room && !spaces && (
+          <p role="status">
+            Lobby full. You can invite friends again when a spot opens.
+          </p>
+        )}
         {data && (
           <>
             <p>
@@ -303,7 +326,7 @@ export function Friends({
               >
                 <strong>{p.name}</strong>
                 {p.accepted ? (
-                  room && roster.includes(p.name) ? (
+                  inLobby && roster.includes(p.name) ? (
                     <span>In lobby</span>
                   ) : room ? (
                     data.sent?.includes(p.name) ? (
@@ -317,7 +340,7 @@ export function Friends({
                     ) : (
                       <button
                         type="button"
-                        disabled={busy}
+                        disabled={busy || !spaces}
                         onClick={() => run("invite", p.name)}
                       >
                         Invite
