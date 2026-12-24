@@ -197,6 +197,14 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByRole("button", { name: "Solo practice" }).click();
   await round(page);
   await expect(page.getByText("Practice complete")).toBeVisible();
+  const recap = page.locator(".roundRecap button");
+  await expect(recap).toHaveCount(7);
+  await recap.first().click();
+  await page.keyboard.press("ArrowRight");
+  await expect(recap.nth(1)).toBeFocused();
+  await expect(recap.nth(1)).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#recapDetail")).toContainText("Correct answer");
+  await recap.nth(1).click();
   const launch = page.getByRole("button", { name: "Study flashcards (7)" });
   await launch.click();
   const panel = page.getByRole("region", { name: "Flashcards" });

@@ -1,7 +1,7 @@
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
-import { Review, type ReviewItem } from "./Review";
+import { RoundRecap, Review, type ReviewItem } from "./Review";
 import { Arena } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
 import { RatingHistory } from "./RatingHistory";
@@ -910,7 +910,12 @@ function App() {
                   )
                 )}
                 <div role="status">{resultStatus}</div>
-                {!!g.review?.length && <Review items={g.review} />}
+                {!!g.review?.length && (
+                  <>
+                    <RoundRecap items={g.review} score={g.score} />
+                    <Review items={g.review} />
+                  </>
+                )}
                 <button className="primary" onClick={() => go()}>
                   Back to decks
                 </button>

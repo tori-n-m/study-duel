@@ -1,7 +1,7 @@
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { InvitePhones, InviteCopy } from "./InvitePhones";
-import { Review, type ReviewItem } from "./Review";
+import { RoundRecap, Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio, Users, Timer, Heart, Swords } from "lucide-react";
 type Player = {
@@ -71,8 +71,6 @@ export function Arena({
       confirmRemoval(undefined);
     } else if (!dialog.open) dialog.showModal();
   }, [removal, room, name]);
-  const [expanded, expand] = useState<number>();
-  const detail = room?.review?.find((item) => item.number === expanded);
   const [failures, retryCount] = useState(0);
   const seq = useRef(0);
   const [deadline, setDeadline] = useState(0);
@@ -467,84 +465,7 @@ export function Arena({
                     )}
                   </div>
                   {!room.abandoned && room.review && (
-                    <section className="roundRecap" aria-label="Your round">
-                      <strong>
-                        {me.score} of {room.review.length} correct
-                      </strong>
-                      <ol aria-label="Answers in order">
-                        {room.review.map((item) => {
-                          const outcome = item.correct
-                            ? "Correct"
-                            : item.selected === null
-                              ? "Timed out"
-                              : "Missed";
-                          return (
-                            <li
-                              key={item.number}
-                              data-result={outcome}
-                              aria-label={
-                                "Question " + item.number + " · " + outcome
-                              }
-                            >
-                              <button
-                                type="button"
-                                aria-label={
-                                  "Review question " +
-                                  item.number +
-                                  " · " +
-                                  outcome
-                                }
-                                aria-expanded={item.number === expanded}
-                                aria-controls="recapDetail"
-                                onClick={() =>
-                                  expand(
-                                    item.number === expanded
-                                      ? undefined
-                                      : item.number,
-                                  )
-                                }
-                              >
-                                <span aria-hidden="true">
-                                  {item.number}{" "}
-                                  {item.correct
-                                    ? "✓"
-                                    : item.selected === null
-                                      ? "–"
-                                      : "×"}
-                                </span>
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ol>
-                      {room.review.some((item) => item.selected === null) && (
-                        <small>– Time expired</small>
-                      )}
-                      <div id="recapDetail" aria-live="polite">
-                        {detail ? (
-                          <div className="recapDetail">
-                            <strong>
-                              {detail.number}. {detail.prompt}
-                            </strong>
-                            {!detail.correct && (
-                              <p>
-                                {detail.selected === null
-                                  ? "Time expired"
-                                  : "Your answer · " + detail.selected}
-                              </p>
-                            )}
-                            <p>
-                              <b>Correct answer · {detail.answer}</b>
-                            </p>
-                            <p>{detail.why}</p>
-                          </div>
-                        ) : (
-                          <small>
-                            Select a question to see its explanation.
-                          </small>
-                        )}
-                      </div>
-                    </section>
+                    <RoundRecap items={room.review} score={me.score} />
                   )}
                   {room.rating && (
                     <details className="ratingBreakdown">

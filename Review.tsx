@@ -354,3 +354,93 @@ function Flashcards({
     </section>
   );
 }
+
+export function RoundRecap({
+  items,
+  score,
+}: {
+  items: ReviewItem[];
+  score: number;
+}) {
+  const [expanded, expand] = useState<number>();
+  const detail = items.find((item) => item.number === expanded);
+  return (
+    <section className="roundRecap" aria-label="Your round">
+      <strong>
+        {score} of {items.length} correct
+      </strong>
+      <ol aria-label="Answers in order">
+        {items.map((item, index) => {
+          const outcome = item.correct
+            ? "Correct"
+            : item.selected === null
+              ? "Timed out"
+              : "Missed";
+          return (
+            <li
+              key={item.number}
+              data-result={outcome}
+              aria-label={"Question " + item.number + " · " + outcome}
+            >
+              <button
+                type="button"
+                aria-label={"Review question " + item.number + " · " + outcome}
+                aria-expanded={item.number === expanded}
+                aria-controls="recapDetail"
+                onKeyDown={(e) => {
+                  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  const next =
+                    e.key === "ArrowRight"
+                      ? index + 1
+                      : e.key === "ArrowLeft"
+                        ? index - 1
+                        : undefined;
+                  if (next === undefined || !items[next]) return;
+                  e.preventDefault();
+                  e.currentTarget
+                    .closest("ol")
+                    ?.querySelectorAll("button")
+                    [next]?.focus();
+                  expand(items[next].number);
+                }}
+                onClick={() =>
+                  expand(item.number === expanded ? undefined : item.number)
+                }
+              >
+                <span aria-hidden="true">
+                  {item.number}{" "}
+                  {item.correct ? "✓" : item.selected === null ? "–" : "×"}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {items.some((item) => item.selected === null) && (
+        <small>– Time expired</small>
+      )}
+      <div id="recapDetail" aria-live="polite">
+        {detail ? (
+          <div className="recapDetail">
+            <strong>
+              {detail.number}. {detail.prompt}
+            </strong>
+            {!detail.correct && (
+              <p>
+                {detail.selected === null
+                  ? "Time expired"
+                  : "Your answer · " + detail.selected}
+              </p>
+            )}
+            <p>
+              <b>Correct answer · {detail.answer}</b>
+            </p>
+            <p>{detail.why}</p>
+          </div>
+        ) : (
+          <small>Select a question to see its explanation.</small>
+        )}
+      </div>
+    </section>
+  );
+}

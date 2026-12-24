@@ -2370,6 +2370,10 @@ section button:focus-visible {
   background: #f7f6ff;
   font-size: 14px;
 }
+.outcome .roundRecap {
+  margin-top: 14px;
+  text-align: left;
+}
 .roundRecap ol {
   display: flex;
   gap: 4px;
@@ -2535,7 +2539,8 @@ section button:focus-visible {
   background: white;
   overflow-wrap: anywhere;
 }
-.knock .recapDetail p {
+.knock .recapDetail p,
+.outcome .recapDetail p {
   margin: 6px 0 0;
   font-size: 14px;
 }
