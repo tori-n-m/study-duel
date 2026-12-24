@@ -30,6 +30,10 @@ export function Friends({
     [msg, tell] = useState(""),
     [target, edit] = useState(""),
     [open, show] = useState(false);
+  const [busy, lock] = useState(false);
+  const invalidCode = /[^A-F0-9]/.test(target) || target.length > 10;
+  const ownCode = target === data?.code;
+  const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -41,7 +45,6 @@ export function Friends({
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open, compact]);
-  const [busy, lock] = useState(false);
   const [offline, connection] = useState("");
   const current = useRef<AbortController | null>(null);
   const writing = useRef(false);
@@ -190,6 +193,9 @@ export function Friends({
               <input
                 aria-label="Friend code"
                 value={target}
+                aria-invalid={invalidCode || ownCode}
+                aria-describedby="friendCodeHelp"
+                autoCapitalize="characters"
                 placeholder="Enter friend code"
                 disabled={busy}
                 autoComplete="off"
@@ -198,26 +204,42 @@ export function Friends({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    if (target.length === 10) void run("request", target);
+                    if (canRequest) void run("request", target);
                   }
                 }}
                 onChange={(e) =>
                   edit(
                     e.target.value
+                      .trim()
+                      .replace(
+                        /^(?:study duel\s*[-·:]?\s*)?(?:your\s+)?friend code\s*:?\s*/i,
+                        "",
+                      )
                       .toUpperCase()
                       .replace(/[\s-]/g, "")
-                      .slice(0, 10),
+                      .slice(0, 40),
                   )
                 }
               />
               <button
                 type="button"
-                disabled={busy || target.length !== 10}
+                disabled={!canRequest}
                 onClick={() => run("request", target)}
               >
                 Add friend
               </button>
             </div>
+            <small id="friendCodeHelp" role="status">
+              {ownCode
+                ? "That’s your code. Enter a friend’s code instead."
+                : invalidCode
+                  ? "Use exactly 10 characters from 0–9 and A–F."
+                  : target.length === 6 && /^\d+$/.test(target)
+                    ? "Game codes are for joining a lobby. Friend codes have 10 characters."
+                    : target.length > 0
+                      ? target.length + " of 10 characters"
+                      : "Enter 10 characters. Spaces and dashes are optional."}
+            </small>
             {inLobby && data.invites.length > 0 && (
               <p>Leave your current lobby before joining another game.</p>
             )}

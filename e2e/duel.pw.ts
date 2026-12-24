@@ -755,6 +755,18 @@ test("casual live duel invites a friend and online mode isolates the game server
   await page.locator(".friendsPanel summary").click();
   const friendCode = (await profile.json()).code;
   const field = page.getByLabel("Friend code", { exact: true });
+  const addFriend = page.getByRole("button", { name: "Add friend" });
+  await field.fill("123456");
+  await expect(field).toHaveAccessibleDescription(/Game codes/);
+  await field.fill(friendCode + "B");
+  await expect(field).toHaveAttribute("aria-invalid", "true");
+  await expect(addFriend).toBeDisabled();
+  await field.fill(await page.locator(".friendBody p strong").innerText());
+  await expect(field).toHaveAccessibleDescription(/your code/);
+  await expect(addFriend).toBeDisabled();
+  await field.fill("Friend code: " + friendCode);
+  await expect(field).toHaveValue(friendCode);
+  await expect(addFriend).toBeEnabled();
   await field.fill(
     " " +
       friendCode.slice(0, 5).toLowerCase() +
