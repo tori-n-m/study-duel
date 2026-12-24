@@ -233,7 +233,12 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(panel.getByText("Undo last card")).toHaveCount(0);
   await panel.getByText("Got it").click();
   await expect(panel.getByText("All 7 cards learned")).toBeFocused();
-  await panel.getByText("Back to results").click();
+  await panel.getByText("Quiz repeated cards (1)").click();
+  const recall = page.getByRole("region", { name: "Answer practice" });
+  await expect(recall.locator("h3")).toHaveText("Practice 1 of 1 · " + first);
+  await recall.locator(".choice").first().click();
+  await recall.getByText("Finish practice").click();
+  await recall.getByText("Back to results").click();
   await expect(launch).toBeFocused();
   const h = await (await page.request.post("/api/home", { data: {} })).json();
   expect(h.user.games).toBe(0);

@@ -298,10 +298,20 @@ function Flashcards({
   const [queue, setQueue] = useState(items);
   const [shown, reveal] = useState(false);
   const [turn, advance] = useState(0);
-  const [previous, remember] = useState<ReviewItem[]>();
+  const [difficult, flag] = useState<number[]>([]);
+  const [previous, remember] = useState<{
+    queue: ReviewItem[];
+    difficult: number[];
+  }>();
+  const [quiz, beginQuiz] = useState(false);
+  const flagged = items.filter((item) => difficult.includes(item.number));
+  const check = flagged.length ? flagged : items;
+  if (quiz) return <Retry items={check} close={close} />;
   const card = queue[0];
   function mark(again: boolean) {
-    remember(queue);
+    remember({ queue, difficult });
+    if (again && !difficult.includes(card.number))
+      flag([...difficult, card.number]);
     setQueue(again ? [...queue.slice(1), card] : queue.slice(1));
     reveal(false);
     advance(turn + 1);
@@ -352,16 +362,32 @@ function Flashcards({
           )}
         </div>
       ) : (
-        <h3 tabIndex={-1} ref={focusQuestion}>
-          All {items.length} {items.length === 1 ? "card" : "cards"} learned
-        </h3>
+        <>
+          <h3 tabIndex={-1} ref={focusQuestion}>
+            All {items.length} {items.length === 1 ? "card" : "cards"} learned
+          </h3>
+          {check.every((item) => item.choices?.length) && (
+            <>
+              <p>
+                {flagged.length
+                  ? "Test yourself on the cards you marked “Study again”."
+                  : "Check your recall with a quick practice quiz."}
+              </p>
+              <button className="primary" onClick={() => beginQuiz(true)}>
+                {flagged.length ? "Quiz repeated cards" : "Quiz these cards"} (
+                {check.length})
+              </button>
+            </>
+          )}
+        </>
       )}
       <div className="cardFooter">
         <button onClick={close}>Back to results</button>
         {previous && (
           <button
             onClick={() => {
-              setQueue(previous);
+              setQueue(previous.queue);
+              flag(previous.difficult);
               remember(undefined);
               reveal(true);
               advance(turn + 1);
