@@ -783,8 +783,19 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.getByLabel("Nickname")).toHaveCount(0);
   await phone.getByRole("link", { name: /Resume Knockout/ }).click();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  let resumes = 0;
+  let joins = 0;
+  await phone.route("**/api/phone", (route) => {
+    const action = route.request().postDataJSON()?.action;
+    if (action === "enter") joins++;
+    if (action === "resume" && ++resumes === 1) return route.abort();
+    return route.continue();
+  });
   await phone.reload();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
+  expect(resumes).toBe(2);
+  expect(joins).toBe(0);
+  await phone.unroute("**/api/phone");
   expect(
     await phone.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);

@@ -165,18 +165,18 @@ export function PhoneJoin() {
     preview?.pin === pin &&
     preview.occupancy >= preview.capacity &&
     pin !== profile.resume;
-  async function enter(action: string, nickname?: string) {
+  async function enter(action: "enter" | "resume", nickname?: string) {
     lock("join");
     warn("");
     try {
       const data = await post("phone", { action, code: pin, nickname }).catch(
         async (error) => {
-          if (action !== "enter" || !(error instanceof TypeError)) throw error;
-          // The join may already have succeeded. Check membership once without
-          // repeating the join or creating a second guest.
+          if (!(error instanceof TypeError)) throw error;
+          // Retry only the read. A lost join response may already have created a guest.
           try {
             return await post("phone", { action: "resume", code: pin });
-          } catch {
+          } catch (retryError) {
+            if (action === "resume") throw retryError;
             throw error;
           }
         },
@@ -184,7 +184,8 @@ export function PhoneJoin() {
       history.replaceState(null, "", "/join?pin=" + pin);
       set(data);
     } catch (e) {
-      if (action === "enter") warn((e as Error).message);
+      if (action === "enter" || e instanceof TypeError)
+        warn((e as Error).message);
     } finally {
       lock(undefined);
     }
