@@ -765,6 +765,17 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   );
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await phone.getByText("Ready · Cancel").click();
+  await page.getByRole("button", { name: /^Remove Sky#/ }).click();
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(phone.getByRole("alert")).toContainText(
+    "no longer in this lobby",
+  );
+  await phone.getByRole("button", { name: "Join knockout" }).click();
+  await expect(phone.getByRole("alert")).toHaveCount(0);
+  await phone.getByText("Ready to play").click();
+  await expect(phone.getByText("Ready · Cancel")).toBeVisible();
+  await expect(phone.locator(".liveRow[data-self=true]")).toContainText("Sky#");
   // Simulate a phone locking while a lobby is open.
   await phone.evaluate(() => {
     Object.defineProperty(document, "hidden", {

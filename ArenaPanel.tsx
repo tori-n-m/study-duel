@@ -121,6 +121,8 @@ export function Arena({
       const samePhase =
         room?.index === next.index && room?.phase === next.phase;
       if (!samePhase) notify("");
+      if (room?.phase === "waiting" && next.invite)
+        notify("You’re no longer in this lobby. Your Elo hasn’t changed.");
       if (
         room?.phase === "waiting" &&
         next.phase === "waiting" &&

@@ -314,7 +314,19 @@ export function PhoneJoin() {
             phone
             name={player.name}
             code={pin}
-            api={(_, body) => post("phone", body)}
+            api={async (_, body) => {
+              // A former lobby member may see a fresh invitation. Phone membership
+              // uses the PIN-based enter action, which returns a profile, not a room.
+              if ("action" in body && body.action === "join") {
+                const joined = await post("phone", {
+                  action: "enter",
+                  code: pin,
+                });
+                set(joined);
+                return post("phone", { action: "view", code: pin });
+              }
+              return post("phone", body);
+            }}
           />
         </>
       ) : (
