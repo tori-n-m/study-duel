@@ -1,3 +1,5 @@
+import { downloadResult } from "./result";
+import { Download } from "lucide-react";
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { InvitePhones, InviteCopy } from "./InvitePhones";
@@ -504,6 +506,31 @@ export function Arena({
                     )}
                   </div>
 
+                  {!room.abandoned && me.place && (
+                    <button
+                      className="localLink resultDownload"
+                      type="button"
+                      onClick={() =>
+                        downloadResult(name, {
+                          title: room.title,
+                          score: me.score,
+                          delta: me.delta,
+                          live: {
+                            duel: !!room.duel,
+                            casual: !!room.casual,
+                            level: room.level,
+                            place: me.place!,
+                            tied,
+                            players: room.players.length,
+                            questions: me.out ?? room.index + 1,
+                          },
+                        })
+                      }
+                    >
+                      <Download size={18} aria-hidden="true" /> Download result
+                      card
+                    </button>
+                  )}
                   {room.rating && (
                     <details className="ratingBreakdown">
                       <summary>

@@ -4,7 +4,16 @@ export function downloadResult(
     title: string;
     score: number;
     opponentScore?: number;
-    rival: string;
+    rival?: string;
+    live?: {
+      duel: boolean;
+      casual: boolean;
+      level: string;
+      place: number;
+      tied: boolean;
+      players: number;
+      questions: number;
+    };
     delta?: number;
     streak?: number;
   },
@@ -40,29 +49,69 @@ export function downloadResult(
   const lime = "#c7f976";
   label("STUDY DUEL", 76, 95, 38, lime);
   label(g.title, 76, 195, 64);
-  const solo = g.delta === undefined;
-  label(
-    solo
-      ? "SOLO PRACTICE"
-      : g.score === g.opponentScore
+  const live = g.live;
+  const solo = !live && g.delta === undefined;
+  const outcome = live
+    ? live.duel
+      ? live.tied
         ? "DRAW"
-        : g.score > g.opponentScore!
+        : live.place === 1
           ? "VICTORY"
-          : "DEFEAT",
+          : "DEFEAT"
+      : (live.tied ? "TIED FOR #" : "PLACE #") +
+        live.place +
+        " OF " +
+        live.players
+    : "";
+  const elo =
+    g.delta !== undefined ? (g.delta > 0 ? "+" : "") + g.delta + " Elo" : "";
+  label(
+    live
+      ? (live.duel ? "LIVE DUEL" : "KNOCKOUT") +
+          "   •   " +
+          live.level.toUpperCase()
+      : "",
+    650,
+    95,
+    32,
+    lime,
+    470,
+  );
+  label(
+    live
+      ? outcome
+      : solo
+        ? "SOLO PRACTICE"
+        : g.score === g.opponentScore
+          ? "DRAW"
+          : g.score > g.opponentScore!
+            ? "VICTORY"
+            : "DEFEAT",
     76,
     288,
     34,
     lime,
   );
   label(name, 76, 377, 49, "white", 470);
-  label(solo ? "Questions" : g.rival, 660, 377, 49, "white", 460);
+  label(
+    live ? "Questions" : solo ? "Questions" : g.rival!,
+    660,
+    377,
+    49,
+    "white",
+    460,
+  );
   label(String(g.score), 76, 544, 166);
   label(" / ", 475, 534, 120, "#bcaafe");
-  label(String(g.opponentScore ?? 7), 660, 544, 166);
+  label(String(live?.questions ?? g.opponentScore ?? 7), 660, 544, 166);
   label(
-    solo
-      ? Math.round((100 * g.score) / 7) + "% correct"
-      : (g.delta! >= 0 ? "+" : "") +
+    live
+      ? live.casual
+        ? "Casual   •   No Elo change"
+        : "Competitive   •   " + elo
+      : solo
+        ? Math.round((100 * g.score) / 7) + "% correct"
+        : (g.delta! >= 0 ? "+" : "") +
           g.delta +
           " Elo" +
           (g.streak === undefined ? "" : "   •   " + g.streak + " win streak"),

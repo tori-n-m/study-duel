@@ -596,6 +596,11 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".finishState").last()).toContainText(
     /Out on Q[3-7]/,
   );
+  const resultFile = guest.waitForEvent("download");
+  await guest.getByRole("button", { name: "Download result card" }).click();
+  const png = await resultFile;
+  expect(png.suggestedFilename()).toBe("study-duel.png");
+  expect(await png.failure()).toBeNull();
   await guest.locator(".ratingBreakdown summary").click();
   await expect(guest.locator(".relativeFinish")).toContainText(
     /1 ahead · 0 tied with you · 0 behind|0 ahead · 1 tied with you · 0 behind|0 ahead · 0 tied with you · 1 behind/,
