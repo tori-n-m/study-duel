@@ -102,7 +102,7 @@ export function Arena({
       confirmRemoval(undefined);
     } else if (!dialog.open) dialog.showModal();
   }, [removal, room, name]);
-  const cancellingReady = useRef(false);
+  const pendingCancellation = useRef<"unready" | "pauseSearch" | null>(null);
   const checkingLeave = useRef(false);
   const [uncertainAnswer, rememberAttempt] = useState<number>();
   const [failures, retryCount] = useState(0);
@@ -122,9 +122,10 @@ export function Arena({
   }, [deadline]);
   const remaining = Math.max(0, Math.ceil(deadline - clock));
   async function send(action: string, choice?: number, target?: string) {
-    // A normal view renews a ready guest's lease. Repeat the idempotent
-    // cancellation first so reconnecting cannot silently renew it.
-    if (action === "view" && cancellingReady.current) action = "unready";
+    // Viewing a lobby renews readiness or matchmaking. Confirm a pending
+    // cancellation before returning to normal polling.
+    if (action === "view" && pendingCancellation.current)
+      action = pendingCancellation.current;
     const token = ++seq.current;
     if (action !== "view") {
       lock(true);
@@ -139,7 +140,7 @@ export function Arena({
         index: room?.index,
       });
       if (seq.current !== token) return;
-      cancellingReady.current = false;
+      pendingCancellation.current = null;
       if (next.nextRoom) {
         location.href =
           (phone ? "/join?pin=" : "/?room=") +
@@ -242,21 +243,24 @@ export function Arena({
           return;
         }
         if (disconnected) {
-          if (action === "unready") cancellingReady.current = true;
+          if (action === "unready" || action === "pauseSearch")
+            pendingCancellation.current = action;
           if (action === "leave") checkingLeave.current = true;
           if (action === "answer") rememberAttempt(room?.index);
           retryCount((n) => n + 1);
           warn(
-            cancellingReady.current
-              ? "Ready cancellation unconfirmed. Retrying…"
-              : checkingLeave.current
-                ? "Checking whether you left the lobby…"
-                : room?.phase === "waiting"
-                  ? "Reconnecting to the lobby…"
-                  : "Reconnecting… The game clock keeps running.",
+            pendingCancellation.current === "pauseSearch"
+              ? "Search pause unconfirmed. Retrying…"
+              : pendingCancellation.current === "unready"
+                ? "Ready cancellation unconfirmed. Retrying…"
+                : checkingLeave.current
+                  ? "Checking whether you left the lobby…"
+                  : room?.phase === "waiting"
+                    ? "Reconnecting to the lobby…"
+                    : "Reconnecting… The game clock keeps running.",
           );
         } else {
-          cancellingReady.current = false;
+          pendingCancellation.current = null;
           retryCount(0);
           if (action === "view") warn((e as Error).message);
           else notify((e as Error).message);

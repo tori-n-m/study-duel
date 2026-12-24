@@ -1581,8 +1581,19 @@ test("one shared join address routes two different live codes", async ({
   expect(
     await visitor.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+  const pauses: string[] = [];
+  await visitor.route("**/api/phone", async (route) => {
+    const action = route.request().postDataJSON()?.action;
+    if (action === "pauseSearch" || (action === "view" && pauses.length))
+      pauses.push(action);
+    if (action === "pauseSearch" && pauses.length === 1) return route.abort();
+    return route.continue();
+  });
   await visitor.getByText("Pause random search").click();
+  await expect(visitor.getByText(/Search pause unconfirmed/)).toBeVisible();
   await expect(visitor.getByText("Resume random search")).toBeVisible();
+  expect(pauses.slice(0, 2)).toEqual(["pauseSearch", "pauseSearch"]);
+  await visitor.unroute("**/api/phone");
   const guest = await browser.newPage();
   await guest.goto("http://127.0.0.1:5301/join");
   await guest.getByLabel("Game code").fill(message);
