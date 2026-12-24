@@ -107,6 +107,17 @@ export function Arena({
         room?.index === next.index && room?.phase === next.phase;
       if (!samePhase) notify("");
       if (
+        room?.phase === "waiting" &&
+        next.phase === "waiting" &&
+        room.host !== next.host
+      ) {
+        notify(
+          next.host === name
+            ? "You’re now the host. Invite players and start when everyone is ready."
+            : next.host + " is now hosting the lobby.",
+        );
+      }
+      if (
         next.phase !== "waiting" ||
         next.host === name ||
         action === "unready" ||
@@ -541,6 +552,7 @@ export function Arena({
                   <button
                     className="primary"
                     disabled={busy}
+                    aria-describedby="rematchRules"
                     onClick={() => send("rematch")}
                   >
                     {busy
@@ -551,7 +563,10 @@ export function Arena({
                           ? "Host rematch"
                           : "Join rematch"}
                   </button>
-                  <small>
+                  <small id="rematchRules">
+                    {room.casual
+                      ? "Casual · No Elo change."
+                      : "Competitive · Elo at stake."}{" "}
                     Same deck and difficulty. Everyone joins and confirms again.
                   </small>
                   {room.review && <Review items={room.review} />}
@@ -830,13 +845,25 @@ export function Arena({
         </>
       )}
       {waiting && !failures ? (
-        <button
-          className="exitRoom"
-          disabled={busy}
-          onClick={() => send("leave")}
-        >
-          Leave lobby
-        </button>
+        <>
+          {room.host === name && room.players.length > 1 && (
+            <small id="hostTransfer" className="block text-center">
+              If you leave, {room.players[1].name} becomes the host.
+            </small>
+          )}
+          <button
+            aria-describedby={
+              room.host === name && room.players.length > 1
+                ? "hostTransfer"
+                : undefined
+            }
+            className="exitRoom"
+            disabled={busy}
+            onClick={() => send("leave")}
+          >
+            Leave lobby
+          </button>
+        </>
       ) : (
         <a href={phone ? "/join" : "/"}>Return home</a>
       )}

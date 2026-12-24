@@ -634,6 +634,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".liveResult")).toContainText("Elo");
   await guest.getByText(/Review answers/).click();
   await expect(guest.locator(".answer-review").first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Host rematch" }),
+  ).toHaveAccessibleDescription(/Elo at stake/);
   await page.getByRole("button", { name: "Host rematch" }).click();
   await expect(page.getByText("Start knockout")).toBeDisabled();
   // Simulate losing the reply after the server accepts the guest.
@@ -653,6 +656,15 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(page.getByText("Start knockout")).toBeEnabled();
   expect(guest.url()).toEqual(page.url());
   expect(guest.url()).not.toEqual(resultURL);
+  const leaveHost = page.getByRole("button", { name: "Leave lobby" });
+  await expect(leaveHost).toHaveAccessibleDescription(
+    /knightguest becomes the host/,
+  );
+  await leaveHost.click();
+  await expect(guest.getByRole("alert")).toContainText("now the host");
+  await expect(guest.getByText("Start knockout")).toBeDisabled();
+  await guest.getByText("Leave lobby").click();
+  await expect(guest.locator("#library")).toBeVisible();
   await guest.close();
 });
 
