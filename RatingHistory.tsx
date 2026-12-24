@@ -27,9 +27,19 @@ export function RatingHistory({
   const dialog = useRef<HTMLDialogElement>(null);
   const [report, set] = useState<Report>();
   const [error, fail] = useState(false);
+  const [format, chooseFormat] = useState("All formats");
+  const history = report?.history ?? [];
+  const category = (row: Report["history"][number]) =>
+    !row.place ? "On-demand duels" : row.duel ? "Live duels" : "Knockout";
+  const formats = [...new Set(history.map(category))];
+  const shown = history.filter(
+    (row) => format === "All formats" || category(row) === format,
+  );
+  const change = shown.reduce((sum, row) => sum + row.after - row.before, 0);
   const request = useRef(0);
   async function load() {
     const id = ++request.current;
+    chooseFormat("All formats");
     set(undefined);
     fail(false);
     try {
@@ -102,8 +112,25 @@ export function RatingHistory({
                 </b>
               ) : (
                 <>
-                  <small>Latest results · up to 20</small>
-                  {report.history.map((row, i) => {
+                  {formats.length > 1 && (
+                    <select
+                      aria-label="Filter competitive results"
+                      className="w-full rounded-lg border p-3 mb-2 font-bold"
+                      value={format}
+                      onChange={(e) => chooseFormat(e.target.value)}
+                    >
+                      {["All formats", ...formats].map((label) => (
+                        <option key={label}>{label}</option>
+                      ))}
+                    </select>
+                  )}
+                  <small role="status">
+                    {shown.length} of the last {history.length}{" "}
+                    {history.length === 1 ? "game" : "games"} ·{" "}
+                    {change > 0 ? "+" : ""}
+                    {change} Elo
+                  </small>
+                  {shown.map((row, i) => {
                     const diff = row.after - row.before;
                     return (
                       <div className="rankEntry" key={i}>

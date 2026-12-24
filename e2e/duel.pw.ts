@@ -141,6 +141,43 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   );
   await expect(ratings.locator(".rankNumbers")).toContainText("Games");
   await page.keyboard.press("Escape");
+  await page.route("**/api/ratings", async (route) => {
+    const response = await route.fetch();
+    const report = await response.json();
+    report.history.unshift(
+      {
+        ...report.history[0],
+        title: "Calculus",
+        place: 1,
+        entrants: 2,
+        duel: 1,
+        before: 1000,
+        after: 1010,
+      },
+      {
+        ...report.history[0],
+        title: "Physics",
+        place: 3,
+        entrants: 4,
+        duel: 0,
+        before: 1010,
+        after: 1004,
+      },
+    );
+    await route.fulfill({ json: report });
+  });
+  await page.getByRole("button", { name: /Rating history/ }).click();
+  const formats = ratings.getByLabel("Filter competitive results");
+  await formats.selectOption("Knockout");
+  await expect(ratings.locator(".rankEntry")).toHaveCount(1);
+  await expect(ratings.getByRole("status")).toContainText("-6 Elo");
+  await formats.selectOption("Live duels");
+  await expect(ratings.getByRole("status")).toContainText("+10 Elo");
+  await formats.selectOption("On-demand duels");
+  await expect(ratings.locator(".rankEntry")).toContainText("playertwo");
+  await formats.selectOption("All formats");
+  await expect(ratings.locator(".rankEntry")).toHaveCount(3);
+  await page.keyboard.press("Escape");
   await other.close();
 });
 test("imports glossary text, edits a question and practices without rating changes", async ({
