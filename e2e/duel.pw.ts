@@ -670,6 +670,21 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   const pin = await page.locator(".phoneInvite output").innerText();
   await page.reload();
   await expect(page.locator(".phoneInvite output")).toHaveText(pin);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  await page.getByText("Copy join address").click();
+  const fallback = page.getByLabel("Invitation text");
+  await expect(fallback).toHaveValue("http://127.0.0.1:5300/join");
+  await page.getByText("Copy address and code").click();
+  await expect(fallback).toBeFocused();
+  const invitation = await fallback.inputValue();
+  expect(invitation).toContain("Game code: " + pin);
+  expect(invitation).toContain("Join on the same Wi-Fi");
+  await expect(fallback).toHaveJSProperty("selectionEnd", invitation.length);
   await page.getByText("Show large code").click();
   const dialog = page.getByRole("dialog", { name: "Join Study Duel" });
   await expect(dialog).toContainText(pin);

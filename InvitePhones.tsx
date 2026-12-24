@@ -73,6 +73,22 @@ export function InvitePhones({
   }, [code, api]);
   const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
+  const [manual, showManual] = useState("");
+  const fallback = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (manual) fallback.current?.select();
+  }, [manual]);
+  async function copyText(text: string, success: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showManual("");
+      tell(success);
+    } catch {
+      showManual(text);
+      tell("Copy the selected text below.");
+      if (manual === text) fallback.current?.select();
+    }
+  }
   const busy = status === "Connecting…" || status === "Checking ngrok…";
   async function checkConnection() {
     tell("Checking ngrok…");
@@ -127,34 +143,22 @@ export function InvitePhones({
                 Enter the new code each game.
               </small>
             )}
-            {online && (
-              <button
-                className="underline"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(info.url);
-                    tell("Address copied");
-                  } catch {
-                    tell("Select the address above to copy it.");
-                  }
-                }}
-              >
-                Copy join address
-              </button>
-            )}
+            <button
+              type="button"
+              className="underline"
+              onClick={() => copyText(info.url, "Address copied")}
+            >
+              Copy join address
+            </button>
             <button
               type="button"
               className="block underline"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(
-                    invitationText(room, info.url, info.pin),
-                  );
-                  tell("Invitation copied");
-                } catch {
-                  tell("Select the address and game code to copy them.");
-                }
-              }}
+              onClick={() =>
+                copyText(
+                  invitationText(room, info.url, info.pin),
+                  "Invitation copied",
+                )
+              }
             >
               Copy address and code
             </button>
@@ -163,6 +167,7 @@ export function InvitePhones({
               onClick={async () => {
                 try {
                   await api("enablePhones", { code, online, disable: true });
+                  showManual("");
                   set(undefined);
                   tell("Invitation closed.");
                 } catch {
@@ -175,6 +180,17 @@ export function InvitePhones({
               {online ? "Close online invitation" : "Close Wi-Fi invitation"}
             </button>
             <span role="status">{status}</span>
+            {manual && (
+              <textarea
+                className="w-full"
+                rows={manual === info.url ? 2 : 6}
+                ref={fallback}
+                aria-label="Invitation text"
+                readOnly
+                value={manual}
+                onFocus={(e) => e.currentTarget.select()}
+              />
+            )}
             <small>Game code</small>
             <output>{info.pin}</output>
             <button
