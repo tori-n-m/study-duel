@@ -353,6 +353,14 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Question 2 of 7")).toBeVisible();
+  await page.keyboard.press("Shift+D");
+  await expect(page.locator(".choice").last()).toBeEnabled();
+  await page.keyboard.press("d");
+  await expect(page.locator(".choice").last()).toHaveClass(/wrong|right/);
+  await expect(page.locator("#answerKeys")).toHaveCount(0);
+  await page.getByText("Next question").click();
+  await page.locator(".choice").first().press("2");
+  await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
   const { id } = await (
     await page.request.post("/api/start", {
       data: { deck: "Astronomy", ranked: true, untimed: true },

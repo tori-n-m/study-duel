@@ -1,3 +1,4 @@
+import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
   number: number;
@@ -138,24 +139,9 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
       className="retryPanel"
       aria-label="Answer practice"
       onKeyDown={(e) => {
-        if (
-          !card ||
-          pick !== undefined ||
-          e.repeat ||
-          e.ctrlKey ||
-          e.metaKey ||
-          e.altKey ||
-          e.shiftKey ||
-          e.nativeEvent.isComposing
-        )
-          return;
-        const key = e.key.toLowerCase();
-        const i = /^[a-d]$/.test(key)
-          ? "abcd".indexOf(key)
-          : "1234".indexOf(key);
-        if (i < 0 || !card.choices[i]) return;
-        e.preventDefault();
-        answer(card.choices[i]);
+        if (!card || pick !== undefined) return;
+        const i = answerKey(e, card.choices.length);
+        if (i !== undefined) answer(card.choices[i]);
       }}
     >
       <small>Untimed practice · No Elo change</small>

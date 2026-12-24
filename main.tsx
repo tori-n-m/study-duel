@@ -1,3 +1,4 @@
+import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
 import { Review, type ReviewItem } from "./Review";
@@ -602,6 +603,18 @@ function App() {
   );
   const g = game,
     f = g?.feedback;
+  const accepting =
+    !!g?.choices &&
+    !g.invite &&
+    g.index < 7 &&
+    !f &&
+    !busy &&
+    (g.untimed || seconds > 0);
+  function chooseByKey(e: React.KeyboardEvent) {
+    if (!accepting || !g?.choices) return;
+    const choice = answerKey(e, g.choices.length);
+    if (choice !== undefined) void run(() => play("answer", choice));
+  }
   return (
     <>
       <header>
@@ -799,14 +812,28 @@ function App() {
                     value={seconds}
                   />
                 )}
-                <h2 tabIndex={-1} ref={questionRef}>
+                <h2
+                  tabIndex={-1}
+                  ref={questionRef}
+                  onKeyDown={chooseByKey}
+                  aria-describedby={accepting ? "answerKeys" : undefined}
+                >
                   <span className="sr-only">Item {g.index + 1} of 7. </span>
                   {g.prompt}
                 </h2>
+                {accepting && (
+                  <span id="answerKeys" className="liveKeys">
+                    Choose with A–D or 1–4
+                  </span>
+                )}
                 {g.choices.map((c, i) => (
                   <button
                     key={i}
-                    disabled={busy || !!f}
+                    disabled={!accepting}
+                    onKeyDown={chooseByKey}
+                    aria-keyshortcuts={
+                      accepting ? "ABCD"[i] + " " + (i + 1) : undefined
+                    }
                     className={
                       "choice " +
                       (f?.answer === i

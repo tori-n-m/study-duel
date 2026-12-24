@@ -1,3 +1,4 @@
+import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { InvitePhones, invitationText } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
@@ -619,26 +620,13 @@ export function Arena({
                           aria-labelledby="livePrompt"
                           aria-describedby={accepting ? "liveKeys" : undefined}
                           onKeyDown={(e) => {
-                            if (
-                              e.repeat ||
-                              e.ctrlKey ||
-                              e.metaKey ||
-                              e.altKey ||
-                              e.shiftKey ||
-                              e.nativeEvent.isComposing ||
-                              busy ||
-                              !accepting
-                            )
-                              return;
-                            const i = "abcd".indexOf(e.key.toLowerCase());
-                            const choice = i >= 0 ? i : "1234".indexOf(e.key);
-                            if (
-                              choice < 0 ||
-                              choice >= (room.choices?.length ?? 0)
-                            )
-                              return;
-                            e.preventDefault();
-                            void send("answer", choice);
+                            if (busy || !accepting) return;
+                            const choice = answerKey(
+                              e,
+                              room.choices?.length ?? 0,
+                            );
+                            if (choice !== undefined)
+                              void send("answer", choice);
                           }}
                         >
                           <h3 id="livePrompt">{room.prompt}</h3>
