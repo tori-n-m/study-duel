@@ -1,3 +1,4 @@
+import { pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
@@ -142,6 +143,7 @@ export function Review({
               <div className="text-emerald-800 font-bold">
                 Correct answer · {item.answer}
               </div>
+              {pairFeedback(item.prompt, item.answer, item.selected)}
               <div>{item.why}</div>
               <label className="markQuestion">
                 <input
@@ -234,6 +236,9 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
                     ? "Correct"
                     : "Correct answer · " + card.answer}
                 </strong>
+                <span className="block">
+                  {pairFeedback(card.prompt, card.answer, pick)}
+                </span>
                 <p>{card.why}</p>
               </>
             )}
@@ -454,6 +459,7 @@ function RoundRecap({
             <p>
               <b>Correct answer · {detail.answer}</b>
             </p>
+            {pairFeedback(detail.prompt, detail.answer, detail.selected)}
             <p>{detail.why}</p>
             <button
               type="button"

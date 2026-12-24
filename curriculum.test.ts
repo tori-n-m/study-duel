@@ -1,3 +1,4 @@
+import { pairFeedback } from "./pairFeedback";
 import { expect, it } from "vitest";
 import { courses, courseCards } from "./courses";
 import { starters } from "./starter";
@@ -16,6 +17,14 @@ it.each([...courses, ...starters])(
 
     expect(cards).toHaveLength(200);
     for (const card of cards) {
+      if (card.prompt.startsWith("Name both in order:")) {
+        const answer = card.choices[card.answer];
+        const hints = card.choices.map((choice) =>
+          pairFeedback(card.prompt, answer, choice),
+        );
+        expect(hints[card.answer]).toBeNull();
+        expect(new Set(hints).size).toBe(4);
+      }
       if (!card.prompt.startsWith("Find the mismatched pair:")) continue;
       const [term, meaning] = card.choices[card.answer].split(" — ");
       expect(card.why.startsWith(term + " means ")).toBe(true);
@@ -150,4 +159,15 @@ it("keeps formula choices distinct when different arithmetic mistakes coincide",
       );
     }
   }
+});
+
+it("distinguishes reversed pairs from a single missed clue", () => {
+  const prompt = "Name both in order: (1) first; (2) second.";
+  expect(pairFeedback(prompt, "A / B", "B / A")).toContain("reversed");
+  expect(pairFeedback(prompt, "A / B", "C / B")).toContain("first points to A");
+  expect(pairFeedback(prompt, "A / B", "A / C")).toContain(
+    "second points to B",
+  );
+  expect(pairFeedback(prompt, "A / B", null)).toBeNull();
+  expect(pairFeedback("Divide", "A / B", "B / A")).toBeNull();
 });
