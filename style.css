@@ -2770,3 +2770,14 @@ section button:focus-visible {
   height: 18px;
   accent-color: #5634b7;
 }
+
+.lobbyActivity:not(:empty) {
+  font-size: 14px;
+  font-weight: 650;
+  color: #4b319c;
+  background: #f4efff;
+  padding: 8px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}

@@ -55,6 +55,12 @@ export function Arena({
     [notice, notify] = useState(""),
     [copied, copy] = useState(false),
     [busy, lock] = useState(false);
+  const [activity, announce] = useState("");
+  useEffect(() => {
+    if (!activity) return;
+    const timer = window.setTimeout(() => announce(""), 6000);
+    return () => window.clearTimeout(timer);
+  }, [activity]);
   const [readyLost, setReadyLost] = useState(false);
   const [removal, confirmRemoval] = useState<string>();
   const removalDialog = useRef<HTMLDialogElement>(null);
@@ -118,7 +124,32 @@ export function Arena({
       const timed = next.phase === "question" || next.phase === "review";
       const samePhase =
         room?.index === next.index && room?.phase === next.phase;
-      if (!samePhase) notify("");
+      if (!samePhase) {
+        notify("");
+        announce("");
+      }
+      if (room?.phase === "waiting" && next.phase === "waiting") {
+        const changes: string[] = [];
+        for (const p of room.players) {
+          if (!next.players.some((q) => q.name === p.name))
+            changes.push(p.name + " left");
+        }
+        for (const p of next.players) {
+          if (p.name === name) continue;
+          const previous = room.players.find((q) => q.name === p.name);
+          if (!previous) changes.push(p.name + " joined");
+          else if (p.name !== next.host && p.ready !== previous.ready)
+            changes.push(
+              p.name + (p.ready ? " is ready" : " is no longer ready"),
+            );
+        }
+        if (changes.length)
+          announce(
+            changes.length > 3
+              ? changes.length + " lobby updates. Check the player list."
+              : changes.join(" · "),
+          );
+      }
       if (room?.phase === "waiting" && next.invite)
         notify("You’re no longer in this lobby. Your Elo hasn’t changed.");
       if (
@@ -656,6 +687,15 @@ export function Arena({
                   {done ? "Final standings" : waiting ? "Lobby" : "Standings"} ·{" "}
                   {room.players.length}
                 </h3>
+                {waiting && (
+                  <div
+                    className="lobbyActivity"
+                    role="status"
+                    aria-atomic="true"
+                  >
+                    {activity}
+                  </div>
+                )}
                 {done && !room.duel && !room.abandoned && (
                   <p className="standingRules">
                     Survivors rank first. Among eliminated players, lasting

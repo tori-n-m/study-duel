@@ -1269,13 +1269,17 @@ test("one shared join address routes two different live codes", async ({
   await expect(guest.locator(".lobbyPreview")).toContainText("Knockout · Hard");
   await guest.getByLabel("Nickname").fill("Oak");
   await guest.getByText("Join game").click();
-  await expect(visitor.getByText(/Oak#/).first()).toBeVisible();
+  await expect(visitor.locator(".lobbyActivity")).toContainText(
+    /Oak#.+ joined/,
+  );
+  await expect(visitor.locator(".liveRow").last()).toContainText("Oak#");
   await expect(guest.locator(".mobileHostCode")).toHaveCount(0);
   await expect(guest.getByText(/Random search paused/)).toBeVisible();
   await expect(guest.getByText(/Lobby closes in/)).toBeVisible();
   await expect(guest.getByText("Resume random search")).toHaveCount(0);
   await guest.getByText("Leave lobby").click();
   await expect(guest.getByText(/Playing as Oak/)).toBeVisible();
+  await expect(visitor.locator(".lobbyActivity")).toContainText(/Oak#.+ left/);
   await guest.close();
   await visitor.getByText("Leave lobby").click();
   await expect(visitor.getByText(/Playing as River/)).toBeVisible();
