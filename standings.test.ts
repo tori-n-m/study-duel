@@ -14,7 +14,7 @@ it("keeps ties across the cutoff and only returns the requesting player below it
     add.run("b", 5, 42);
     add.run("c", 5, 41);
     add.run("d", 2, 60);
-    const board = db.prepare(deckStandings);
+    const board = db.prepare(deckStandings());
     expect(board.all("bio", "a")).toHaveLength(10);
     const tied = board.all("bio", "b");
     expect(tied).toHaveLength(11);
@@ -24,6 +24,17 @@ it("keeps ties across the cutoff and only returns the requesting player below it
       player: "d",
     });
     expect(board.all("other", "d")).toHaveLength(0);
+    db.exec(
+      "CREATE TABLE friendships(sender, recipient, accepted); INSERT INTO friendships VALUES ('a','d',1),('d','b',1),('c','d',0),('d','leader0',0)",
+    );
+    const friends = db
+      .prepare(deckStandings(true))
+      .all("bio", "d", "d", "d", "d");
+    expect(friends.map((r) => [r.player, r.place])).toEqual([
+      ["a", 1],
+      ["b", 1],
+      ["d", 3],
+    ]);
   } finally {
     db.close();
   }

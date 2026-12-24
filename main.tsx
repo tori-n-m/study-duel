@@ -121,6 +121,7 @@ async function api(op: string, body = {}) {
   return data;
 }
 function Board({ deck, name }: { deck: string; name: string }) {
+  const [friendsOnly, restrict] = useState(false);
   const [rows, set] = useState<
     {
       player: string;
@@ -136,7 +137,7 @@ function Board({ deck, name }: { deck: string; name: string }) {
   const [attempt, retry] = useState(0);
   useEffect(() => {
     let active = true;
-    api("board", { deck })
+    api("board", { deck, friendsOnly })
       .then((data) => {
         if (active) set(data);
       })
@@ -146,11 +147,28 @@ function Board({ deck, name }: { deck: string; name: string }) {
     return () => {
       active = false;
     };
-  }, [deck, attempt]);
+  }, [deck, attempt, friendsOnly]);
   const mine = rows?.find((row) => row.player === name);
   return (
     <div>
       <h2>Deck standings</h2>
+      <div className="ratingFilters" role="group" aria-label="Standings scope">
+        {["All players", "Friends and me"].map((label, i) => (
+          <button
+            type="button"
+            key={label}
+            aria-pressed={friendsOnly === !!i}
+            onClick={() => {
+              if (friendsOnly === !!i) return;
+              set(undefined);
+              fail(false);
+              restrict(!!i);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {!rows ? (
         failed ? (
           <p role="alert">
@@ -169,12 +187,18 @@ function Board({ deck, name }: { deck: string; name: string }) {
           <p role="status">Loading standings…</p>
         )
       ) : !rows.length ? (
-        <p>Finish the first ranked duel to claim a spot.</p>
+        <p>
+          {friendsOnly
+            ? "No ranked duels yet for you or your friends on this deck."
+            : "Finish the first ranked duel to claim a spot."}
+        </p>
       ) : (
         <>
           <p>
-            Top 10 ranked duel players · 3 points per win, 1 per draw. Accuracy
-            breaks ties.
+            {friendsOnly
+              ? "Top 10 among you and your friends"
+              : "Top 10 ranked duel players"}{" "}
+            · 3 points per win, 1 per draw. Accuracy breaks ties.
           </p>
           {mine && (
             <div className="deckRecord">

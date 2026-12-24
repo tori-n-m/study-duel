@@ -107,6 +107,11 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
       .locator("td")
       .nth(2),
   ).toHaveText("1");
+  await page.getByRole("button", { name: "Friends and me" }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(page.locator(".deckRecord")).toContainText("Your record · #1");
+  await page.getByRole("button", { name: "All players", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
   const download = other.waitForEvent("download");
   await other.getByText("Download result card").click();
   expect((await download).suggestedFilename()).toBe("study-duel.png");

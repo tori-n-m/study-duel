@@ -365,7 +365,13 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       )
     )
       return fail("Deck unavailable.");
-    return res.json(db.prepare(deckStandings).all(b.deck, name));
+    const friendsOnly = b.friendsOnly === true;
+    const board = db.prepare(deckStandings(friendsOnly));
+    return res.json(
+      friendsOnly
+        ? board.all(b.deck, name, name, name, name)
+        : board.all(b.deck, name),
+    );
   }
   if (op === "draft") {
     try {
