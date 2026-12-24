@@ -378,6 +378,11 @@ it("counts a shared first as a draw against each tied player and settles once", 
     players: Array.from({ length: 3 }, () => ({ place: 1, delta: 0 })),
   });
   game.tick(19000);
+  expect(game.recentRatings("b")[0]).toMatchObject({
+    place: 1,
+    entrants: 3,
+    tied: 1,
+  });
   expect(db.prepare("SELECT COUNT(*) AS total FROM ratings").get()?.total).toBe(
     3,
   );
@@ -484,7 +489,16 @@ it("shows only the signed-in player's live Elo history, newest five first", () =
   game.tick(16000);
   expect(game.recentRatings("c")).toEqual([]);
   expect(game.recentRatings("a")).toEqual([
-    { title: "Test", duel: null, before: 1000, after: 1016, finished: 16000 },
+    {
+      place: 1,
+      entrants: 2,
+      tied: 0,
+      title: "Test",
+      duel: null,
+      before: 1000,
+      after: 1016,
+      finished: 16000,
+    },
   ]);
   expect(game.recentRatings("b")[0].after).toBe(984);
   for (let i = 1; i <= 6; i++) {

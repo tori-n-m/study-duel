@@ -7,7 +7,7 @@ import {
 } from "./fixedTunnel";
 import { friends } from "./social";
 import { phoneRooms } from "./phones";
-import { arena, request as arenaRequest } from "./arena";
+import { arena, finishColumns, request as arenaRequest } from "./arena";
 import { buildBank, counts } from "./curriculum/index";
 import { sharedSchema } from "./game";
 import { courses, courseCards } from "./courses";
@@ -314,8 +314,7 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
     const history = db
       .prepare(
         `SELECT a.code AS roomCode,json_extract(a.state,'$.duel') AS duel,coalesce(m.title,json_extract(a.state,'$.title')) AS title,
-(SELECT json_extract(value,'$.place') FROM json_each(a.state,'$.players') WHERE json_extract(value,'$.name')=r.player) AS place,
-json_array_length(a.state,'$.players') AS entrants, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
+${finishColumns}, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
 CASE WHEN m.host=r.player THEN m.guest ELSE m.host END AS rival,
 json_extract(m.state,'$.rounds.'||r.player||'.score') AS score,
 json_extract(m.state,'$.rounds.'||(CASE WHEN m.host=r.player THEN m.guest ELSE m.host END)||'.score') AS opponent

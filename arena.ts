@@ -3,6 +3,15 @@ import { randomBytes } from "node:crypto";
 import { elo, selectRound, shuffle, type Card } from "./game";
 import { z } from "zod";
 
+// Both history queries use a for the room and r for the player's rating.
+const playerPlace =
+  "(SELECT json_extract(value,'$.place') FROM json_each(a.state,'$.players') WHERE json_extract(value,'$.name')=r.player)";
+export const finishColumns = `${playerPlace} AS place,
+  json_array_length(a.state,'$.players') AS entrants,
+  EXISTS(SELECT 1 FROM json_each(a.state,'$.players') other
+    WHERE json_extract(other.value,'$.name')<>r.player
+    AND json_extract(other.value,'$.place')=${playerPlace}) AS tied`;
+
 type Player = {
   name: string;
   lives: number;
@@ -563,7 +572,7 @@ export function arena(
     if (!name) return [];
     return db
       .prepare(
-        `SELECT a.code AS internalCode, json_extract(a.state,'$.title') AS title,
+        `SELECT ${finishColumns}, a.code AS internalCode, json_extract(a.state,'$.title') AS title,
       json_extract(a.state,'$.duel') AS duel, r.before, r.after, r.finished
       FROM ratings r JOIN rooms a ON a.code=r.match_id
       WHERE r.player=? ORDER BY r.rowid DESC LIMIT 5`,

@@ -92,6 +92,9 @@ export function PhoneJoin() {
     recent?: string;
     history?: {
       reviewPin?: string;
+      place?: number;
+      entrants?: number;
+      tied?: number;
       title: string;
       duel: number;
       before: number;
@@ -393,8 +396,14 @@ export function PhoneJoin() {
                           </time>
                         </small>
                         <small>
-                          {game.duel ? "Duel" : "Knockout"} · {game.before} →{" "}
-                          {game.after} Elo
+                          {game.duel ? "Duel" : "Knockout"}
+                          {game.place
+                            ? (game.tied ? " tied for #" : " #") +
+                              game.place +
+                              " of " +
+                              game.entrants
+                            : ""}{" "}
+                          · {game.before} → {game.after} Elo
                         </small>
                         {game.reviewPin && (
                           <a

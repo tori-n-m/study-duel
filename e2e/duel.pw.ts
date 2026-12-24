@@ -1649,6 +1649,9 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                   after: 1004,
                   finished: 1700000600000,
                   reviewPin: "234567",
+                  place: 1,
+                  entrants: 2,
+                  tied: 1,
                 },
                 {
                   title: "Algebra",
@@ -1704,7 +1707,10 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(
     history.getByRole("link", { name: /Review Algebra duel/ }),
   ).toHaveAttribute("href", "/join?pin=234567");
-  await expect(history.locator("li")).toContainText(["Duel", "Knockout"]);
+  await expect(history.locator("li")).toContainText([
+    "Duel tied for #1 of 2",
+    "Knockout",
+  ]);
   await expect(history.locator("time").first()).toHaveAttribute(
     "datetime",
     new Date(1700000600000).toISOString(),
