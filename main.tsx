@@ -492,6 +492,52 @@ function App() {
     }, 100);
     return () => clearInterval(timer);
   }, [game]);
+  const waitingForRival =
+    game?.ranked && game.index === 7 && game.delta === undefined;
+  const [resultStatus, reportResult] = useState("");
+  const [checking, check] = useState(false);
+  const refreshing = useRef(false);
+  async function refreshResult() {
+    if (!waitingForRival || refreshing.current) return;
+    refreshing.current = true;
+    check(true);
+    reportResult("");
+    try {
+      const latest = await api("view", { id: match });
+      if (latest.index !== 7 || !latest.ranked) throw Error();
+      G(latest);
+      if (latest.delta === undefined) {
+        reportResult(
+          latest.rival
+            ? latest.rival + " is still playing."
+            : "Waiting for someone to accept your challenge.",
+        );
+      } else {
+        reportResult("Duel complete.");
+        const updated = await api("home").catch(() => undefined);
+        if (updated?.user?.name === user?.name && updated) H(updated);
+      }
+    } catch {
+      reportResult(
+        "Couldn’t check the result. Your review is still here. Try again.",
+      );
+    } finally {
+      refreshing.current = false;
+      check(false);
+    }
+  }
+  useEffect(() => {
+    if (!waitingForRival) return;
+    const refresh = () => {
+      if (!document.hidden) void refreshResult();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [waitingForRival, match, user?.name]);
   const questionRef = useRef<HTMLHeadingElement>(null);
   const feedbackRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -799,12 +845,13 @@ function App() {
                   g.ranked && (
                     <>
                       {!g.rival && share}
-                      <button onClick={() => location.reload()}>
-                        Refresh result
+                      <button disabled={checking} onClick={refreshResult}>
+                        {checking ? "Checking result…" : "Refresh result"}
                       </button>
                     </>
                   )
                 )}
+                <div role="status">{resultStatus}</div>
                 {!!g.review?.length && <Review items={g.review} />}
                 <button className="primary" onClick={() => go()}>
                   Back to decks

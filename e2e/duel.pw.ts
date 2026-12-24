@@ -33,6 +33,13 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.getByText("Start ranked duel").click();
   const prompts = await round(page, "Hard");
   await expect(page.getByText("Waiting for your rival")).toBeVisible();
+  await page.getByText("Study flashcards (7)").click();
+  await page.getByText("Show answer").click();
+  await page.getByText("Got it").click();
+  await page.route("**/api/view", (route) => route.abort(), { times: 1 });
+  await page.getByText("Refresh result").click();
+  await expect(page.getByText(/Your review is still here/)).toBeVisible();
+  await expect(page.getByText("1 of 7 learned")).toBeVisible();
   const other = await browser.newPage({
     viewport: { width: 375, height: 812 },
   });
@@ -55,8 +62,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
-  await page.reload();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.getByText(/Elo ·/)).toBeVisible();
+  await expect(page.getByText("1 of 7 learned")).toBeVisible();
   await page.reload();
   const home = await (
     await page.request.post("/api/home", { data: {} })
