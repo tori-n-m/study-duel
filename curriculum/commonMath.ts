@@ -133,41 +133,37 @@ export const math: Record<string, Series> = {
       (i) => [
         "For f(x) = " + (i + 1) + "x + 8, find f′(0).",
         i + 1,
-        "The constant slope is the derivative at every point.",
+        `The derivative of a line is its slope. The constant 8 drops out, so f′(0) = ${i + 1}.`,
         [0, -i - 1, i + 9],
       ],
       (i) => [
         "At x = " + i + ", what is the derivative of x² + 7?",
         2 * i,
-        "Use the power rule to get 2x.",
+        `The constant 7 differentiates to zero. The power rule gives 2x, so the slope is 2 × ${i} = ${2 * i}.`,
         [2 * i + 7, i, 0],
       ],
       (i) => [
         "What is the exponent of x after differentiating x^" + (i + 3) + "?",
         i + 2,
-        "The power rule decreases the exponent by 1.",
+        `The power rule brings down ${i + 3} as a coefficient. The new exponent is ${i + 3} − 1 = ${i + 2}.`,
         [i + 3, i + 4, 1],
       ],
       (i) => [
         "Find the derivative of " + (i + 1) + " sin x at x = 0 in radians.",
         i + 1,
-        "The derivative is " + (i + 1) + " cos x. At zero, cosine is 1.",
+        `In radians, sin x differentiates to cos x. At zero, ${i + 1} cos(0) = ${i + 1} × 1 = ${i + 1}.`,
         [0, -i - 1, 1],
       ],
       (i) => [
         "What is the slope of y = x - " + (i + 2) + "x at x = 1?",
         -i - 1,
-        "Combine the x terms to get −" +
-          (i + 1) +
-          "x. Its slope is −" +
-          (i + 1) +
-          ".",
+        `Both terms are linear. Subtract their slopes to get 1 − ${i + 2} = ${-i - 1}.`,
         [1, i + 1, -i - 2],
       ],
       (i) => [
         "What is the derivative of " + i + "e^x at x = 0?",
         i,
-        "The exponential equals its own derivative and e^0 = 1.",
+        `The derivative of e^x is e^x. At zero, ${i} × e^0 = ${i} × 1 = ${i}.`,
         [0, -i, 2 * i],
       ],
     ],
@@ -175,43 +171,37 @@ export const math: Record<string, Series> = {
       (i) => [
         "Evaluate the second derivative of " + (i + 1) + "x² + 4x.",
         2 * i + 2,
-        "Two derivatives of ax² give 2a. The linear term disappears.",
+        `The first derivative is ${2 * i + 2}x + 4. Differentiate again to get 2 × ${i + 1} = ${2 * i + 2}.`,
         [i + 1, 2 * i + 6, 0],
       ],
       (i) => [
         "For f(x) = x³ - " + i + "x, calculate f′(2).",
         12 - i,
-        "Evaluate 3x² - " + i + " at 2.",
+        `The power rule gives f′(x) = 3x² − ${i}. Then f′(2) = 3(2²) − ${i} = ${12 - i}.`,
         [12 + i, 6 - i, 8 - i],
       ],
       (i) => [
         "Find the slope of (x + " + i + ")² at x = 1.",
         2 * i + 2,
-        "By the chain rule the slope is 2(x + " + i + ").",
+        `The inner slope is 1. The chain rule gives 2(x + ${i}), so the slope at 1 is 2(${i + 1}) = ${2 * i + 2}.`,
         [2, 2 * i + 4, 0],
       ],
       (i) => [
         "At x = 1, find the derivative of " + (i + 1) + "/x.",
         -i - 1,
-        "The power rule gives −" +
-          (i + 1) +
-          "/x². Substituting 1 gives −" +
-          (i + 1) +
-          ".",
+        `Write 1/x as x⁻¹. The power rule gives −${i + 1}/x², so at 1 the slope is −${i + 1}/1² = ${-i - 1}.`,
         [i + 1, 0, -1],
       ],
       (i) => [
         "Find the critical x-value of x² - " + (2 * i + 4) + "x.",
         i + 2,
-        "Set the derivative 2x - " + (2 * i + 4) + " equal to zero.",
+        `The derivative exists everywhere. Set 2x − ${2 * i + 4} = 0 and solve for x = ${2 * i + 4}/2 = ${i + 2}.`,
         [-i - 2, 2 * i + 4, 0],
       ],
       (i) => [
         "At x = 1, find d/dx of " + (i + 3) + " ln x.",
         i + 3,
-        "The derivative of ln x is 1/x, so the slope at 1 is " +
-          (i + 3) +
-          "/1.",
+        `The derivative of ln x is 1/x. Keep the coefficient and substitute 1 to get ${i + 3}/1 = ${i + 3}.`,
         [0, 1, -i - 3],
       ],
     ],
@@ -219,49 +209,37 @@ export const math: Record<string, Series> = {
       (i) => [
         "At x = 1, find the derivative of x²(x + " + i + ").",
         3 + 2 * i,
-        "Expanding gives x³ + " +
-          i +
-          "x². Its slope at 1 is 3 + " +
-          2 * i +
-          ".",
+        `The product rule gives 2x(x + ${i}) + x². At 1 this is 2(${i + 1}) + 1 = ${3 + 2 * i}.`,
         [2 * (1 + i), 1 + i, 1],
       ],
       (i) => [
         "If y = (2x + " + i + ")², find dy/dx at x = 2.",
         4 * (4 + i),
-        "Apply the chain rule to get 4(2x + " + i + ").",
+        `Multiply the outer derivative by the inner slope 2. At x = 2, dy/dx = 2(4 + ${i}) × 2 = ${4 * (4 + i)}.`,
         [2 * (4 + i), 4 + i, 4 * (2 + i)],
       ],
       (i) => [
         "For f(x) = x³ + " + i + "x², find f″(2).",
         12 + 2 * i,
-        "The second derivative is 6x + " + 2 * i + ".",
+        `Differentiate twice. f′(x) = 3x² + ${2 * i}x and f″(x) = 6x + ${2 * i}. Then f″(2) = 12 + ${2 * i} = ${12 + 2 * i}.`,
         [12 + 4 * i, 6 + 2 * i, 2 * i],
       ],
       (i) => [
         "For f(x) = x e^(" + i + "x), find f′(1) / e^" + i + ".",
         i + 1,
-        "The product rule gives e^(" +
-          i +
-          "x)(1 + " +
-          i +
-          "x). Divide the slope at 1 by the exponential.",
+        `The product rule gives f′(1) = e^${i} + ${i} × e^${i}. Dividing by e^${i} leaves 1 + ${i} = ${i + 1}.`,
         [i, 0, i + 2],
       ],
       (i) => [
         "If f′(3) = " + (i + 1) + ", g(2) = 3 and g′(2) = 4, find (f ∘ g)′(2).",
         4 * (i + 1),
-        "Multiply the outer slope at 3 by the inner slope at 2.",
+        `Use the chain rule at g(2) = 3. Multiply f′(3) by g′(2) to get ${i + 1} × 4 = ${4 * (i + 1)}.`,
         [i + 1, 2 * (i + 1), 3 * (i + 1)],
       ],
       (i) => [
         "Find the y-intercept of the tangent to y = " + i + "x² at x = 1.",
         -i,
-        "The point has height " +
-          i +
-          " and the slope is " +
-          2 * i +
-          ". Subtract the slope from the height.",
+        `The tangent passes through (1, ${i}) with slope ${2 * i}. In y = mx + b, solve for b = ${i} − ${2 * i}(1) = ${-i}.`,
         [i, 2 * i, 0],
       ],
     ],
