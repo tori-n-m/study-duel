@@ -26,7 +26,7 @@ export function scoreLine(g: CardResult) {
   }
   return { label: "Questions", separator: "/", value: g.live?.questions ?? 7 };
 }
-export function downloadResult(name: string, g: CardResult) {
+function renderResult(name: string, g: CardResult) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 720;
@@ -123,6 +123,22 @@ export function downloadResult(name: string, g: CardResult) {
     42,
     lime,
   );
+  return canvas;
+}
+
+export async function shareResult(name: string, g: CardResult) {
+  const canvas = renderResult(name, g);
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png"),
+  );
+  if (!blob) throw Error("Card unavailable");
+  const files = [new File([blob], "study-duel.png", { type: "image/png" })];
+  if (!navigator.canShare({ files })) throw Error("File sharing unavailable");
+  await navigator.share({ files });
+}
+
+export function downloadResult(name: string, g: CardResult) {
+  const canvas = renderResult(name, g);
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");
   link.download = "study-duel.png";

@@ -61,6 +61,24 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const other = await browser.newPage({
     viewport: { width: 375, height: 812 },
   });
+  await other.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", {
+      configurable: true,
+      value: () => true,
+    });
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async ({ files }: ShareData) => {
+        const bitmap = await createImageBitmap(files![0]);
+        document.body.dataset.sharedCard = [
+          files![0].type,
+          bitmap.width,
+          bitmap.height,
+        ].join(" ");
+        bitmap.close();
+      },
+    });
+  });
   await other.goto(await challenge.inputValue());
   await register(other, "playertwo");
   const accept = other.getByRole("button", { name: "Accept duel" });
@@ -125,6 +143,18 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const download = other.waitForEvent("download");
   await other.getByText("Download result card").click();
   expect((await download).suggestedFilename()).toBe("study-duel.png");
+  await other.getByText("Share result card").click();
+  await expect(other.locator("body")).toHaveAttribute(
+    "data-shared-card",
+    "image/png 1200 720",
+  );
+  await other.evaluate(() =>
+    Object.defineProperty(navigator, "canShare", { value: () => false }),
+  );
+  await other.getByText("Share result card").click();
+  await expect(
+    other.getByText(/Download the card to share it manually/),
+  ).toBeVisible();
   const card = await other.locator("body").getAttribute("data-card");
   expect(card).toContain("You");
   expect(card).toContain("Opponent");
