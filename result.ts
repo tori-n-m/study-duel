@@ -1,23 +1,32 @@
-export function downloadResult(
-  name: string,
-  g: {
-    title: string;
-    score: number;
-    opponentScore?: number;
-    rival?: string;
-    live?: {
-      duel: boolean;
-      casual: boolean;
-      level: string;
-      place: number;
-      tied: boolean;
-      players: number;
-      questions: number;
+type CardResult = {
+  title: string;
+  score: number;
+  opponentScore?: number;
+  rival?: string;
+  live?: {
+    duel: boolean;
+    casual: boolean;
+    level: string;
+    place: number;
+    tied: boolean;
+    players: number;
+    questions: number;
+  };
+  delta?: number;
+  streak?: number;
+};
+export function scoreLine(g: CardResult) {
+  const headToHead = g.live ? g.live.duel : g.delta !== undefined;
+  if (headToHead && g.opponentScore !== undefined) {
+    return {
+      label: g.live ? "Opponent" : (g.rival ?? "Opponent"),
+      separator: "–",
+      value: g.opponentScore,
     };
-    delta?: number;
-    streak?: number;
-  },
-) {
+  }
+  return { label: "Questions", separator: "/", value: g.live?.questions ?? 7 };
+}
+export function downloadResult(name: string, g: CardResult) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 720;
@@ -92,18 +101,12 @@ export function downloadResult(
     34,
     lime,
   );
+  const line = scoreLine(g);
   label(name, 76, 377, 49, "white", 470);
-  label(
-    live ? "Questions" : solo ? "Questions" : g.rival!,
-    660,
-    377,
-    49,
-    "white",
-    460,
-  );
+  label(line.label, 660, 377, 49, "white", 460);
   label(String(g.score), 76, 544, 166);
-  label(" / ", 475, 534, 120, "#bcaafe");
-  label(String(live?.questions ?? g.opponentScore ?? 7), 660, 544, 166);
+  label(line.separator, 475, 534, 120, "#bcaafe");
+  label(String(line.value), 660, 544, 166);
   label(
     live
       ? live.casual

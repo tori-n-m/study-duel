@@ -600,6 +600,7 @@ export function Arena({
                       game={{
                         title: room.title,
                         score: me.score,
+                        opponentScore: opponent?.score,
                         delta: me.delta,
                         live: {
                           duel: !!room.duel,
