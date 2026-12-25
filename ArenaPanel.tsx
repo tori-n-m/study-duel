@@ -257,9 +257,11 @@ export function Arena({
                 ? "Ready cancellation unconfirmed. Retrying…"
                 : checkingLeave.current
                   ? "Checking whether you left the lobby…"
-                  : room?.phase === "waiting"
-                    ? "Reconnecting to the lobby…"
-                    : "Reconnecting… The game clock keeps running.",
+                  : room?.invite
+                    ? "Rechecking the invitation…"
+                    : room?.phase === "waiting"
+                      ? "Reconnecting to the lobby…"
+                      : "Reconnecting… The game clock keeps running.",
           );
         } else {
           pendingCancellation.current = null;
@@ -285,8 +287,7 @@ export function Arena({
     waiting = room?.phase === "waiting",
     review = room?.phase === "review";
   useEffect(() => {
-    if (done || busy || (!failures && (room?.invite || (!room && error))))
-      return;
+    if (done || busy || (!failures && !room && error)) return;
     // The server keeps time. Refresh on return instead of polling a sleeping phone.
     let timer: number | undefined;
     let pending = false;
@@ -301,12 +302,14 @@ export function Arena({
         refresh,
         failures
           ? Math.min(8000, 750 * 2 ** Math.min(4, failures - 1))
-          : room
-            ? 900
-            : 0,
+          : room?.invite
+            ? 10000
+            : room
+              ? 900
+              : 0,
       );
     document.addEventListener("visibilitychange", refresh);
-    if (failures) window.addEventListener("online", refresh);
+    if (failures || room?.invite) window.addEventListener("online", refresh);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
@@ -416,7 +419,7 @@ export function Arena({
                   </p>
                 )}
                 {room.invite && room.deadline && (
-                  <p id="inviteCapacity">
+                  <p id="inviteCapacity" role="status">
                     {room.occupancy} of {room.duel ? 2 : 16} players · Lobby
                     closes at{" "}
                     {new Date(room.deadline).toLocaleTimeString(undefined, {

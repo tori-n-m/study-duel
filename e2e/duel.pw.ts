@@ -1330,6 +1330,24 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.getByText("Join duel")).toHaveAccessibleDescription(
     /1 of 2 players.*Lobby closes at.*No Elo change/,
   );
+  await guest.route(
+    "**/api/arena",
+    (route) =>
+      route.fulfill({
+        status: 400,
+        json: { error: "Room full or already started." },
+      }),
+    { times: 1 },
+  );
+  await guest.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(guest.getByRole("alert")).toContainText(
+    "Room full or already started.",
+  );
+  await expect(guest.getByText("Join duel")).toHaveCount(0);
+  await guest.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(guest.getByText("Join duel")).toBeVisible();
   await expect(guest.getByText("Leave lobby")).toHaveCount(0);
   await expect(guest.getByText("Ready to play")).toHaveCount(0);
   await guest.getByText("Join duel").click();
