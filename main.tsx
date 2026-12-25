@@ -7,7 +7,7 @@ import { Arena, MatchHelp } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
 import { RatingHistory } from "./RatingHistory";
 import { Library, DeckBanner, type LibraryPosition } from "./Library";
-import { downloadResult } from "./result";
+import { ResultDownload } from "./ResultDownload";
 import { createRoot } from "react-dom/client";
 import { Fragment, useEffect, useState, useRef } from "react";
 import {
@@ -19,7 +19,6 @@ import {
   BookOpen,
   Infinity as Unlimited,
   Medal,
-  Download,
   CheckCircle2,
   Swords,
   ArrowRight,
@@ -955,13 +954,7 @@ function App() {
                 </h2>
                 <h1>{g.score} / 7</h1>
                 {(!g.ranked || g.delta !== undefined) && (
-                  <button
-                    className="download"
-                    onClick={() => downloadResult(user!.name, g)}
-                  >
-                    <Download size={18} />
-                    Download result card
-                  </button>
+                  <ResultDownload name={user!.name} game={g} />
                 )}
                 {g.delta !== undefined ? (
                   <p>

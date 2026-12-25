@@ -112,9 +112,23 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(page.locator(".deckRecord")).toContainText("Your record · #1");
   await page.getByRole("button", { name: "All players", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(2);
+  await other.getByLabel("Hide player names on card").check();
+  await other.evaluate(() => {
+    const labels: string[] = [];
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      labels.push(args[0]);
+      document.body.dataset.card = JSON.stringify(labels);
+      draw.apply(this, args);
+    };
+  });
   const download = other.waitForEvent("download");
   await other.getByText("Download result card").click();
   expect((await download).suggestedFilename()).toBe("study-duel.png");
+  const card = await other.locator("body").getAttribute("data-card");
+  expect(card).toContain("You");
+  expect(card).toContain("Opponent");
+  expect(card).not.toMatch(/playerone|playertwo/);
   const profile = home.user;
   expect(
     home.decks.find((d: { id: string }) => d.id === "Astronomy").players,
