@@ -188,3 +188,11 @@ it("distinguishes reversed pairs from a single missed clue", () => {
   expect(pairFeedback(prompt, "A / B", null)).toBeNull();
   expect(pairFeedback("Divide", "A / B", "B / A")).toBeNull();
 });
+
+it("ends every generated college algebra walkthrough with the keyed value", () => {
+  for (const card of problems(math["College Algebra"], 200)) {
+    expect(card.why.endsWith(" = " + card.choices[card.answer] + ".")).toBe(
+      true,
+    );
+  }
+});
