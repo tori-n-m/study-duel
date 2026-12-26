@@ -165,7 +165,14 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await page.getByRole("button", { name: "Refresh standings" }).click();
     await expect(page.locator(".deckRecord")).toContainText(expected);
   }
+  await other.getByText("Preview result card").click();
+  const previewCard = other.getByRole("img", { name: /playerone/i });
+  await expect(previewCard).toHaveAccessibleName(/playertwo/i);
   await other.getByLabel("Hide player names on card").check();
+  await expect(previewCard).toHaveCount(0);
+  await expect(
+    other.getByRole("img", { name: /You .*Opponent/ }),
+  ).toHaveJSProperty("naturalWidth", 1200);
   await other.evaluate(() => {
     const labels: string[] = [];
     const draw = CanvasRenderingContext2D.prototype.fillText;

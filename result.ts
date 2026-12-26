@@ -26,7 +26,7 @@ export function scoreLine(g: CardResult) {
   }
   return { label: "Questions", separator: "/", value: g.live?.questions ?? 7 };
 }
-function renderResult(name: string, g: CardResult) {
+export function renderResult(name: string, g: CardResult) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
   canvas.height = 720;
