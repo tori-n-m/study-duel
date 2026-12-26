@@ -783,6 +783,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     await guest.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
   await expect(guest.locator(".knockQuestion")).toBeFocused();
+  await expect(guest.getByText(/Your live rank/)).toHaveCount(0);
   await guest.keyboard.press("Shift+B");
   await expect(guest.locator(".choice").first()).toBeEnabled();
   let attempts = 0;
@@ -824,6 +825,21 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".knockoutUpdate")).toContainText(
     "2 of 2 still in",
   );
+  const letter = await guest.locator("[data-correct=true] b").innerText();
+  for (const [player, choice] of [
+    [guest, "A"],
+    [page, "D"],
+  ] as const) {
+    const place =
+      letter === choice
+        ? "#1"
+        : ["A", "D"].includes(letter)
+          ? "#2"
+          : "Tied for #1";
+    await expect(player.locator(".knockoutUpdate")).toContainText(
+      "Your live rank · " + place + " of 2",
+    );
+  }
   const solution = await guest
     .locator("[data-correct=true] .choiceText")
     .innerText();

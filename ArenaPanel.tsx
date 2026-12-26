@@ -331,6 +331,13 @@ export function Arena({
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
+  const currentPlace =
+    me?.lives && !room?.duel
+      ? 1 + contenders.filter((p) => p.score > me.score).length
+      : undefined;
+  const sharedPlace =
+    currentPlace !== undefined &&
+    contenders.some((p) => p.name !== name && p.score === me?.score);
   const lastLife = contenders.filter((p) => p.lives === 1).length;
   const eliminated =
     review && room ? room.players.filter((p) => p.out === room.index + 1) : [];
@@ -985,6 +992,13 @@ export function Arena({
                     {lastLife > 0 && (
                       <span> · {lastLife} on their last life</span>
                     )}
+                    {currentPlace !== undefined &&
+                      (review || room.index > 0) && (
+                        <span className="block font-semibold">
+                          Your live rank · {sharedPlace ? "Tied for " : ""}#
+                          {currentPlace} of {room.players.length}
+                        </span>
+                      )}
                     {eliminated.length > 0 && (
                       <div>
                         Out on Q{room.index + 1} ·{" "}
