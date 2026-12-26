@@ -552,10 +552,12 @@ function App() {
       B(false);
     }
   }
+  const needsRoundRead = useRef(false);
   async function play(op: string, choice?: number) {
     const g = await api(op, { id: match, index: game?.index, choice }).catch(
       async (error) => {
         if (!game || !["join", "answer", "next"].includes(op)) throw error;
+        needsRoundRead.current = true;
         // A lost response or another tab may have advanced the round. Never repeat a write.
         const latest = await api("view", { id: match }).catch(() => undefined);
         if (
@@ -578,6 +580,7 @@ function App() {
         throw error;
       },
     );
+    needsRoundRead.current = false;
     T(Math.max(0, Math.ceil(g.remaining / 1000)));
     G(g);
     if (g.delta !== undefined) H(await api("home"));
@@ -605,8 +608,15 @@ function App() {
   }
   useEffect(() => {
     if (!recoverRound) return;
+    const visible = () => {
+      if (!document.hidden && navigator.onLine) checkRound();
+    };
     window.addEventListener("online", checkRound);
-    return () => window.removeEventListener("online", checkRound);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      window.removeEventListener("online", checkRound);
+      document.removeEventListener("visibilitychange", visible);
+    };
   }, [recoverRound, game]);
   useEffect(() => {
     if (home || !error) return;
@@ -614,6 +624,8 @@ function App() {
     return () => window.removeEventListener("online", loadHome);
   }, [home, error]);
   useEffect(() => {
+    // A failed write may already be saved. Wait for a fresh server view
+    // before submitting another answer, including the timeout sentinel.
     if (!game?.choices || game.feedback || game.untimed) return;
     const end = Date.now() + game.remaining;
     const timer = setInterval(() => {
@@ -621,7 +633,7 @@ function App() {
       T(Math.max(0, left));
       if (left <= 0 && !pending.current) {
         clearInterval(timer);
-        run(() => play("answer", -1));
+        if (!needsRoundRead.current) run(() => play("answer", -1));
       }
     }, 100);
     return () => clearInterval(timer);
@@ -816,6 +828,7 @@ function App() {
     !g.invite &&
     g.index < 7 &&
     !f &&
+    !recoverRound &&
     !busy &&
     (g.untimed || seconds > 0);
   function chooseByKey(e: React.KeyboardEvent) {
@@ -1123,6 +1136,7 @@ function App() {
                     </p>
                     <button
                       className="primary"
+                      disabled={busy || recoverRound}
                       onClick={() => run(() => play("next"))}
                     >
                       {g.index === 6 ? "See result" : "Next question"}
