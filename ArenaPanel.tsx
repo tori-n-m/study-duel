@@ -782,13 +782,16 @@ export function Arena({
                                         : " · You trail by " + -gap)}
                                 </span>
                                 <strong>
-                                  {room.pick === undefined
-                                    ? "Time’s up."
-                                    : room.pick === room.answer
-                                      ? "Correct!"
-                                      : "You chose " +
-                                        "ABCD"[room.pick] +
-                                        "."}{" "}
+                                  {room.pick === undefined ? (
+                                    "Time’s up."
+                                  ) : room.pick === room.answer ? (
+                                    "Correct!"
+                                  ) : (
+                                    <span className="block font-normal break-words">
+                                      You chose {"ABCD"[room.pick]} ·{" "}
+                                      {room.choices?.[room.pick]}
+                                    </span>
+                                  )}{" "}
                                   Correct answer · {"ABCD"[room.answer]} ·{" "}
                                   {room.choices &&
                                     answerText(

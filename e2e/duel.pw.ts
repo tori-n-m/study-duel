@@ -775,6 +775,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     const correct = await player
       .locator('.choice[aria-pressed="true"][data-correct="true"]')
       .count();
+    if (!correct) {
+      const chosen = await player
+        .locator('[data-wrong="true"] .choiceText')
+        .innerText();
+      await expect(player.locator(".liveFeedback")).toContainText(
+        "You chose " + (player === guest ? "A" : "D") + " · " + chosen,
+      );
+    }
     await expect(player.locator(".roundImpact")).toHaveText(
       correct ? "+1 point" : "Life lost · 2 lives left",
     );
