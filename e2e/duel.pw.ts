@@ -314,11 +314,27 @@ test("imports glossary text, edits a question and practices without rating chang
       await expect(panel.locator(".cardHint li")).toHaveCount(4);
       await expect(panel.locator(".cardAnswer")).toHaveCount(0);
     }
+    if (i === 0) {
+      await panel.locator("h3").press("Space");
+      await expect(panel.locator(".cardAnswer")).toBeFocused();
+      await page.keyboard.press("Shift+2");
+      await expect(panel.locator(".cardAnswer")).toBeFocused();
+      await page.keyboard.press("1");
+      continue;
+    }
+    if (i === 1) {
+      await page.keyboard.press("Space");
+      await expect(panel.locator(".cardAnswer")).toBeFocused();
+      await page.keyboard.press("2");
+      await expect(panel.getByRole("progressbar")).toHaveAttribute(
+        "value",
+        "1",
+      );
+      continue;
+    }
     await panel.getByText("Show answer").click();
     await expect(panel.locator(".cardAnswer")).toBeFocused();
-    await panel
-      .getByText(i === 0 ? "Study again" : "Got it", { exact: true })
-      .click();
+    await panel.getByText("Got it", { exact: true }).click();
   }
   await expect(panel.getByText("All 7 cards learned")).toBeFocused();
   await panel.getByText("Undo last card").click();

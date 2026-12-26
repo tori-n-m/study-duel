@@ -391,7 +391,30 @@ function Flashcards({
     advance(turn + 1);
   }
   return (
-    <section className="retryPanel flashStudy" aria-label="Flashcards">
+    <section
+      className="retryPanel flashStudy"
+      aria-label="Flashcards"
+      onKeyDown={(e) => {
+        if (
+          !card ||
+          e.defaultPrevented ||
+          e.ctrlKey ||
+          e.altKey ||
+          e.metaKey ||
+          e.shiftKey ||
+          e.nativeEvent.isComposing ||
+          (e.target as Element).closest("button, summary")
+        )
+          return;
+        if (!shown && e.key === " ") {
+          e.preventDefault();
+          if (!e.repeat) reveal(true);
+        } else if (shown && (e.key === "1" || e.key === "2")) {
+          e.preventDefault();
+          if (!e.repeat) mark(e.key === "1");
+        }
+      }}
+    >
       <small>Self-check · No Elo change</small>
       <progress
         aria-label="Cards learned"
@@ -401,7 +424,12 @@ function Flashcards({
       {card ? (
         <div key={turn}>
           <small>
-            {items.length - queue.length} of {items.length} learned
+            <span>
+              {items.length - queue.length} of {items.length} learned
+            </span>
+            <span className="hidden sm:block">
+              {shown ? "1 to repeat · 2 to mark learned" : "Space to reveal"}
+            </span>
           </small>
           <h3 tabIndex={-1} ref={focusQuestion}>
             {card.prompt}
@@ -423,14 +451,24 @@ function Flashcards({
                 {card.why && <p>{card.why}</p>}
               </section>
               <div className="cardActions">
-                <button onClick={() => mark(true)}>Study again</button>
-                <button className="primary" onClick={() => mark(false)}>
+                <button aria-keyshortcuts="1" onClick={() => mark(true)}>
+                  Study again
+                </button>
+                <button
+                  aria-keyshortcuts="2"
+                  className="primary"
+                  onClick={() => mark(false)}
+                >
                   Got it
                 </button>
               </div>
             </>
           ) : (
-            <button className="primary" onClick={() => reveal(true)}>
+            <button
+              aria-keyshortcuts="Space"
+              className="primary"
+              onClick={() => reveal(true)}
+            >
               Show answer
             </button>
           )}
