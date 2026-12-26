@@ -1005,6 +1005,15 @@ function App() {
                     </span>
                   )}
                 </div>
+                <span
+                  className="sr-only answerWarning"
+                  role="status"
+                  aria-atomic="true"
+                >
+                  {accepting && !g.untimed && seconds <= 5
+                    ? "Five seconds or less to answer."
+                    : ""}
+                </span>
                 {!g.untimed && (
                   <progress
                     aria-label="Seconds remaining"

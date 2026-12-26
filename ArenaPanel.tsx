@@ -683,6 +683,15 @@ export function Arena({
                         {Math.ceil(remaining / 1000)}s
                       </span>
                     </div>
+                    <span
+                      className="sr-only answerWarning"
+                      role="status"
+                      aria-atomic="true"
+                    >
+                      {accepting && !busy && remaining <= 5000
+                        ? "Five seconds or less to answer."
+                        : ""}
+                    </span>
                     <progress
                       className="liveTime"
                       data-urgent={!review && remaining <= 5000}

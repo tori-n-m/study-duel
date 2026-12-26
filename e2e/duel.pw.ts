@@ -552,6 +552,18 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   ).json();
   expect(game.untimed).toBe(false);
   expect(game.remaining).toBe(15000);
+  await page.route(
+    "**/api/view",
+    (route) => route.fulfill({ json: { ...game, remaining: 5900 } }),
+    { times: 1 },
+  );
+  await page.goto("/");
+  await page.goto("/#" + id);
+  await page.reload();
+  const warning = page.locator(".answerWarning");
+  await expect(warning).toHaveText("Five seconds or less to answer.");
+  await page.locator(".choice").first().click();
+  await expect(warning).toBeEmpty();
   await page.goto("/");
   await page
     .getByRole("button", { name: "Resume unfinished rounds (2)" })
