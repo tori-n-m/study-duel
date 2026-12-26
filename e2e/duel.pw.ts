@@ -130,6 +130,41 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(page.locator(".deckRecord")).toContainText("Your record · #1");
   await page.getByRole("button", { name: "All players", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(2);
+  for (const [points, correct, place, expected] of [
+    [2, 4, 2, "1 point behind first place"],
+    [3, 4, 2, "Level on points"],
+    [3, 5, 1, "Tied for first"],
+  ] as const) {
+    await page.route(
+      "**/api/board",
+      (route) =>
+        route.fulfill({
+          json: [
+            {
+              player: "playertwo",
+              wins: 1,
+              draws: 0,
+              played: 2,
+              correct: 5,
+              points: 3,
+              place: 1,
+            },
+            {
+              player: "playerone",
+              wins: points === 3 ? 1 : 0,
+              draws: points === 3 ? 0 : 2,
+              played: 2,
+              correct,
+              points,
+              place,
+            },
+          ],
+        }),
+      { times: 1 },
+    );
+    await page.getByRole("button", { name: "Refresh standings" }).click();
+    await expect(page.locator(".deckRecord")).toContainText(expected);
+  }
   await other.getByLabel("Hide player names on card").check();
   await other.evaluate(() => {
     const labels: string[] = [];

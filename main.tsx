@@ -148,9 +148,24 @@ function Board({ deck, name }: { deck: string; name: string }) {
     };
   }, [deck, attempt, friendsOnly]);
   const mine = rows?.find((row) => row.player === name);
+  const gap = rows?.length && mine ? rows[0].points - mine.points : 0;
+  const sharedFirst = rows?.[1]?.place === 1;
   return (
     <div>
-      <h2>Deck standings</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2>Deck standings</h2>
+        <button
+          type="button"
+          className="underline py-2 text-sm font-bold"
+          disabled={!rows}
+          onClick={() => {
+            set(undefined);
+            retry((n) => n + 1);
+          }}
+        >
+          Refresh standings
+        </button>
+      </div>
       <div className="ratingFilters" role="group" aria-label="Standings scope">
         {["All players", "Friends and me"].map((label, i) => (
           <button
@@ -202,6 +217,19 @@ function Board({ deck, name }: { deck: string; name: string }) {
           {mine && (
             <div className="deckRecord">
               <strong>Your record · #{mine.place}</strong>
+              {rows.length > 1 && (
+                <span className="font-semibold" role="status">
+                  {mine.place === 1
+                    ? sharedFirst
+                      ? "Tied for first"
+                      : "You’re in first place"
+                    : gap === 0
+                      ? "Level on points · Accuracy decides first place"
+                      : gap +
+                        (gap === 1 ? " point" : " points") +
+                        " behind first place"}
+                </span>
+              )}
               <span>
                 {mine.wins}W · {mine.draws}D ·{" "}
                 {mine.played - mine.wins - mine.draws}L · {mine.points} pts ·{" "}
