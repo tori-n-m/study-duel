@@ -1,3 +1,4 @@
+import { useHistorySubject } from "./RatingHistory";
 import { linkInvitation, parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
@@ -197,9 +198,11 @@ export function PhoneJoin() {
   const [format, filterHistory] = useState("All");
   const recent = profile.history ?? [];
   const mixed = recent.some((g) => g.duel) && recent.some((g) => !g.duel);
+  const { subject, picker } = useHistorySubject(recent);
   const visibleGames = recent.filter(
     (g) =>
-      format === "All" || !mixed || Boolean(g.duel) === (format === "Duels"),
+      (!subject || g.title === subject) &&
+      (format === "All" || !mixed || Boolean(g.duel) === (format === "Duels")),
   );
   const formatChange = visibleGames.reduce(
     (sum, g) => sum + g.after - g.before,
@@ -365,12 +368,14 @@ export function PhoneJoin() {
                   ))}
                 </div>
               )}
+              {picker}
               <small role="status">
+                {!visibleGames.length && "No games match both filters. "}
                 {visibleGames.length} of {recent.length} recent{" "}
                 {recent.length === 1 ? "game" : "games"} · newest first
-                {mixed && format !== "All" && (
+                {(subject || (mixed && format !== "All")) && (
                   <span className="block">
-                    {format} ·{" "}
+                    {mixed && format !== "All" ? format : "Selected games"} ·{" "}
                     <b data-gain={Math.sign(formatChange)}>
                       {formatChange > 0 ? "+" : ""}
                       {formatChange} Elo

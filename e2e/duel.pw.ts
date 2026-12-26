@@ -218,6 +218,14 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   });
   await page.getByRole("button", { name: /Rating history/ }).click();
   const formats = ratings.getByLabel("Filter competitive results");
+  const subjectFilter = ratings.getByLabel("Filter results by subject");
+  await subjectFilter.selectOption("Physics");
+  await expect(ratings.getByRole("status")).toContainText("-6 Elo");
+  await formats.selectOption("Live duels");
+  await expect(ratings.getByRole("status")).toContainText(
+    "No games match both filters.",
+  );
+  await subjectFilter.selectOption("");
   await formats.selectOption("Knockout");
   await expect(ratings.locator(".rankEntry")).toHaveCount(1);
   await expect(ratings.getByRole("status")).toContainText("-6 Elo");
@@ -1885,7 +1893,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                   tied: 1,
                 },
                 {
-                  title: "Algebra",
+                  title: "Chemistry",
                   duel: 0,
                   before: 1000,
                   after: 992,
@@ -1957,6 +1965,12 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   }
   await history.getByRole("button", { name: "All" }).click();
   await expect(history.locator("li")).toHaveCount(2);
+  await history
+    .getByLabel("Filter results by subject")
+    .selectOption("Chemistry");
+  await expect(history.locator("li")).toHaveCount(1);
+  await expect(history.getByRole("status")).toContainText("-8 Elo");
+  await expect(history.locator("summary")).toContainText("+4 Elo");
   expect(await history.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );

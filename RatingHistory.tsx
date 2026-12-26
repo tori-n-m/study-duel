@@ -1,5 +1,29 @@
 import { useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
+export function useHistorySubject(rows: { title: string }[]) {
+  const [selected, choose] = useState("");
+  const titles = [...new Set(rows.map((row) => row.title))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const subject =
+    titles.length > 1 && titles.includes(selected) ? selected : "";
+  const picker = titles.length > 1 && (
+    <select
+      aria-label="Filter results by subject"
+      className="w-full min-w-0 rounded-lg border p-3 mb-2 font-bold"
+      value={subject}
+      onChange={(e) => choose(e.target.value)}
+    >
+      <option value="">All subjects</option>
+      {titles.map((title) => (
+        <option key={title} value={title}>
+          {title}
+        </option>
+      ))}
+    </select>
+  );
+  return { subject, picker, reset: () => choose("") };
+}
 type Report = {
   user: { name: string; rating: number; games: number; streak: number };
   history: {
@@ -33,14 +57,18 @@ export function RatingHistory({
   const category = (row: Report["history"][number]) =>
     !row.place ? "On-demand duels" : row.duel ? "Live duels" : "Knockout";
   const formats = [...new Set(history.map(category))];
+  const { subject, picker, reset } = useHistorySubject(history);
   const shown = history.filter(
-    (row) => format === "All formats" || category(row) === format,
+    (row) =>
+      (!subject || row.title === subject) &&
+      (format === "All formats" || category(row) === format),
   );
   const change = shown.reduce((sum, row) => sum + row.after - row.before, 0);
   const request = useRef(0);
   async function load() {
     const id = ++request.current;
     chooseFormat("All formats");
+    reset();
     set(undefined);
     fail(false);
     try {
@@ -125,7 +153,9 @@ export function RatingHistory({
                       ))}
                     </select>
                   )}
+                  {picker}
                   <small role="status">
+                    {!shown.length && "No games match both filters. "}
                     {shown.length} of the last {history.length}{" "}
                     {history.length === 1 ? "game" : "games"} ·{" "}
                     {change > 0 ? "+" : ""}
