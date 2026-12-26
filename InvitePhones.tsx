@@ -59,8 +59,10 @@ export function InvitePhones({
     }
   }
   const dialog = useRef<HTMLDialogElement>(null);
+  const invitationRevision = useRef(0);
   useEffect(() => {
     let active = true;
+    const revision = invitationRevision.current;
     if (online)
       void api("joinSettings", { action: "status" })
         .then((data) => {
@@ -69,13 +71,14 @@ export function InvitePhones({
         .catch(() => {});
     api("enablePhones", { code, online, lookupOnly: true })
       .then((data) => {
-        if (active && data) set(data as Invite);
+        if (active && revision === invitationRevision.current && data)
+          set(data as Invite);
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [code, api]);
+  }, [code, online, api]);
   const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
   const [closing, closePending] = useState(false);
@@ -95,11 +98,36 @@ export function InvitePhones({
     }
   }
   async function enable(temporary = false) {
+    invitationRevision.current++;
     tell("Connecting…");
     try {
       set((await api("enablePhones", { code, online, temporary })) as Invite);
       tell("");
     } catch (error) {
+      if (
+        error instanceof TypeError ||
+        error instanceof SyntaxError ||
+        (error as Error)?.name === "TimeoutError"
+      ) {
+        // The invitation may already exist. Only look it up, never repeat activation.
+        try {
+          const current = (await api("enablePhones", {
+            code,
+            online,
+            lookupOnly: true,
+          })) as Invite | null;
+          if (current) {
+            set(current);
+            tell("Invitation recovered.");
+            return;
+          }
+        } catch {
+          tell(
+            "Couldn’t confirm whether joining is enabled. Reopen this lobby to check before trying again.",
+          );
+          return;
+        }
+      }
       if (error instanceof Error && error.message.startsWith("ngrok:"))
         return tell(error.message);
       tell(
@@ -139,6 +167,7 @@ export function InvitePhones({
               className="block underline"
               disabled={busy}
               onClick={async () => {
+                invitationRevision.current++;
                 closePending(true);
                 tell("Closing invitation…");
                 try {

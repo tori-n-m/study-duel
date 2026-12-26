@@ -947,7 +947,17 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.getByText("Live Knockout").click();
   await register(page, "phonehost");
   await page.getByText("Live Knockout", { exact: false }).first().click();
+  let activations = 0;
+  await page.route("**/api/enablePhones", async (route) => {
+    if (route.request().postDataJSON().lookupOnly) return route.continue();
+    activations++;
+    await route.fetch();
+    await route.abort();
+  });
   await page.getByText("Enable phone joining").click();
+  await expect(page.getByText("Invitation recovered.")).toBeVisible();
+  expect(activations).toBe(1);
+  await page.unroute("**/api/enablePhones");
   await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
   const pin = await page.locator(".phoneInvite output").innerText();
   await page.reload();
