@@ -1,4 +1,4 @@
-import { knockoutFinish, knockoutStanding } from "./roundSummary";
+import { duelOutlook, knockoutFinish, knockoutStanding } from "./roundSummary";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { ResultDownload } from "./ResultDownload";
 
@@ -366,6 +366,7 @@ export function Arena({
     : undefined;
   const gap = me && opponent ? me.score - opponent.score : 0;
   const left = room ? 7 - room.index - Number(review) : 0;
+  const outlook = opponent ? duelOutlook(gap, left) : "";
   const pendingPlayers = waiting
     ? room.players.slice(1).filter((p) => !p.ready)
     : [];
@@ -1028,7 +1029,17 @@ export function Arena({
                 {me && opponent && !waiting && !done && (
                   <div className="duelUpdate" role="status" aria-atomic="true">
                     <strong>
-                      {gap === 0 ? "Tied" : gap > 0 ? "You lead" : "You trail"}{" "}
+                      {left === 0
+                        ? gap === 0
+                          ? "Draw"
+                          : gap > 0
+                            ? "You won"
+                            : "You lost"
+                        : gap === 0
+                          ? "Tied"
+                          : gap > 0
+                            ? "You lead"
+                            : "You trail"}{" "}
                       {me.score}–{opponent.score}
                     </strong>
                     {" · "}
@@ -1037,6 +1048,9 @@ export function Arena({
                       : left === 1
                         ? "Last question"
                         : left + " questions left"}
+                    {outlook && (
+                      <span className="block font-semibold">{outlook}</span>
+                    )}
                   </div>
                 )}
                 {!room.duel && !waiting && !done && (

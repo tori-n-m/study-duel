@@ -61,3 +61,18 @@ export function knockoutStanding(
   }
   return { place, tied };
 }
+
+export function duelOutlook(gap: number, left: number) {
+  if (left <= 0) return "";
+  if (left === 1 && gap === 0)
+    return "If only one player answers correctly, they win. Otherwise it’s a draw.";
+  if (gap === left)
+    return left === 1
+      ? "A correct answer secures the win."
+      : "One more correct answer secures the win.";
+  if (-gap === left)
+    return left === 1
+      ? "You can draw if you answer correctly and your opponent misses."
+      : "You can draw if you get every remaining question right and your opponent misses them all.";
+  return "";
+}

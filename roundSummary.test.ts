@@ -1,5 +1,10 @@
 import { it, expect } from "vitest";
-import { roundSummary, knockoutFinish, knockoutStanding } from "./roundSummary";
+import {
+  duelOutlook,
+  roundSummary,
+  knockoutFinish,
+  knockoutStanding,
+} from "./roundSummary";
 const hit = { correct: true, selected: "A" },
   miss = { correct: false, selected: "B" },
   timeout = { correct: false, selected: null };
@@ -46,4 +51,21 @@ it("Knockout placement stays fixed as survivors take more turns", () => {
   players[3] = { ...players[3], out: 5 };
   players[3].score = 2;
   expect(knockoutStanding(players, me)).toEqual({ place: 3, tied: true });
+});
+
+it("explains live duel outcomes only when a draw or win is on the line", () => {
+  expect(duelOutlook(0, 1)).toContain("draw");
+  expect(duelOutlook(1, 1)).toContain("secures the win");
+  expect(duelOutlook(-1, 1)).toContain("opponent misses");
+  expect(duelOutlook(-2, 2)).toContain("every remaining question");
+  expect(duelOutlook(2, 2)).toContain("One more");
+  for (const [gap, left] of [
+    [0, 7],
+    [1, 2],
+    [-2, 1],
+    [2, 1],
+    [0, 0],
+    [-1, 0],
+  ])
+    expect(duelOutlook(gap, left)).toBe("");
 });
