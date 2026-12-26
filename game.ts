@@ -135,7 +135,7 @@ export function selectRound(
   const mix = ["Easy", "Medium", "Hard", "Medium", "Easy", "Hard", "Medium"];
   // Keep the closest available mix without repeating cards ahead of fresh ones.
   const remaining = [...mix];
-  const families = new Set<string>();
+  const families = new Map<string, number>();
   for (let i = 0; i < 7 && fresh.length; i++) {
     if (i === 5) fresh.splice(0, fresh.length, ...shuffle(fresh));
     const slot = remaining.findIndex((level) =>
@@ -144,13 +144,24 @@ export function selectRound(
     const desired = slot < 0 ? undefined : remaining.splice(slot, 1)[0];
     const fits = (item: (typeof fresh)[number]) =>
       !desired || item.card.level === desired;
-    let at = fresh.findIndex(
-      (q) => fits(q) && (!q.card.family || !families.has(q.card.family)),
-    );
-    if (at < 0) at = fresh.findIndex(fits);
-    const [item] = fresh.splice(Math.max(0, at), 1);
+    // When every available template has appeared, spread repeats evenly.
+    // Keep the existing difficulty order as the tie breaker.
+    const uses = (card: Card) =>
+      card.family ? (families.get(card.family) ?? 0) : 0;
+    let at = 0,
+      fewest = Infinity;
+    for (const [index, candidate] of fresh.entries()) {
+      if (!fits(candidate)) continue;
+      const count = uses(candidate.card);
+      if (count < fewest) {
+        at = index;
+        fewest = count;
+        if (!count) break;
+      }
+    }
+    const [item] = fresh.splice(at, 1);
     selected.push(item);
-    if (item.card.family) families.add(item.card.family);
+    if (item.card.family) families.set(item.card.family, fewest + 1);
   }
   // Reuse the oldest card within each missing tier before falling back to any tier.
   for (const level of remaining) {

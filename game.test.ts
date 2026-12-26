@@ -77,3 +77,24 @@ it("loads the sample statistics glossary shipped with the project", async () => 
     glossary(await readFile("examples/statistics.csv", "utf8"), "csv"),
   ).toHaveLength(10);
 });
+
+it("balances fresh templates when a difficulty has fewer than seven families", () => {
+  const pool = Array.from({ length: 18 }, (_, i) => ({
+    card: {
+      prompt: String(i),
+      choices: ["a", "b", "c", "d"],
+      answer: 0,
+      why: "Example",
+      family: String(Math.floor(i / 6)),
+      level: "Hard" as const,
+    },
+    difficulty: 1000 + i,
+  }));
+  for (let pass = 0; pass < 12; pass++) {
+    const round = selectRound(pool, 1000);
+    const counts = ["0", "1", "2"].map(
+      (family) => round.filter((card) => card.family === family).length,
+    );
+    expect(counts.sort()).toEqual([2, 2, 3]);
+  }
+});
