@@ -1571,9 +1571,11 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.locator(".liveMode.random")).toHaveAccessibleDescription(
     /Our solar system.*Mixed.*15s per question.*Casual.*Elo stays the same/,
   );
+  let creations = 0;
   await page.route("**/api/arena", async (route) => {
     if (route.request().postDataJSON()?.action !== "create")
       return route.continue();
+    creations++;
     await route.fetch();
     await route.abort();
   });
@@ -1583,8 +1585,14 @@ test("casual live duel invites a friend and online mode isolates the game server
     "Couldn’t confirm your lobby",
   );
   await expect(page.locator(".liveMode")).toHaveCount(0);
-  await page.getByRole("button", { name: "Check existing lobby" }).click();
+  const checkLobby = page.getByRole("button", { name: "Check existing lobby" });
+  await expect(checkLobby).toHaveAccessibleDescription(/won’t create a lobby/);
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(checkLobby).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.getByRole("alert")).toContainText("Resume it below");
+  await expect(checkLobby).toHaveCount(0);
+  expect(creations).toBe(1);
   await page.unroute("**/api/arena");
   await page.getByRole("link", { name: /Resume duel/ }).click();
   await page.getByText("Enable online joining").click();

@@ -803,6 +803,28 @@ function App() {
     if (error) alertRef.current?.focus();
   }, [error]);
   const [unconfirmed, checkLobby] = useState(false);
+  useEffect(() => {
+    if (!unconfirmed || page !== "home" || !user || busy) return;
+    const reconnect = () => void run(() => recoverLobby());
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [unconfirmed, page, user?.name, busy]);
+  const lobbyCheck = (
+    <div>
+      <p id="checkLobbyHelp">
+        Check whether you already joined a live game. This won’t create a lobby
+        or start a search.
+      </p>
+      <button
+        className="primary"
+        disabled={busy}
+        aria-describedby="checkLobbyHelp"
+        onClick={() => run(() => recoverLobby())}
+      >
+        {busy ? "Checking lobby…" : "Check existing lobby"}
+      </button>
+    </div>
+  );
   async function recoverLobby(original?: unknown) {
     const latest = await api("home").catch(() => undefined);
     if (!latest || latest.user?.name !== user?.name) {
@@ -1380,62 +1402,54 @@ function App() {
                       ? "Casual · Elo stays the same."
                       : "Competitive · Your result affects Elo."}
                   </p>
-                  {unconfirmed ? (
-                    <button
-                      className="primary"
-                      disabled={busy}
-                      onClick={() => run(() => recoverLobby())}
-                    >
-                      {busy ? "Checking lobby…" : "Check existing lobby"}
-                    </button>
-                  ) : (
-                    ["create", "random"].map((action) => (
-                      <button
-                        key={action}
-                        className={"mode liveMode " + action}
-                        aria-describedby="liveRules"
-                        disabled={busy}
-                        onClick={() => {
-                          if (!user) return P("login");
-                          run(async () => {
-                            try {
-                              const { code } = await api("arena", {
-                                action,
-                                deck: selected.id,
-                                level,
-                                duel,
-                                casual,
-                              });
-                              location.href = "/?room=" + code;
-                            } catch (error) {
-                              await recoverLobby(error);
-                            }
-                          });
-                        }}
-                      >
-                        {action === "random" ? <Shuffle /> : <Users />}
-                        <div>
-                          {action === "random"
-                            ? "Random battle"
-                            : duel
-                              ? "Host live duel"
-                              : "Host Live Knockout"}
-                          <small>
-                            {action === "random"
-                              ? [
-                                  casual ? "Casual" : "Competitive",
-                                  duel ? "Duel" : "Knockout",
+                  {unconfirmed
+                    ? lobbyCheck
+                    : ["create", "random"].map((action) => (
+                        <button
+                          key={action}
+                          className={"mode liveMode " + action}
+                          aria-describedby="liveRules"
+                          disabled={busy}
+                          onClick={() => {
+                            if (!user) return P("login");
+                            run(async () => {
+                              try {
+                                const { code } = await api("arena", {
+                                  action,
+                                  deck: selected.id,
                                   level,
-                                ].join(" · ")
+                                  duel,
+                                  casual,
+                                });
+                                location.href = "/?room=" + code;
+                              } catch (error) {
+                                await recoverLobby(error);
+                              }
+                            });
+                          }}
+                        >
+                          {action === "random" ? <Shuffle /> : <Users />}
+                          <div>
+                            {action === "random"
+                              ? "Random battle"
                               : duel
-                                ? "Invite a friend by code or link"
-                                : "Invite friends by code or link"}
-                          </small>
-                        </div>
-                        <ArrowRight />
-                      </button>
-                    ))
-                  )}
+                                ? "Host live duel"
+                                : "Host Live Knockout"}
+                            <small>
+                              {action === "random"
+                                ? [
+                                    casual ? "Casual" : "Competitive",
+                                    duel ? "Duel" : "Knockout",
+                                    level,
+                                  ].join(" · ")
+                                : duel
+                                  ? "Invite a friend by code or link"
+                                  : "Invite friends by code or link"}
+                            </small>
+                          </div>
+                          <ArrowRight />
+                        </button>
+                      ))}
                   <MatchHelp casual={casual} />
                 </section>
               )}
@@ -1537,6 +1551,7 @@ function App() {
                 </button>
               </div>
             )}
+            {unconfirmed && lobbyCheck}
             {home.room && (
               <a className="resumeKnockout" href={"/?room=" + home.room.code}>
                 <Swords />
