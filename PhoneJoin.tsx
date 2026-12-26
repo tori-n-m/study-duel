@@ -223,6 +223,34 @@ export function PhoneJoin() {
     preview?.pin === pin &&
     preview.occupancy >= preview.capacity &&
     pin !== profile.resume;
+  async function checkMembership() {
+    // A dropped reply can leave the player in a real lobby.
+    // Look up membership before letting them queue a second time.
+    const latest = await post("phone", {
+      action: "profile",
+    }).catch(() => undefined);
+    setUnconfirmed(!latest);
+    if (!latest) {
+      queueWarn(
+        "Connection lost. Check for an existing lobby before searching again.",
+      );
+    } else if (latest.resume) {
+      remember(latest);
+      chooseRandom(false);
+      queueWarn("");
+    } else if (unconfirmed)
+      queueWarn("No active lobby found. You can search again.");
+    lock(undefined);
+  }
+  useEffect(() => {
+    if (!unconfirmed || busy || !random || player) return;
+    const reconnect = () => {
+      lock("queue");
+      void checkMembership();
+    };
+    window.addEventListener("online", reconnect, { once: true });
+    return () => window.removeEventListener("online", reconnect);
+  }, [unconfirmed, busy, random, player]);
   async function enter(action: "enter" | "resume", nickname?: string) {
     lock("join");
     warn("");
@@ -709,181 +737,174 @@ export function PhoneJoin() {
                   } catch (err) {
                     queueWarn((err as Error).message);
                   }
-                // A dropped reply can leave the player in a real lobby.
-                // Look up membership before letting them queue a second time.
-                const latest = await post("phone", {
-                  action: "profile",
-                }).catch(() => undefined);
-                setUnconfirmed(!latest);
-                if (!latest) {
-                  queueWarn(
-                    "Connection lost. Check for an existing lobby before searching again.",
-                  );
-                } else if (latest.resume) {
-                  remember(latest);
-                  chooseRandom(false);
-                  queueWarn("");
-                } else if (unconfirmed)
-                  queueWarn("No active lobby found. You can search again.");
-                lock(undefined);
+                await checkMembership();
               }}
             >
               <h2>Random battle</h2>
-              <input
-                type="search"
-                placeholder="Search subjects"
-                aria-label="Search subjects"
-                autoComplete="off"
-                disabled={!!busy}
-                value={subjectQuery}
-                onChange={(e) => searchSubjects(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    if (selectedSubject) {
-                      chooseSubject(selectedSubject.id);
-                      e.currentTarget.form
-                        ?.querySelector<HTMLSelectElement>(
-                          'select[name="deck"]',
-                        )
-                        ?.focus();
-                    }
-                  }
-                }}
-              />
-              <small role="status">
-                {subjectQuery.trim() &&
-                  (subjects.length
-                    ? subjects.length +
-                      (subjects.length === 1
-                        ? " subject found"
-                        : " subjects found")
-                    : "No matching subjects. Try a shorter search.")}
-              </small>
-              <label>
-                Subject
-                <select
-                  disabled={!!busy || !selectedSubject}
-                  name="deck"
-                  value={selectedSubject?.id ?? ""}
-                  onChange={(e) => chooseSubject(e.target.value)}
-                >
-                  {!selectedSubject && <option value="">No matches</option>}
-                  {subjects.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {favorites.includes(d.id) && "★ "}
-                      {d.title.toLowerCase().includes(d.id.toLowerCase())
-                        ? d.title
-                        : d.id + " · " + d.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {selectedSubject && (
-                <button
-                  type="button"
-                  className="localLink min-h-11"
-                  disabled={!!busy || unconfirmed}
-                  aria-pressed={favorites.includes(selectedSubject.id)}
-                  onClick={() => {
-                    chooseSubject(selectedSubject.id);
-                    toggleFavorite(selectedSubject.id);
-                  }}
-                >
-                  <span aria-hidden="true">
-                    {favorites.includes(selectedSubject.id) ? "★" : "☆"}
-                  </span>{" "}
-                  Favorite on this browser
-                </button>
-              )}
-              {temporaryFavorites && (
-                <small role="status">
-                  Favorites are temporary because browser storage is
-                  unavailable.
-                </small>
-              )}
-              <label>
-                Difficulty
-                <select
+              <div hidden={unconfirmed}>
+                <input
+                  type="search"
+                  placeholder="Search subjects"
+                  aria-label="Search subjects"
+                  autoComplete="off"
                   disabled={!!busy}
-                  name="level"
-                  value={difficulty}
-                  onChange={(e) => chooseDifficulty(e.target.value)}
-                >
-                  {levels.map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-              <fieldset disabled={!!busy}>
-                <legend>Format</legend>
-                <div className="playSwitcher">
+                  value={subjectQuery}
+                  onChange={(e) => searchSubjects(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      if (selectedSubject) {
+                        chooseSubject(selectedSubject.id);
+                        e.currentTarget.form
+                          ?.querySelector<HTMLSelectElement>(
+                            'select[name="deck"]',
+                          )
+                          ?.focus();
+                      }
+                    }
+                  }}
+                />
+                <small role="status">
+                  {subjectQuery.trim() &&
+                    (subjects.length
+                      ? subjects.length +
+                        (subjects.length === 1
+                          ? " subject found"
+                          : " subjects found")
+                      : "No matching subjects. Try a shorter search.")}
+                </small>
+                <label>
+                  Subject
+                  <select
+                    disabled={!!busy || !selectedSubject}
+                    name="deck"
+                    value={selectedSubject?.id ?? ""}
+                    onChange={(e) => chooseSubject(e.target.value)}
+                  >
+                    {!selectedSubject && <option value="">No matches</option>}
+                    {subjects.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {favorites.includes(d.id) && "★ "}
+                        {d.title.toLowerCase().includes(d.id.toLowerCase())
+                          ? d.title
+                          : d.id + " · " + d.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {selectedSubject && (
                   <button
                     type="button"
-                    aria-pressed={duel}
+                    className="localLink min-h-11"
+                    disabled={!!busy || unconfirmed}
+                    aria-pressed={favorites.includes(selectedSubject.id)}
                     onClick={() => {
-                      queueWarn("");
-                      chooseDuel(true);
+                      chooseSubject(selectedSubject.id);
+                      toggleFavorite(selectedSubject.id);
                     }}
                   >
-                    <Swords size={17} />
-                    Duel
+                    <span aria-hidden="true">
+                      {favorites.includes(selectedSubject.id) ? "★" : "☆"}
+                    </span>{" "}
+                    Favorite on this browser
                   </button>
-                  <button
-                    type="button"
-                    aria-pressed={!duel}
-                    onClick={() => {
-                      queueWarn("");
-                      chooseDuel(false);
-                    }}
-                  >
-                    <Users size={17} />
-                    Knockout
-                  </button>
-                </div>
-              </fieldset>
-              <fieldset disabled={!!busy}>
-                <legend>Stakes</legend>
-                <div className="playSwitcher">
-                  <button
-                    type="button"
-                    aria-pressed={casual}
-                    onClick={() => {
-                      queueWarn("");
-                      chooseCasual(true);
-                    }}
-                  >
-                    <Shield size={17} />
-                    Casual
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={!casual}
-                    onClick={() => {
-                      queueWarn("");
-                      chooseCasual(false);
-                    }}
-                  >
-                    <Trophy size={17} />
-                    Competitive
-                  </button>
-                </div>
-              </fieldset>
-              <div className="battleBrief" role="status" id="queueRules">
-                {selectedSubject && !unconfirmed && (
-                  <span className="block font-semibold">
-                    {selectedSubject.title} · {difficulty}
-                  </span>
                 )}
-                <strong>
-                  {casual
-                    ? "Casual · No Elo change"
-                    : "Competitive · Elo at stake"}
-                </strong>
-                {duel
-                  ? "1 vs 1 · Get the most right in seven questions."
-                  : "2–16 players · Three lives. A miss or timeout costs a life. Up to seven questions."}
+                {temporaryFavorites && (
+                  <small role="status">
+                    Favorites are temporary because browser storage is
+                    unavailable.
+                  </small>
+                )}
+                <label>
+                  Difficulty
+                  <select
+                    disabled={!!busy}
+                    name="level"
+                    value={difficulty}
+                    onChange={(e) => chooseDifficulty(e.target.value)}
+                  >
+                    {levels.map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+                <fieldset disabled={!!busy}>
+                  <legend>Format</legend>
+                  <div className="playSwitcher">
+                    <button
+                      type="button"
+                      aria-pressed={duel}
+                      onClick={() => {
+                        queueWarn("");
+                        chooseDuel(true);
+                      }}
+                    >
+                      <Swords size={17} />
+                      Duel
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!duel}
+                      onClick={() => {
+                        queueWarn("");
+                        chooseDuel(false);
+                      }}
+                    >
+                      <Users size={17} />
+                      Knockout
+                    </button>
+                  </div>
+                </fieldset>
+                <fieldset disabled={!!busy}>
+                  <legend>Stakes</legend>
+                  <div className="playSwitcher">
+                    <button
+                      type="button"
+                      aria-pressed={casual}
+                      onClick={() => {
+                        queueWarn("");
+                        chooseCasual(true);
+                      }}
+                    >
+                      <Shield size={17} />
+                      Casual
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!casual}
+                      onClick={() => {
+                        queueWarn("");
+                        chooseCasual(false);
+                      }}
+                    >
+                      <Trophy size={17} />
+                      Competitive
+                    </button>
+                  </div>
+                </fieldset>
               </div>
+              {unconfirmed ? (
+                <div className="battleBrief" id="queueRules">
+                  Checking your current lobby won’t start another search or
+                  change your Elo.
+                </div>
+              ) : (
+                <div className="battleBrief" role="status" id="queueRules">
+                  {selectedSubject && !unconfirmed && (
+                    <span className="block font-semibold">
+                      {selectedSubject.title} · {difficulty}
+                    </span>
+                  )}
+                  <strong>
+                    {casual
+                      ? "Casual · No Elo change"
+                      : "Competitive · Elo at stake"}
+                  </strong>
+                  {duel
+                    ? "1 vs 1 · Get the most right in seven questions."
+                    : "2–16 players · Three lives. A miss or timeout costs a life. Up to seven questions."}
+                </div>
+              )}
               <button
                 disabled={!!busy || (!selectedSubject && !unconfirmed)}
                 className="primary"
@@ -899,7 +920,7 @@ export function PhoneJoin() {
                       (casual ? "casual" : "competitive") +
                       (duel ? " duel" : " Knockout")}
               </button>
-              <MatchHelp casual={casual} />
+              {!unconfirmed && <MatchHelp casual={casual} />}
               {queueError && <p role="alert">{queueError}</p>}
             </form>
           )}

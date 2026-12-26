@@ -2199,7 +2199,11 @@ test("one shared join address routes two different live codes", async ({
   await visitor
     .getByRole("button", { name: /^Find (casual|competitive)/ })
     .click();
-  await visitor.getByRole("button", { name: "Check existing lobby" }).click();
+  await expect(
+    visitor.getByRole("button", { name: "Check existing lobby" }),
+  ).toHaveAccessibleDescription(/won’t start another search/);
+  await expect(visitor.getByRole("combobox", { name: "Subject" })).toBeHidden();
+  await visitor.evaluate(() => window.dispatchEvent(new Event("online")));
   const recovered = visitor.getByRole("link", { name: /Resume Knockout/ });
   await expect(recovered).toBeVisible();
   await expect(recovered).toContainText(
