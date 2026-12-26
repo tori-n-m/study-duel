@@ -843,6 +843,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   ).toBeLessThanOrEqual(375);
   await expect(guest.locator(".knockQuestion")).toBeFocused();
   await expect(guest.getByText(/Your live rank/)).toHaveCount(0);
+  await guest.getByText("Return home", { exact: true }).click();
+  await expect(
+    guest.getByRole("link", { name: "Return home anyway" }),
+  ).toHaveAccessibleDescription(
+    /clock keeps running.*still counts toward your Elo/,
+  );
+  await guest.getByRole("button", { name: "Stay in game" }).click();
+  await expect(guest.locator(".knockQuestion")).toBeFocused();
   await guest.keyboard.press("Shift+B");
   await expect(guest.locator(".choice").first()).toBeEnabled();
   let attempts = 0;
@@ -1803,6 +1811,11 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.locator(".liveRow[data-self=true] .sr-only")).toHaveText(
     "0 points, answering",
   );
+  await guest.getByText("Return home", { exact: true }).click();
+  await expect(
+    guest.getByRole("link", { name: "Return home anyway" }),
+  ).toHaveAccessibleDescription(/casual game won’t change your Elo/);
+  await guest.getByRole("button", { name: "Stay in game" }).click();
   const clock = guest.getByRole("progressbar", {
     name: "Answer time remaining",
   });

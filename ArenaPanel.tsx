@@ -1120,6 +1120,39 @@ export function Arena({
             Leave lobby
           </button>
         </>
+      ) : me?.lives && (room?.phase === "question" || review) ? (
+        <details className="mt-4">
+          <summary className="cursor-pointer py-3 font-semibold">
+            Return home
+          </summary>
+          <p id="exitWarning">
+            The game clock keeps running. Unanswered questions count as misses.{" "}
+            {room.casual
+              ? "This casual game won’t change your Elo."
+              : "This competitive result still counts toward your Elo."}
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              className="min-h-11 font-bold"
+              onClick={(e) => {
+                const panel = e.currentTarget.closest("details");
+                if (panel) panel.open = false;
+                if (question.current) question.current.focus();
+                else panel?.querySelector("summary")?.focus();
+              }}
+            >
+              Stay in game
+            </button>
+            <a
+              className="py-3 underline"
+              href={phone ? "/join" : "/"}
+              aria-describedby="exitWarning"
+            >
+              Return home anyway
+            </a>
+          </div>
+        </details>
       ) : (
         <a href={phone ? "/join" : "/"}>Return home</a>
       )}
