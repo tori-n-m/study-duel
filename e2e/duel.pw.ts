@@ -2310,6 +2310,37 @@ test("one shared join address routes two different live codes", async ({
   await expect(guest.locator(".mobileHostCode")).toHaveCount(0);
   await expect(guest.getByText(/Random search paused/)).toBeVisible();
   await expect(guest.getByText(/Lobby closes in/)).toBeVisible();
+  let shortened = false;
+  let resumePoll!: () => void;
+  const delayedPoll = new Promise<void>((resolve) => {
+    resumePoll = resolve;
+  });
+  await guest.route("**/api/phone", async (route) => {
+    if (route.request().postDataJSON()?.action !== "view")
+      return route.continue();
+    if (shortened) {
+      await delayedPoll;
+      return route.continue();
+    }
+    shortened = true;
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), remaining: 1800 },
+    });
+  });
+  await expect(guest.locator(".lobbyExpiry")).toHaveAttribute(
+    "data-urgent",
+    "true",
+  );
+  await expect(guest.locator(".lobbyExpiry")).toContainText(
+    "Checking lobby status",
+  );
+  const readyButton = guest.getByRole("button", { name: "Ready to play" });
+  await expect(readyButton).toBeDisabled();
+  resumePoll();
+  await expect(readyButton).toBeEnabled({ timeout: 8000 });
+  await guest.unroute("**/api/phone");
   await expect(guest.getByText("Resume random search")).toHaveCount(0);
   await guest.getByText("Leave lobby").click();
   await expect(guest.getByText(/Playing as Oak/)).toBeVisible();

@@ -115,17 +115,21 @@ export function Arena({
   const seq = useRef(0);
   const [deadline, setDeadline] = useState(0);
   const [clock, tick] = useState(0);
+  const lobbyClock = room?.phase === "waiting";
   // Keep counting between server updates, including while a poll is delayed.
   // Only a server response can reveal answers or advance to the next question.
   useEffect(() => {
     if (!deadline) return;
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      tick(now);
-      if (now >= deadline) window.clearInterval(timer);
-    }, 200);
+    const timer = window.setInterval(
+      () => {
+        const now = performance.now();
+        tick(now);
+        if (now >= deadline) window.clearInterval(timer);
+      },
+      lobbyClock ? 1000 : 200,
+    );
     return () => window.clearInterval(timer);
-  }, [deadline]);
+  }, [deadline, lobbyClock]);
   const remaining = Math.max(0, Math.ceil(deadline - clock));
   async function send(action: string, choice?: number, target?: string) {
     // Viewing a lobby renews readiness or matchmaking. Confirm a pending
@@ -247,12 +251,14 @@ export function Arena({
         setReadyLost(true);
       }
       setDeadline(
-        timed
-          ? Math.min(
-              samePhase && deadline ? deadline : Infinity,
-              now + next.remaining,
-            )
-          : 0,
+        next.phase === "waiting"
+          ? now + next.remaining
+          : timed
+            ? Math.min(
+                samePhase && deadline ? deadline : Infinity,
+                now + next.remaining,
+              )
+            : 0,
       );
       set(next);
       warn("");
@@ -365,7 +371,7 @@ export function Arena({
     : [];
   const everyoneReady =
     waiting && room.players.length > 1 && !pendingPlayers.length;
-  const canStart = everyoneReady && !busy;
+  const canStart = everyoneReady && !busy && remaining > 0;
   const startGame = () => void send("start");
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
@@ -937,14 +943,24 @@ export function Arena({
                     </dialog>
                     <p
                       className="lobbyExpiry"
-                      data-urgent={room.remaining <= 60000}
+                      role="timer"
+                      data-urgent={remaining <= 60000}
                     >
                       <Timer size={15} aria-hidden="true" />
-                      Lobby closes in{" "}
-                      {room.remaining <= 60000
-                        ? Math.ceil(room.remaining / 1000) + "s"
-                        : Math.ceil(room.remaining / 60000) + " min"}
+                      {remaining > 0
+                        ? "Lobby closes in " +
+                          (remaining <= 60000
+                            ? Math.ceil(remaining / 1000) + "s"
+                            : Math.ceil(remaining / 60000) + " min")
+                        : "Checking lobby status…"}
                     </p>
+                    <span role="status" className="sr-only">
+                      {!remaining
+                        ? "Checking lobby status."
+                        : remaining <= 60000
+                          ? "Less than a minute left to start the game."
+                          : ""}
+                    </span>
                     <p className="readyLine" id="lobbyReadiness" role="status">
                       {room.players.length === 1
                         ? "Waiting for another player…"
@@ -981,7 +997,7 @@ export function Arena({
                     ) : (
                       <button
                         className="primary launch"
-                        disabled={busy}
+                        disabled={busy || !remaining}
                         aria-describedby="readyHint"
                         aria-pressed={me?.ready}
                         onClick={() => send(me?.ready ? "unready" : "ready")}
