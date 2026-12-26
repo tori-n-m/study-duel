@@ -875,7 +875,35 @@ function App() {
       P("create");
     });
   }
-  const auth = (
+  const [signedInAs, awaitProfile] = useState("");
+  async function finishLogin(name: string) {
+    const latest: Home = await api("home").catch(() => {
+      throw Error(
+        "Signed in, but your player profile couldn’t load. Check your connection.",
+      );
+    });
+    awaitProfile("");
+    if (latest.user?.name !== name)
+      throw Error("Your session changed. Sign in again.");
+    H(latest);
+    P(afterLogin.current);
+    afterLogin.current = "home";
+  }
+  const auth = signedInAs ? (
+    <section className="playerForm">
+      <h2>Signed in as {signedInAs}</h2>
+      {busy ? (
+        <p role="status">Loading your player profile…</p>
+      ) : (
+        <button
+          className="primary"
+          onClick={() => run(() => finishLogin(signedInAs))}
+        >
+          Retry loading profile
+        </button>
+      )}
+    </section>
+  ) : (
     <form
       className="playerForm"
       onSubmit={(e) => {
@@ -887,9 +915,9 @@ function App() {
             location.reload();
             return;
           }
-          H(await api("home"));
-          P(afterLogin.current);
-          afterLogin.current = "home";
+          const name = String(body.name).toLowerCase();
+          awaitProfile(name);
+          await finishLogin(name);
         });
       }}
     >
@@ -929,10 +957,10 @@ function App() {
         aria-label="Password"
         autoComplete={signup ? "new-password" : "current-password"}
       />
-      <button className="primary">
+      <button className="primary" disabled={busy}>
         {signup ? "Create account" : "Sign in"} <ArrowRight />
       </button>
-      <button type="button" onClick={() => S(!signup)}>
+      <button type="button" disabled={busy} onClick={() => S(!signup)}>
         {signup ? "Already playing? Sign in" : "Create an account"}
       </button>
     </form>

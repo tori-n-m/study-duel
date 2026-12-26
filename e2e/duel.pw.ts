@@ -691,7 +691,18 @@ test("local CSV import previews quoted values without Gemini", async ({
 }) => {
   await page.goto("/");
   await page.getByText("New deck").click();
+  let registrations = 0;
+  await page.route("**/api/auth", (route) => {
+    registrations++;
+    return route.continue();
+  });
+  await page.route("**/api/home", (route) => route.abort(), { times: 1 });
   await register(page, "csv_reader");
+  await expect(page.getByRole("alert")).toContainText("Signed in");
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await page.getByRole("button", { name: "Retry loading profile" }).click();
+  await expect(page.getByLabel("Deck title")).toBeVisible();
+  expect(registrations).toBe(1);
   await expect(page.getByLabel("Deck title")).toBeVisible();
   const preview = page.getByRole("button", { name: "Preview questions" });
   await expect(preview).toBeDisabled();
