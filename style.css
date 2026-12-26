@@ -1159,7 +1159,7 @@ main {
   background: white;
 }
 .projectCode::backdrop {
-  background: #170c38df;
+  background: #170c38;
 }
 .knock .projectCode button.primary {
   margin: 0 auto;

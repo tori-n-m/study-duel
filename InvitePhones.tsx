@@ -38,6 +38,7 @@ export function InvitePhones({
   room: LobbyInfo & { players: { name: string; ready: boolean }[] };
   api: (op: string, body: object) => Promise<unknown>;
 }) {
+  const [hiddenCode, hideCode] = useState(false);
   const [showNames, toggleNames] = useState(false);
   const [settings, update] = useState<Settings>();
   const secret = useRef<HTMLInputElement>(null);
@@ -223,7 +224,10 @@ export function InvitePhones({
             </button>
             <dialog
               className="projectCode"
-              onClose={() => toggleNames(false)}
+              onClose={() => {
+                toggleNames(false);
+                hideCode(false);
+              }}
               ref={dialog}
               aria-label="Join Study Duel"
             >
@@ -253,6 +257,13 @@ export function InvitePhones({
                 >
                   {showNames ? "Hide player names" : "Show player names"}
                 </button>
+                <button
+                  type="button"
+                  className="projectToggle"
+                  onClick={() => hideCode(!hiddenCode)}
+                >
+                  {hiddenCode ? "Show join details" : "Hide join details"}
+                </button>
               </div>
               <h2>{room.title}</h2>
               <div className="projectRules">
@@ -262,13 +273,21 @@ export function InvitePhones({
               </div>
               <div className={showNames ? "projectSplit" : undefined}>
                 <div>
-                  <img src={info.qr} alt="Scan to join" />
-                  <p>{info.url}</p>
-                  <strong
-                    aria-label={"Game code " + info.pin.split("").join(" ")}
-                  >
-                    {info.pin}
-                  </strong>
+                  {hiddenCode ? (
+                    <p>
+                      Join details hidden. Players with the code can still join.
+                    </p>
+                  ) : (
+                    <>
+                      <img src={info.qr} alt="Scan to join" />
+                      <p>{info.url}</p>
+                      <strong
+                        aria-label={"Game code " + info.pin.split("").join(" ")}
+                      >
+                        {info.pin}
+                      </strong>
+                    </>
+                  )}
                   <div className="projectRoster" role="status">
                     {room.players.length} / {room.duel ? 2 : 16} joined ·{" "}
                     {room.players.length === 1
