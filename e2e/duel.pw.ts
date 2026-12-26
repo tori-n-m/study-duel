@@ -876,7 +876,14 @@ test("mobile course filters and distinct popularity", async ({
   const favorite = page.getByRole("button", {
     name: "Favorite on this browser",
   });
+  const otherTab = await page.context().newPage();
+  await otherTab.goto("/");
+  await expect(otherTab.locator("#library")).toBeVisible();
   await favorite.click();
+  await otherTab
+    .getByRole("button", { name: "Favorites", exact: true })
+    .click();
+  await expect(otherTab.locator("#library .tile")).toHaveCount(1);
   await expect(favorite).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await page.getByRole("button", { name: "Favorites", exact: true }).click();
@@ -884,6 +891,10 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.locator("#library .tile")).toContainText("Calculus");
   await page.locator("#library .tile").click();
   await favorite.click();
+  await expect(
+    otherTab.getByRole("button", { name: "All", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await otherTab.close();
   await page.getByRole("button", { name: "Deck library" }).click();
   await expect(
     page.getByRole("button", { name: "All", exact: true }),

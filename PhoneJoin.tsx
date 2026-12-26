@@ -131,6 +131,15 @@ export function PhoneJoin() {
     );
   const selectedSubject =
     subjects.find((deck) => deck.id === subjectId) ?? subjects[0];
+  // Keep the displayed subject stable if another tab reorders favorites.
+  useEffect(() => {
+    if (
+      selectedSubject &&
+      !subjectQuery.trim() &&
+      selectedSubject.id !== subjectId
+    )
+      chooseSubject(selectedSubject.id);
+  }, [selectedSubject, subjectQuery, subjectId]);
   const [profileFailures, countFailures] = useState(0);
   const [profileLimit, setProfileLimit] = useState("");
   const [profileState, profileStatus] = useState<

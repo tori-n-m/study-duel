@@ -222,6 +222,9 @@ export function Library<T extends Deck>({
         ? "All"
         : (position?.group ?? "All"),
     );
+  useEffect(() => {
+    if (group === "Favorites" && !hasFavorites) G("All");
+  }, [group, hasFavorites]);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!position) return;
