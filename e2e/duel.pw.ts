@@ -268,6 +268,25 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByText("Add question").click();
   await expect(page.locator("fieldset")).toHaveCount(8);
   await expect(page.getByLabel("Question text").last()).toBeFocused();
+  await page.getByText("Save deck").click();
+  const lastPrompt = page.getByLabel("Question text").last();
+  await expect(lastPrompt).toBeFocused();
+  await expect(lastPrompt).toHaveAccessibleDescription(
+    "Question text is required.",
+  );
+  await lastPrompt.fill("  HOW DO YOU SAY ONE IN FRENCH? ");
+  await expect(lastPrompt).toHaveAccessibleDescription(
+    "Question text duplicates question 1.",
+  );
+  await lastPrompt.fill("New question");
+  const lastGroup = page.locator("fieldset").last();
+  await lastGroup.getByLabel("Choice 1", { exact: true }).fill("Same");
+  await lastGroup.getByLabel("Choice 2", { exact: true }).fill("same ");
+  await page.getByText("Save deck").click();
+  await expect(lastGroup.getByLabel("Choice 2", { exact: true })).toBeFocused();
+  await expect(page.locator("#deckIssue")).toHaveText(
+    "Choice 2 duplicates choice 1.",
+  );
   await page.getByText("Remove", { exact: true }).first().click();
   const undo = page.getByRole("button", { name: "Undo removal" });
   await expect(undo).toBeFocused();

@@ -1467,6 +1467,41 @@ function App() {
     </>
   );
 }
+function firstDeckIssue(cards: Card[]) {
+  const prompts = new Map<string, number>();
+  for (const [i, card] of cards.entries()) {
+    const choices = new Map<string, number>();
+    const values = [card.prompt, ...card.choices, card.why];
+    for (const [j, raw] of values.entries()) {
+      const field = [
+        "Question text",
+        "Choice 1",
+        "Choice 2",
+        "Choice 3",
+        "Choice 4",
+        "Explanation",
+      ][j];
+      const value = raw.trim();
+      let message = "";
+      if (!value) message = field + " is required.";
+      else if (value.length > 600) message = field + " exceeds 600 characters.";
+      else if (j < 5) {
+        const seen = j === 0 ? prompts : choices;
+        const key = value.toLowerCase();
+        const other = seen.get(key);
+        if (other !== undefined)
+          message =
+            field +
+            " duplicates " +
+            (j === 0 ? "question " : "choice ") +
+            other +
+            ".";
+        seen.set(key, j === 0 ? i + 1 : j);
+      }
+      if (message) return { i, j, message };
+    }
+  }
+}
 function Create({
   editing,
   ai,
@@ -1492,6 +1527,12 @@ function Create({
     focusNext.current = null;
     document.getElementById("edit-question-" + target)?.focus();
   }, [cards.length]);
+  const [validate, showIssues] = useState(false);
+  const issue = validate ? firstDeckIssue(cards) : undefined;
+  function validation(i: number, j: number) {
+    if (issue?.i === i && issue.j === j)
+      return { "aria-invalid": true, "aria-describedby": "deckIssue" };
+  }
   const undo = removed && (
     <div className="my-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 p-3">
       <span role="status">Question {removed.index + 1} removed</span>
@@ -1641,8 +1682,18 @@ function Create({
               {removed?.index === i && undo}
               <fieldset>
                 <legend className="font-bold">Question {i + 1}</legend>
+                {issue?.i === i && (
+                  <p
+                    id="deckIssue"
+                    className="font-bold text-red-800"
+                    role="alert"
+                  >
+                    {issue.message}
+                  </p>
+                )}
                 <textarea
                   id={"edit-question-" + (i + 1)}
+                  {...validation(i, 0)}
                   aria-label="Question text"
                   value={c.prompt}
                   onChange={(e) => {
@@ -1663,6 +1714,7 @@ function Create({
                       }}
                     />
                     <input
+                      {...validation(i, j + 1)}
                       aria-label={"Choice " + (j + 1)}
                       value={v}
                       onChange={(e) => {
@@ -1673,6 +1725,7 @@ function Create({
                   </label>
                 ))}
                 <textarea
+                  {...validation(i, 5)}
                   aria-label="Explanation"
                   value={c.why}
                   onChange={(e) => {
@@ -1724,6 +1777,19 @@ function Create({
             className="primary"
             onClick={() =>
               run(async () => {
+                showIssues(true);
+                const invalid = firstDeckIssue(cards);
+                if (invalid) {
+                  const group = document
+                    .getElementById("edit-question-" + (invalid.i + 1))
+                    ?.closest("fieldset");
+                  const field = group?.querySelectorAll<HTMLElement>(
+                    "textarea, input:not([type=radio])",
+                  )[invalid.j];
+                  field?.focus();
+                  field?.scrollIntoView({ block: "center" });
+                  return;
+                }
                 await api(editing ? "update" : "save", {
                   id: editing?.id,
                   version: editing?.version,
