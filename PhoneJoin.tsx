@@ -63,6 +63,14 @@ export function PhoneJoin() {
   const [initial] = useState(() => linkInvitation(location.search));
   const [pin, change] = useState(initial.code);
   const [previewError, explainPreview] = useState("");
+  const [nickname, setNickname] = useState("");
+  const nicknameIssue = /[^A-Za-z0-9_]/.test(nickname)
+    ? "Remove spaces and symbols. Use A–Z, 0–9 or underscores."
+    : nickname.length > 14
+      ? `Remove ${nickname.length - 14} more character${nickname.length === 15 ? "" : "s"} to fit the 14-character limit.`
+      : nickname.length === 1
+        ? "Add at least one more character."
+        : "";
   const [stalePin, setStalePin] = useState("");
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
@@ -597,19 +605,23 @@ export function PhoneJoin() {
                 required
                 pattern="[A-Za-z0-9_]{2,14}"
                 aria-describedby="nicknameHelp"
-                onChange={() => warn("")}
+                aria-invalid={!!nicknameIssue}
+                value={nickname}
+                onChange={(e) => {
+                  setNickname(e.target.value);
+                  warn("");
+                }}
                 disabled={!!busy}
                 autoCapitalize="none"
                 spellCheck={false}
                 autoComplete="off"
                 placeholder="First visit only"
-                maxLength={14}
               />
             </label>
           )}
           {profileState === "ready" && !profile.name && (
-            <small id="nicknameHelp" className="block mb-3">
-              Use 2–14 letters, numbers or underscores.
+            <small id="nicknameHelp" role="status" className="block mb-3">
+              {nicknameIssue || "Use 2–14 letters, numbers or underscores."}
             </small>
           )}
           <button

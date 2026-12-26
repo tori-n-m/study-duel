@@ -1039,8 +1039,19 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
       .getByLabel("Nickname")
       .evaluate((el) => (el as HTMLInputElement).checkValidity()),
   ).toBe(false);
+  const nickname = phone.getByLabel("Nickname");
+  await expect(nickname).toHaveAccessibleDescription(/Remove spaces/);
+  await nickname.fill("LongNickname123");
+  await expect(nickname).toHaveValue("LongNickname123");
+  await expect(nickname).toHaveAccessibleDescription(
+    /Remove 1 more character /,
+  );
+  await expect(nickname).toHaveAttribute("aria-invalid", "true");
+  await nickname.fill("S");
+  await expect(nickname).toHaveAccessibleDescription(/Add at least one/);
   await phone.getByLabel("Game code").fill("000000");
-  await phone.getByLabel("Nickname").fill("Sky");
+  await nickname.fill("Sky");
+  await expect(nickname).toHaveAttribute("aria-invalid", "false");
   await phone.getByText("Join game").click();
   await expect(phone.getByRole("alert")).toContainText("Check");
   await phone.getByLabel("Game code").fill(pin);
