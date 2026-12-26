@@ -2212,6 +2212,15 @@ test("one shared join address routes two different live codes", async ({
   await expect(
     visitor.locator('select[name="deck"] option:checked'),
   ).toContainText("Anatomy");
+  const clearSubjects = visitor.getByRole("button", {
+    name: "Clear subject search",
+  });
+  await clearSubjects.click();
+  await expect(searchSubjects).toBeFocused();
+  await expect(searchSubjects).toHaveValue("");
+  await expect(
+    visitor.locator('select[name="deck"] option:checked'),
+  ).toContainText("Anatomy");
   await searchSubjects.fill("CALC101");
   await searchSubjects.press("Enter");
   await expect(
@@ -2235,7 +2244,7 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.locator('select[name="deck"] option')).toHaveCount(1);
   await searchSubjects.fill("missing subject");
   await expect(visitor.getByText(/No matching favorites/)).toBeVisible();
-  await searchSubjects.fill("");
+  await clearSubjects.click();
   await visitor.getByRole("button", { name: "Show all subjects" }).click();
   await expect(visitor.locator('select[name="deck"] option')).not.toHaveCount(
     1,

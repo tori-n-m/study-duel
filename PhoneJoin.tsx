@@ -12,7 +12,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Friends } from "./Friends";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 import { Arena, MatchHelp } from "./ArenaPanel";
 
@@ -120,6 +120,7 @@ export function PhoneJoin() {
     title?: string;
   }>({});
   const [difficulty, chooseDifficulty] = useState(previous?.level ?? levels[0]);
+  const subjectSearch = useRef<HTMLInputElement>(null);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
   const { favorites, temporaryFavorites, toggleFavorite } = useFavorites();
@@ -262,6 +263,7 @@ export function PhoneJoin() {
     } else if (latest.resume) {
       remember(latest);
       chooseRandom(false);
+      chooseCasual(true);
       queueWarn("");
     } else if (unconfirmed)
       queueWarn("No active lobby found. You can search again.");
@@ -859,6 +861,8 @@ export function PhoneJoin() {
               <div hidden={unconfirmed}>
                 <input
                   type="search"
+                  ref={subjectSearch}
+                  enterKeyHint="next"
                   placeholder="Search subjects"
                   aria-label="Search subjects"
                   autoComplete="off"
@@ -879,13 +883,31 @@ export function PhoneJoin() {
                     }
                   }}
                 />
+                {subjectQuery && (
+                  <button
+                    type="button"
+                    className="localLink min-h-11"
+                    disabled={!!busy}
+                    onClick={() => {
+                      if (selectedSubject) chooseSubject(selectedSubject.id);
+                      searchSubjects("");
+                      queueWarn("");
+                      subjectSearch.current?.focus();
+                    }}
+                  >
+                    Clear subject search
+                  </button>
+                )}
                 {favoriteDecks.length > 0 && (
                   <button
                     type="button"
                     className="localLink min-h-11 block"
                     aria-pressed={showingFavorites}
                     disabled={!!busy}
-                    onClick={() => filterFavorites(!showingFavorites)}
+                    onClick={() => {
+                      queueWarn("");
+                      filterFavorites(!showingFavorites);
+                    }}
                   >
                     {showingFavorites
                       ? "Show all subjects"
