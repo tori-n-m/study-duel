@@ -1887,6 +1887,18 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(
     page.getByRole("button", { name: "Withdraw invite" }),
   ).toBeVisible();
+  await expect(page.locator(".friendsPanel summary")).toHaveAccessibleName(
+    /1 pending invite/,
+  );
+  await search.fill("missing");
+  await page.getByRole("button", { name: "Pending invites (1)" }).click();
+  await expect(search).toHaveValue("");
+  await expect(
+    friend.getByRole("button", { name: "Withdraw invite" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Show all friends" }),
+  ).toHaveAttribute("aria-pressed", "true");
   expect(sentInvites).toBe(1);
   await expect(page.getByText(/Check the updated list/)).toBeVisible();
   await page.unroute("**/api/friends");
@@ -1937,6 +1949,9 @@ test("casual live duel invites a friend and online mode isolates the game server
     /Lobby full/,
   );
   await expect(friend).toContainText("In lobby");
+  await expect(
+    page.getByRole("button", { name: "Show all friends" }),
+  ).toHaveCount(0);
   const removeGuest = page.getByRole("button", { name: "Remove duelbuddy" });
   await removeGuest.click();
   const removal = page.getByRole("dialog", { name: /Remove duelbuddy/ });

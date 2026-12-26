@@ -176,13 +176,22 @@ export function Friends({
         spaces +
         (spaces === 1 ? " spot left" : " spots left");
   const incoming = (p: Social["people"][number]) => !p.accepted && !!p.incoming;
+  const [sentOnly, filterSent] = useState(false);
+  const pendingInvites = new Set(
+    room ? data?.sent?.filter((name) => !roster.includes(name)) : [],
+  );
+  const pendingCount = pendingInvites.size;
+  useEffect(() => {
+    if (!pendingCount || !open) filterSent(false);
+  }, [pendingCount, open, room]);
   const rank = (p: Social["people"][number]) =>
     incoming(p) ? 0 : p.accepted ? 1 : 2;
   const people = (data?.people ?? [])
     .filter(
       (p) =>
         incoming(p) ||
-        p.name.toLowerCase().includes(query.trim().toLowerCase()),
+        ((!sentOnly || pendingInvites.has(p.name)) &&
+          p.name.toLowerCase().includes(query.trim().toLowerCase())),
     )
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const requests = data?.people.filter(incoming).length ?? 0;
@@ -192,6 +201,10 @@ export function Friends({
   const updates = [
     requests
       ? requests + (requests === 1 ? " friend request" : " friend requests")
+      : "",
+    pendingCount
+      ? pendingCount +
+        (pendingCount === 1 ? " pending invite" : " pending invites")
       : "",
     invites
       ? invites + (invites === 1 ? " game invitation" : " game invitations")
@@ -367,6 +380,23 @@ export function Friends({
                 </div>
               );
             })}
+            {pendingCount > 0 && (
+              <div className="friendLine">
+                <button
+                  type="button"
+                  aria-pressed={sentOnly}
+                  onClick={() => {
+                    search("");
+                    filterSent(!sentOnly);
+                  }}
+                >
+                  {sentOnly
+                    ? "Show all friends"
+                    : "Pending invites (" + pendingCount + ")"}
+                </button>
+                <small>Invitations don’t reserve spots.</small>
+              </div>
+            )}
             {data.people.some((p) => !incoming(p)) && (
               <div className="friendLine">
                 <input
