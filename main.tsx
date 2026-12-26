@@ -102,6 +102,7 @@ async function api(op: string, body = {}) {
         op === "revoke" ||
         op === "ratings" ||
         op === "board" ||
+        op === "questions" ||
         op === "join" ||
         op === "answer" ||
         op === "next" ||
@@ -304,6 +305,21 @@ function QuestionStats({
 }) {
   const [rows, setRows] = useState<QuestionStat[]>();
   const [failed, setFailed] = useState(false);
+  const [loading, loadingStats] = useState(false);
+  const revision = useRef(0);
+  async function refreshStats() {
+    const request = ++revision.current;
+    setFailed(false);
+    loadingStats(true);
+    try {
+      const next = await api("questions", { id });
+      if (request === revision.current) setRows(next);
+    } catch {
+      if (request === revision.current) setFailed(true);
+    } finally {
+      if (request === revision.current) loadingStats(false);
+    }
+  }
   const [query, search] = useState("");
   const [filter, choose] = useState("all");
   const [order, sortBy] = useState("deck");
@@ -337,14 +353,9 @@ function QuestionStats({
   return (
     <details
       className="my-4"
-      onToggle={async (e) => {
-        if (!e.currentTarget.open) return;
-        setFailed(false);
-        try {
-          setRows(await api("questions", { id }));
-        } catch {
-          setFailed(true);
-        }
+      onToggle={(e) => {
+        if (e.currentTarget.open) void refreshStats();
+        else revision.current++;
       }}
     >
       <summary className="cursor-pointer font-bold">
@@ -355,11 +366,22 @@ function QuestionStats({
         1000 and rises after misses. Questions below 25% accuracy after five
         attempts are marked for review.
       </p>
-      {failed ? (
-        <p role="alert">Could not load results. Close and reopen to retry.</p>
-      ) : !rows ? (
-        <p>Loading…</p>
-      ) : (
+      <button
+        type="button"
+        disabled={loading || busy}
+        className="underline font-bold py-3"
+        onClick={refreshStats}
+      >
+        {failed ? "Retry statistics" : "Refresh statistics"}
+      </button>
+      {loading && <p role="status">Updating question statistics…</p>}
+      {failed && (
+        <p role="alert">
+          Couldn’t update statistics.
+          {rows && " Showing the last available results."}
+        </p>
+      )}
+      {rows && (
         <>
           <div className="statFilters">
             <input
@@ -437,7 +459,7 @@ function QuestionStats({
                 <button
                   className="block underline font-bold py-2"
                   type="button"
-                  disabled={busy}
+                  disabled={busy || loading || failed}
                   onClick={() => edit(q.number, q.prompt)}
                 >
                   Edit question {q.number}

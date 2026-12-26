@@ -514,7 +514,13 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
-  await page.getByText("Question statistics").click();
+  await page.getByLabel("Sort questions").selectOption("accuracy");
+  await page.route("**/api/questions", (route) => route.abort(), { times: 1 });
+  await page.getByText("Refresh statistics").click();
+  await expect(page.getByRole("alert")).toContainText("last available results");
+  await expect(
+    page.getByRole("button", { name: "Edit question 1" }),
+  ).toBeDisabled();
   await page.route(
     "**/api/questions",
     async (route) => {
@@ -526,7 +532,8 @@ test("imports glossary text, edits a question and practices without rating chang
     },
     { times: 1 },
   );
-  await page.getByText("Question statistics").click();
+  await page.getByText("Retry statistics").click();
+  await expect(page.getByLabel("Sort questions")).toHaveValue("accuracy");
   await expect(page.getByText(/Difficulty 1250/)).toBeVisible();
   const sort = page.getByLabel("Sort questions");
   const editors = page.getByRole("button", { name: /Edit question / });
