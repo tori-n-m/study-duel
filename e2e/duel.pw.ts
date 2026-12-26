@@ -513,6 +513,30 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText("Showing 0 of 7 questions")).toBeVisible();
   await page.getByRole("button", { name: "Reset filters" }).click();
   await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await page.getByText("Question statistics").click();
+  await page.route(
+    "**/api/questions",
+    async (route) => {
+      const data = await (await route.fetch()).json();
+      Object.assign(data[0], { attempts: 0, correct: 0, difficulty: 1000 });
+      Object.assign(data[5], { attempts: 10, correct: 5, difficulty: 1200 });
+      Object.assign(data[4], { attempts: 4, correct: 0, difficulty: 1250 });
+      await route.fulfill({ json: data });
+    },
+    { times: 1 },
+  );
+  await page.getByText("Question statistics").click();
+  await expect(page.getByText(/Difficulty 1250/)).toBeVisible();
+  const sort = page.getByLabel("Sort questions");
+  const editors = page.getByRole("button", { name: /Edit question / });
+  await sort.selectOption("accuracy");
+  await expect(editors.first()).toHaveText("Edit question 5");
+  await expect(editors.last()).toHaveText("Edit question 1");
+  await sort.selectOption("difficulty");
+  await expect(editors.first()).toHaveText("Edit question 5");
+  await sort.selectOption("misses");
+  await expect(editors.first()).toHaveText("Edit question 6");
   await expect(page.getByText("Showing 7 of 7 questions")).toBeVisible();
   await page
     .getByRole("button", { name: "Edit question 6", exact: true })

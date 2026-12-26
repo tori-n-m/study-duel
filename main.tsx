@@ -306,6 +306,8 @@ function QuestionStats({
   const [failed, setFailed] = useState(false);
   const [query, search] = useState("");
   const [filter, choose] = useState("all");
+  const [order, sortBy] = useState("deck");
+  const searchField = useRef<HTMLInputElement>(null);
   const flagged = (q: QuestionStat) =>
     q.attempts >= 5 && q.correct * 4 < q.attempts;
   const questions = (rows ?? []).map((q, index) => ({
@@ -320,6 +322,18 @@ function QuestionStats({
         (filter === "review" && flagged(q)) ||
         (filter === "new" && !q.attempts)),
   );
+  if (order !== "deck")
+    visible.sort((a, b) => {
+      if (!a.attempts || !b.attempts)
+        return Number(!a.attempts) - Number(!b.attempts);
+      if (order === "misses")
+        return b.attempts - b.correct - (a.attempts - a.correct);
+      if (order === "difficulty") return b.difficulty - a.difficulty;
+      return (
+        a.correct / a.attempts - b.correct / b.attempts ||
+        b.attempts - a.attempts
+      );
+    });
   return (
     <details
       className="my-4"
@@ -350,6 +364,7 @@ function QuestionStats({
           <div className="statFilters">
             <input
               type="search"
+              ref={searchField}
               aria-label="Search questions"
               placeholder="Search questions"
               value={query}
@@ -367,18 +382,30 @@ function QuestionStats({
               </option>
               <option value="new">No attempts yet</option>
             </select>
+            <select
+              aria-label="Sort questions"
+              value={order}
+              onChange={(e) => sortBy(e.target.value)}
+            >
+              <option value="deck">Deck order</option>
+              <option value="misses">Most misses</option>
+              <option value="accuracy">Lowest accuracy</option>
+              <option value="difficulty">Hardest first</option>
+            </select>
           </div>
           <div className="flex justify-between items-center gap-2 my-2">
             <small role="status">
               Showing {visible.length} of {questions.length} questions
             </small>
-            {(filter !== "all" || query) && (
+            {(filter !== "all" || query || order !== "deck") && (
               <button
                 type="button"
                 className="underline py-2"
                 onClick={() => {
                   search("");
                   choose("all");
+                  sortBy("deck");
+                  searchField.current?.focus();
                 }}
               >
                 Reset filters
