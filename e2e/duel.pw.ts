@@ -1008,6 +1008,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await pasteCode(url + "?pin=123456 Game code: 654321");
   await expect(input).toHaveValue("");
   await expect(phone.getByRole("alert")).toContainText("different game codes");
+  await pasteCode("Game code: ٠٠١‑٢٣٤");
+  await expect(input).toHaveValue("001234");
   await pasteCode("Game code: 001-234");
   await expect(input).toHaveValue("001234");
   await pasteCode(pin.slice(0, 3) + "-" + pin.slice(3));

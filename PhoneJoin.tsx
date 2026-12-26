@@ -1,3 +1,4 @@
+import { parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
   Swords,
@@ -164,22 +165,13 @@ export function PhoneJoin() {
   }, [pin, player, busy, revision, random]);
   function updateCode(raw: string, pasted = false) {
     if (location.search) history.replaceState(null, "", "/join");
-    const codes = new Set(
-      Array.from(
-        raw.matchAll(
-          /(?:\bgame code\s*:\s*|[?&]pin=)(\d{3}[ -]?\d{3})(?![\w-])/gi,
-        ),
-        (match) => match[1].replace(/[ -]/g, ""),
-      ),
-    );
-    const digits = raw.replace(/[\s-]/g, "");
-    const code = codes.size === 1 ? [...codes][0] : digits;
+    const { code, conflict, friend } = parseInvitation(raw);
     if (code !== pin) {
       explainPreview("");
       showPreview(undefined);
       setStalePin("");
     }
-    if (codes.size > 1) {
+    if (conflict) {
       change("");
       warn(
         "This invitation contains different game codes. Enter one code at a time.",
@@ -190,7 +182,7 @@ export function PhoneJoin() {
     } else {
       change("");
       warn(
-        /^(?:friendcode:)?[a-f0-9]{10}$/i.test(digits)
+        friend
           ? "That looks like a friend code. Use Friends to add a player, or enter a six-digit game code here."
           : "Enter a six-digit game code or paste an invitation that includes one.",
       );
