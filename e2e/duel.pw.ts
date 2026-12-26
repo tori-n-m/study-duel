@@ -1321,8 +1321,19 @@ test("casual live duel invites a friend and online mode isolates the game server
     ).status(),
   ).toBe(404);
   await online.close();
+  let closures = 0;
+  await page.route("**/api/enablePhones", async (route) => {
+    if (!route.request().postDataJSON()?.disable) return route.continue();
+    if (++closures === 2) await route.fetch();
+    await route.abort();
+  });
+  await page.getByText("Close online invitation").click();
+  await expect(page.getByText(/invitation is still open/)).toBeVisible();
+  await expect(page.locator(".phoneInvite output")).toHaveText(pin);
   await page.getByText("Close online invitation").click();
   await expect(page.getByText("Invitation closed.")).toBeVisible();
+  expect(closures).toBe(2);
+  await page.unroute("**/api/enablePhones");
   const profile = await guest.request.post("/api/friends", {
     data: { action: "list" },
   });

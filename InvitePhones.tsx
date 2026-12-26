@@ -78,7 +78,9 @@ export function InvitePhones({
   }, [code, api]);
   const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
-  const busy = status === "Connecting…" || status === "Checking ngrok…";
+  const [closing, closePending] = useState(false);
+  const busy =
+    closing || status === "Connecting…" || status === "Checking ngrok…";
   async function checkConnection() {
     tell("Checking ngrok…");
     try {
@@ -135,15 +137,40 @@ export function InvitePhones({
             <InviteCopy room={room} url={info.url} pin={info.pin} />
             <button
               className="block underline"
+              disabled={busy}
               onClick={async () => {
+                closePending(true);
+                tell("Closing invitation…");
                 try {
                   await api("enablePhones", { code, online, disable: true });
                   set(undefined);
                   tell("Invitation closed.");
                 } catch {
-                  tell(
-                    "Phone guests need to leave the lobby before closing the invitation.",
-                  );
+                  // Check membership and the current link without repeating the close.
+                  try {
+                    const current = (await api("enablePhones", {
+                      code,
+                      online,
+                      lookupOnly: true,
+                    })) as Invite | null;
+                    if (current === null) {
+                      set(undefined);
+                      tell("Invitation closed.");
+                    } else {
+                      set(current);
+                      tell(
+                        room.players.some((p) => p.name.includes("#"))
+                          ? "Phone guests need to leave the lobby before closing the invitation."
+                          : "The invitation is still open. Try closing it again.",
+                      );
+                    }
+                  } catch {
+                    tell(
+                      "Couldn’t confirm whether the invitation closed. Check your connection and retry.",
+                    );
+                  }
+                } finally {
+                  closePending(false);
                 }
               }}
             >
