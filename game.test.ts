@@ -113,3 +113,27 @@ it("remaps every answer position without changing the source deck", () => {
     expect(card.choices).toEqual(["a", "b", "c", "d"]);
   }
 });
+
+it("balances equally old templates across fresh and recycled cards without skipping older questions", () => {
+  const pool = Array.from("AAAAAAABBBBBBBCCCCCCCD", (family, i) => ({
+    card: {
+      prompt: String(i),
+      choices: ["a", "b", "c", "d"],
+      answer: 0,
+      why: "Example",
+      family,
+      level: "Hard" as const,
+    },
+    difficulty: 1000,
+    seen: i === 0 ? 0 : i === 1 ? 1 : family === "D" ? 3 : 2,
+  }));
+  const round = selectRound(pool, 1000);
+  expect(round).toContain(pool[0].card);
+  expect(round).toContain(pool[1].card);
+  expect(
+    round
+      .map((q) => q.family)
+      .sort()
+      .join(""),
+  ).toBe("AAABBCC");
+});

@@ -148,6 +148,8 @@ export function selectRound(
   // Keep the closest available mix without repeating cards ahead of fresh ones.
   const remaining = [...mix];
   const families = new Map<string, number>();
+  const uses = (card: Card) =>
+    card.family ? (families.get(card.family) ?? 0) : 0;
   for (let i = 0; i < 7 && fresh.length; i++) {
     if (i === 5) fresh.splice(0, fresh.length, ...shuffle(fresh));
     const slot = remaining.findIndex((level) =>
@@ -158,8 +160,6 @@ export function selectRound(
       !desired || item.card.level === desired;
     // When every available template has appeared, spread repeats evenly.
     // Keep the existing difficulty order as the tie breaker.
-    const uses = (card: Card) =>
-      card.family ? (families.get(card.family) ?? 0) : 0;
     let at = 0,
       fewest = Infinity;
     for (const [index, candidate] of fresh.entries()) {
@@ -175,12 +175,25 @@ export function selectRound(
     selected.push(item);
     if (item.card.family) families.set(item.card.family, fewest + 1);
   }
-  // Reuse the oldest card within each missing tier before falling back to any tier.
+  // Cards shown together can share a timestamp. Break those ties by
+  // template usage, without passing over older cards in the same tier.
+  function reuse(level?: string) {
+    let best = -1;
+    for (const [index, item] of recycled.entries()) {
+      if (level && item.card.level !== level) continue;
+      if (best >= 0 && item.seen !== recycled[best].seen) break;
+      if (best < 0 || uses(item.card) < uses(recycled[best].card)) best = index;
+      if (!uses(item.card)) break;
+    }
+    if (best < 0) return;
+    const [item] = recycled.splice(best, 1);
+    selected.push(item);
+    if (item.card.family) families.set(item.card.family, uses(item.card) + 1);
+  }
   for (const level of remaining) {
     if (selected.length === 7) break;
-    const index = recycled.findIndex((q) => q.card.level === level);
-    if (index >= 0) selected.push(...recycled.splice(index, 1));
+    reuse(level);
   }
-  selected.push(...recycled.slice(0, 7 - selected.length));
+  while (selected.length < 7 && recycled.length) reuse();
   return shuffle(selected).map((item) => item.card);
 }
