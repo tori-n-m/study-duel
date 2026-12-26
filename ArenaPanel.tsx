@@ -266,16 +266,16 @@ export function Arena({
         } else {
           pendingCancellation.current = null;
           retryCount(0);
-          if (action === "view") warn((e as Error).message);
-          else notify((e as Error).message);
-          // A rejected view can mean the room expired or access ended.
-          // Remove stale controls and stop polling until the player retries.
-          if (action === "view") {
+          // The last spot may disappear between preview and join. Retry
+          // only the invitation lookup, never the membership change.
+          if (action === "view" || (action === "join" && room?.invite)) {
+            warn((e as Error).message);
             notify("");
             set(undefined);
             setDeadline(0);
             return;
           }
+          notify((e as Error).message);
         }
         if (room) set({ ...room });
       }
