@@ -108,6 +108,7 @@ export function Arena({
     } else if (!dialog.open) dialog.showModal();
   }, [removal, room, name]);
   const pendingCancellation = useRef<"unready" | "pauseSearch" | null>(null);
+  const checkingActivation = useRef<"ready" | "resumeSearch" | null>(null);
   const checkingLeave = useRef(false);
   const [uncertainAnswer, rememberAttempt] = useState<number>();
   const [failures, retryCount] = useState(0);
@@ -131,6 +132,7 @@ export function Arena({
     // cancellation before returning to normal polling.
     if (action === "view" && pendingCancellation.current)
       action = pendingCancellation.current;
+    if (action !== "view") checkingActivation.current = null;
     const token = ++seq.current;
     if (action !== "view") {
       lock(true);
@@ -166,6 +168,27 @@ export function Arena({
         notify("");
         announce("");
       }
+      // A delayed retry could start matching or mark someone ready after
+      // they stepped away. Read the lobby back before asking them to retry.
+      if (checkingActivation.current && next.phase === "waiting") {
+        if (
+          checkingActivation.current === "resumeSearch" &&
+          next.host === name &&
+          next.searchPaused
+        )
+          notify(
+            "Search is still paused. Choose Resume random search to try again.",
+          );
+        if (
+          checkingActivation.current === "ready" &&
+          next.host !== name &&
+          next.players.some((p) => p.name === name && !p.ready)
+        )
+          notify(
+            "Ready status wasn’t saved. Choose Ready to play to try again.",
+          );
+      }
+      checkingActivation.current = null;
       if (checkingLeave.current) {
         checkingLeave.current = false;
         if (next.phase === "waiting")
@@ -256,21 +279,27 @@ export function Arena({
         if (disconnected) {
           if (action === "unready" || action === "pauseSearch")
             pendingCancellation.current = action;
+          if (action === "ready" || action === "resumeSearch")
+            checkingActivation.current = action;
           if (action === "leave") checkingLeave.current = true;
           if (action === "answer") rememberAttempt(room?.index);
           retryCount((n) => n + 1);
           warn(
-            pendingCancellation.current === "pauseSearch"
-              ? "Search pause unconfirmed. Retrying…"
-              : pendingCancellation.current === "unready"
-                ? "Ready cancellation unconfirmed. Retrying…"
-                : checkingLeave.current
-                  ? "Checking whether you left the lobby…"
-                  : room?.invite
-                    ? "Rechecking the invitation…"
-                    : room?.phase === "waiting"
-                      ? "Reconnecting to the lobby…"
-                      : "Reconnecting… The game clock keeps running.",
+            checkingActivation.current === "resumeSearch"
+              ? "Checking whether random search resumed…"
+              : checkingActivation.current === "ready"
+                ? "Checking your ready status…"
+                : pendingCancellation.current === "pauseSearch"
+                  ? "Search pause unconfirmed. Retrying…"
+                  : pendingCancellation.current === "unready"
+                    ? "Ready cancellation unconfirmed. Retrying…"
+                    : checkingLeave.current
+                      ? "Checking whether you left the lobby…"
+                      : room?.invite
+                        ? "Rechecking the invitation…"
+                        : room?.phase === "waiting"
+                          ? "Reconnecting to the lobby…"
+                          : "Reconnecting… The game clock keeps running.",
           );
         } else {
           pendingCancellation.current = null;

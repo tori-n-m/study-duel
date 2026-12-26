@@ -2274,6 +2274,22 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.getByText(/Search pause unconfirmed/)).toBeVisible();
   await expect(visitor.getByText("Resume random search")).toBeVisible();
   expect(pauses.slice(0, 2)).toEqual(["pauseSearch", "pauseSearch"]);
+  const resumes: string[] = [];
+  await visitor.route("**/api/phone", async (route) => {
+    const action = route.request().postDataJSON()?.action;
+    if (action === "resumeSearch") {
+      resumes.push(action);
+      return route.abort();
+    }
+    if (resumes.length) resumes.push(action);
+    return route.continue();
+  });
+  await visitor.getByText("Resume random search").click();
+  await expect(
+    visitor.getByText(/Checking whether random search resumed/),
+  ).toBeVisible();
+  await expect(visitor.getByText(/Search is still paused/)).toBeVisible();
+  expect(resumes.slice(0, 2)).toEqual(["resumeSearch", "view"]);
   await visitor.unroute("**/api/phone");
   const guest = await browser.newPage();
   await guest.goto("http://127.0.0.1:5301/join");
