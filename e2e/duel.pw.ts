@@ -1605,14 +1605,22 @@ test("casual live duel invites a friend and online mode isolates the game server
     /1 spot left/,
   );
   let sentInvites = 0;
+  let listUnavailable = true;
   await page.route("**/api/friends", async (route) => {
-    if (route.request().postDataJSON().action !== "invite")
+    if (route.request().postDataJSON().action !== "invite") {
+      if (sentInvites && listUnavailable)
+        return route.fulfill({ status: 503, json: { error: "Unavailable" } });
       return route.continue();
+    }
     sentInvites++;
     await route.fetch();
-    await route.abort();
+    await route.fulfill({ status: 504, json: { error: "Gateway timeout" } });
   });
   await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText(/Friends unavailable/)).toBeVisible();
+  listUnavailable = false;
+  await page.getByRole("button", { name: "Refresh friends" }).click();
+  await expect(page.getByText(/Friends unavailable/)).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Withdraw invite" }),
   ).toBeVisible();

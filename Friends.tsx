@@ -91,7 +91,16 @@ export function Friends({
       });
       const result = await res.json().catch(() => null);
       if (current.current !== controller) return;
-      if (!result) throw new TypeError();
+      // A gateway can report failure after the server committed the write.
+      // Reconcile through a list read just as we do for a dropped reply.
+      if (!result || res.status >= 500 || res.status === 408)
+        throw new TypeError();
+      if (!write && !res.ok) {
+        connection(
+          result.error || "Friends unavailable. Retrying automatically.",
+        );
+        return;
+      }
       connection("");
       if (!res.ok) {
         tell(result.error || "Check your friend code and try again.");
