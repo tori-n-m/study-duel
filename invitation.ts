@@ -1,11 +1,35 @@
 // Normalize common phone keyboard digits and separators without removing
 // unrelated text or mixing game codes from different invitations.
-export function parseInvitation(raw: string) {
-  const text = raw
+function normalizeDigits(raw: string) {
+  return raw
     .normalize("NFC")
     .replace(/[０-９٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16))
     .replace(/[\u00a0\u2007\u202f]/g, " ")
     .replace(/[\u2010-\u2013]/g, "-");
+}
+
+export function linkInvitation(search: string) {
+  const values = new URLSearchParams(search).getAll("pin");
+  const codes = new Set(
+    values.map((value) => normalizeDigits(value).replace(/[\s-]/g, "")),
+  );
+  const code = values.length ? [...codes][0] : "";
+  if (codes.size > 1)
+    return {
+      code: "",
+      error:
+        "This link contains different game codes. Enter one code at a time.",
+    };
+  if (values.length && !/^\d{6}$/.test(code))
+    return {
+      code: "",
+      error: "This link has an invalid game code. Enter six digits.",
+    };
+  return { code, error: "" };
+}
+
+export function parseInvitation(raw: string) {
+  const text = normalizeDigits(raw);
   const codes = new Set(
     Array.from(
       text.matchAll(

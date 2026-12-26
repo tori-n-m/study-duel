@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { parseInvitation } from "./invitation";
+import { linkInvitation, parseInvitation } from "./invitation";
 it.each([
   "００１‑２３４",
   "٠٠١ ٢٣٤",
@@ -19,4 +19,11 @@ it("recognizes shared friend codes and conflicting game codes", () => {
   expect(parseInvitation("/join?pin=123456 Game code: ۶۵۴۳۲۱").conflict).toBe(
     true,
   );
+});
+
+it("handles encoded and repeated link codes without picking an ambiguous lobby", () => {
+  expect(linkInvitation("?pin=００１%20234&pin=001234").code).toBe("001234");
+  expect(linkInvitation("?pin=001234&pin=009999").code).toBe("");
+  expect(linkInvitation("?pin=1234567").error).toContain("invalid");
+  expect(linkInvitation("?source=invite")).toEqual({ code: "", error: "" });
 });

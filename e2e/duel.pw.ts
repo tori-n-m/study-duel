@@ -978,6 +978,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   const phone = await browser.newPage({
     viewport: { width: 360, height: 740 },
   });
+  await phone.goto(url + "?pin=123456&pin=654321");
+  await expect(phone.getByRole("alert")).toContainText("different game codes");
+  await expect(phone.getByLabel("Game code")).toHaveValue("");
   await phone.goto(url);
   expect(
     (

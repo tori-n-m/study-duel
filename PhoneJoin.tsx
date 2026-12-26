@@ -1,4 +1,4 @@
-import { parseInvitation } from "./invitation";
+import { linkInvitation, parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
   Swords,
@@ -60,11 +60,8 @@ function lastBattle() {
 }
 export function PhoneJoin() {
   const [previous] = useState(lastBattle);
-  const [pin, change] = useState(
-    () =>
-      new URLSearchParams(location.search).get("pin")?.match(/^\d{6}$/)?.[0] ??
-      "",
-  );
+  const [initial] = useState(() => linkInvitation(location.search));
+  const [pin, change] = useState(initial.code);
   const [previewError, explainPreview] = useState("");
   const [stalePin, setStalePin] = useState("");
   const [revision, refreshPreview] = useState(0);
@@ -117,7 +114,7 @@ export function PhoneJoin() {
     "loading" | "ready" | "failed"
   >("loading");
   const [player, set] = useState<{ name: string; rating: number }>(),
-    [error, warn] = useState(""),
+    [error, warn] = useState(initial.error),
     [queueError, queueWarn] = useState(""),
     [busy, lock] = useState<"join" | "queue">();
   useEffect(() => {
