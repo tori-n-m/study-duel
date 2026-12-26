@@ -402,6 +402,13 @@ function Flashcards({
   const check = flagged.length ? flagged : items;
   if (quiz) return <Retry items={check} close={close} />;
   const card = queue[0];
+  // Some prompts refer directly to the choices and cannot stand alone.
+  const needsChoices =
+    !!card &&
+    (/^Find the mismatched pair: /i.test(card.prompt) ||
+      /\b(?:of the following|of these|which option|which choice)\b/i.test(
+        card.prompt,
+      ));
   function mark(again: boolean) {
     remember({ queue, difficult });
     if (again && !difficult.includes(card.number))
@@ -455,8 +462,10 @@ function Flashcards({
             {card.prompt}
           </h3>
           {!shown && card.choices?.length > 1 && (
-            <details className="cardHint">
-              <summary>Show choices</summary>
+            <details className="cardHint" open={needsChoices}>
+              <summary>
+                {needsChoices ? "Answer choices" : "Show choices"}
+              </summary>
               <ol>
                 {card.choices.map((choice, i) => (
                   <li key={i}>{choice}</li>

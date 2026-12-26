@@ -458,6 +458,12 @@ test("imports glossary text, edits a question and practices without rating chang
       const response = await route.fetch();
       const game = await response.json();
       game.review[0].selected = null;
+      Object.assign(game.review[0], {
+        prompt: "Find the mismatched pair: Un, Deux, Trois, Quatre.",
+        choices: ["Un — two", "Deux — two", "Trois — three", "Quatre — four"],
+        answer: "Un — two",
+        why: "Un means one. Deux means two.",
+      });
       timedAnswer = game.review[0].answer;
       game.review[0].correct = false;
       game.review[1].selected = game.review[1].choices.find(
@@ -485,6 +491,15 @@ test("imports glossary text, edits a question and practices without rating chang
     .getByRole("button", { name: "Next missed question · Q1 · Timed out" })
     .click();
   await expect(page.locator("#recapDetail")).toContainText("Time expired");
+  await launch.click();
+  await expect(panel.locator(".cardHint li")).toHaveCount(4);
+  await expect(panel.locator(".cardHint li").first()).toBeVisible();
+  await expect(panel.locator(".cardAnswer")).toHaveCount(0);
+  await panel.getByText("Show answer").click();
+  await expect(panel.locator(".cardAnswer")).toContainText(
+    "Un does not mean “two”",
+  );
+  await panel.getByText("Back to results").click();
   const timedOut = page.getByRole("button", {
     name: "Retry timed-out questions (1)",
   });
