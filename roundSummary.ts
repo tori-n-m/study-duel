@@ -40,3 +40,24 @@ export function knockoutFinish(
         : survivors + " players survived all seven questions.";
   return end + (winners > 1 ? " " + winners + " players tied for first." : "");
 }
+
+type KnockoutPlayer = { name: string; out?: number; score: number };
+
+// Once out, only players eliminated on the same question can tie you.
+export function knockoutStanding(
+  players: readonly KnockoutPlayer[],
+  me: KnockoutPlayer,
+) {
+  let place = 1,
+    tied = false;
+  for (const player of players) {
+    if (player.name === me.name) continue;
+    const difference =
+      player.out === me.out
+        ? player.score - me.score
+        : (player.out ?? Infinity) - (me.out ?? Infinity);
+    if (difference > 0) place++;
+    if (difference === 0) tied = true;
+  }
+  return { place, tied };
+}

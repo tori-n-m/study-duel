@@ -1,4 +1,4 @@
-import { knockoutFinish } from "./roundSummary";
+import { knockoutFinish, knockoutStanding } from "./roundSummary";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { ResultDownload } from "./ResultDownload";
 
@@ -341,13 +341,10 @@ export function Arena({
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
-  const currentPlace =
-    me?.lives && !room?.duel
-      ? 1 + contenders.filter((p) => p.score > me.score).length
+  const standing =
+    me && room && !room.duel && !waiting && !done
+      ? knockoutStanding(room.players, me)
       : undefined;
-  const sharedPlace =
-    currentPlace !== undefined &&
-    contenders.some((p) => p.name !== name && p.score === me?.score);
   const lastLife = contenders.filter((p) => p.lives === 1).length;
   const eliminated =
     review && room ? room.players.filter((p) => p.out === room.index + 1) : [];
@@ -719,8 +716,9 @@ export function Arena({
                     />
                     {!me.lives && (
                       <p role="status">
-                        Eliminated in question {me.out}. Stay for the final
-                        standings or return home.
+                        Eliminated in question {me.out} with {me.score} of{" "}
+                        {me.out} correct. Stay for the final standings or return
+                        home.
                       </p>
                     )}
                     {!review && (me.locked || !me.lives) && (
@@ -1008,13 +1006,13 @@ export function Arena({
                     {lastLife > 0 && (
                       <span> · {lastLife} on their last life</span>
                     )}
-                    {currentPlace !== undefined &&
-                      (review || room.index > 0) && (
-                        <span className="block font-semibold">
-                          Your live rank · {sharedPlace ? "Tied for " : ""}#
-                          {currentPlace} of {room.players.length}
-                        </span>
-                      )}
+                    {standing && (review || room.index > 0) && (
+                      <span className="block font-semibold">
+                        {me?.out ? "Your placement" : "Your live rank"} ·{" "}
+                        {standing.tied ? "Tied for " : ""}#{standing.place} of{" "}
+                        {room.players.length}
+                      </span>
+                    )}
                     {eliminated.length > 0 && (
                       <div>
                         Out on Q{room.index + 1} ·{" "}
