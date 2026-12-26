@@ -2231,6 +2231,15 @@ test("one shared join address routes two different live codes", async ({
     name: "Favorite on this browser",
   });
   await star.click();
+  await visitor.getByRole("button", { name: "Favorites only (1)" }).click();
+  await expect(visitor.locator('select[name="deck"] option')).toHaveCount(1);
+  await searchSubjects.fill("missing subject");
+  await expect(visitor.getByText(/No matching favorites/)).toBeVisible();
+  await searchSubjects.fill("");
+  await visitor.getByRole("button", { name: "Show all subjects" }).click();
+  await expect(visitor.locator('select[name="deck"] option')).not.toHaveCount(
+    1,
+  );
   await expect(
     visitor.locator('select[name="deck"] option').first(),
   ).toHaveAttribute("value", subject);

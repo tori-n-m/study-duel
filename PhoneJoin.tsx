@@ -123,7 +123,15 @@ export function PhoneJoin() {
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
   const { favorites, temporaryFavorites, toggleFavorite } = useFavorites();
-  const subjects = (profile.decks ?? [])
+  const [favoritesOnly, filterFavorites] = useState(false);
+  const favoriteDecks = (profile.decks ?? []).filter((deck) =>
+    favorites.includes(deck.id),
+  );
+  const showingFavorites = favoritesOnly && favoriteDecks.length > 0;
+  useEffect(() => {
+    if (!favoriteDecks.length) filterFavorites(false);
+  }, [favoriteDecks.length]);
+  const subjects = (showingFavorites ? favoriteDecks : (profile.decks ?? []))
     .filter((deck) => matchesDeck(deck.title, deck.id, subjectQuery))
     .sort(
       (a, b) =>
@@ -603,14 +611,16 @@ export function PhoneJoin() {
             <input
               autoComplete="off"
               className="joinPin"
-              enterKeyHint={needsNickname ? "next" : "go"}
+              enterKeyHint={
+                needsNickname && (!nickname || nicknameIssue) ? "next" : "go"
+              }
               onKeyDown={(e) => {
                 if (
                   e.key === "Enter" &&
                   !e.nativeEvent.isComposing &&
                   !digitsLeft &&
                   needsNickname &&
-                  !nickname
+                  (!nickname || nicknameIssue)
                 ) {
                   e.preventDefault();
                   e.currentTarget.form
@@ -869,6 +879,19 @@ export function PhoneJoin() {
                     }
                   }}
                 />
+                {favoriteDecks.length > 0 && (
+                  <button
+                    type="button"
+                    className="localLink min-h-11 block"
+                    aria-pressed={showingFavorites}
+                    disabled={!!busy}
+                    onClick={() => filterFavorites(!showingFavorites)}
+                  >
+                    {showingFavorites
+                      ? "Show all subjects"
+                      : "Favorites only (" + favoriteDecks.length + ")"}
+                  </button>
+                )}
                 <small role="status">
                   {subjectQuery.trim() &&
                     (subjects.length
@@ -876,7 +899,9 @@ export function PhoneJoin() {
                         (subjects.length === 1
                           ? " subject found"
                           : " subjects found")
-                      : "No matching subjects. Try a shorter search.")}
+                      : showingFavorites
+                        ? "No matching favorites. Try all subjects."
+                        : "No matching subjects. Try a shorter search.")}
                 </small>
                 <label>
                   Subject
