@@ -850,6 +850,41 @@ function App() {
   const [position, rememberPosition] = useState<LibraryPosition>();
   const [selected, D] = useState<Listing>();
   useEffect(() => {
+    if (
+      !user ||
+      selected ||
+      page !== "home" ||
+      match ||
+      roomCode ||
+      busy ||
+      unconfirmed
+    )
+      return;
+    let active = true;
+    let reading = false;
+    async function refreshLibrary() {
+      if (document.hidden || !navigator.onLine || reading || pending.current)
+        return;
+      reading = true;
+      try {
+        const latest: Home = await api("home");
+        if (active && !pending.current && latest.user?.name === user?.name)
+          H(latest);
+      } catch {
+        // Keep the last successful library and resume links during outages.
+      } finally {
+        reading = false;
+      }
+    }
+    document.addEventListener("visibilitychange", refreshLibrary);
+    window.addEventListener("online", refreshLibrary);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", refreshLibrary);
+      window.removeEventListener("online", refreshLibrary);
+    };
+  }, [user?.name, selected, page, busy, unconfirmed]);
+  useEffect(() => {
     if (page === "create" && editing?.focusNumber) {
       const target = document.getElementById(
         "edit-question-" + editing.focusNumber,

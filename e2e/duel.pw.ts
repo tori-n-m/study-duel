@@ -952,6 +952,13 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
       (deck: { title: string }) => deck.title === "Our solar system",
     ).players;
   }
+  const libraryTab = await page.context().newPage();
+  await libraryTab.goto("/");
+  const deckSearch = libraryTab.getByRole("searchbox", {
+    name: "Search decks",
+  });
+  await deckSearch.fill("derivatives");
+  await expect(libraryTab.locator(".resumeKnockout")).toHaveCount(0);
   const before = await participants();
   await expect(page.locator(".liveMode.create")).toHaveAccessibleDescription(
     /Mixed.*timeouts.*Competitive.*affects Elo/,
@@ -962,6 +969,15 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     viewport: { width: 375, height: 800 },
   });
   const lobbyUrl = page.url();
+  await libraryTab.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(libraryTab.locator(".resumeKnockout")).toHaveAttribute(
+    "href",
+    "/" + new URL(lobbyUrl).search,
+  );
+  await expect(deckSearch).toHaveValue("derivatives");
+  await libraryTab.close();
   await page.evaluate(() => {
     history.replaceState(null, "", location.href + "&source=demo#extra");
     Object.defineProperty(navigator, "clipboard", { value: undefined });
