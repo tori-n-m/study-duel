@@ -219,6 +219,7 @@ export function PhoneJoin() {
   const recentChange =
     profile.history?.reduce((sum, game) => sum + game.after - game.before, 0) ??
     0;
+  const resumeByCode = !!pin && pin === profile.resume;
   const full =
     preview?.pin === pin &&
     preview.occupancy >= preview.capacity &&
@@ -272,8 +273,17 @@ export function PhoneJoin() {
         history.replaceState(null, "", destination);
       set(data);
     } catch (e) {
-      if (action === "enter" || e instanceof TypeError)
+      if (action === "enter" || resumeByCode || e instanceof TypeError)
         warn((e as Error).message);
+      if (
+        action === "resume" &&
+        resumeByCode &&
+        !(e instanceof TypeError) &&
+        !(e instanceof RateLimitError)
+      ) {
+        // Membership may have changed since the profile was loaded.
+        profileStatus("loading");
+      }
     } finally {
       lock(undefined);
     }
@@ -502,6 +512,7 @@ export function PhoneJoin() {
           hidden={random}
           onSubmit={(e) => {
             e.preventDefault();
+            if (resumeByCode) return void enter("resume");
             void enter(
               "enter",
               String(new FormData(e.currentTarget).get("nickname")),
@@ -682,7 +693,9 @@ export function PhoneJoin() {
                 ? "Loading profile…"
                 : busy === "join"
                   ? "Connecting…"
-                  : "Join game"}
+                  : resumeByCode
+                    ? "Resume game"
+                    : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
           <p>

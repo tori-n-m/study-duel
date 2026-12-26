@@ -1552,7 +1552,16 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.getByText(/Playing as Sky#/)).toBeVisible();
   await expect(phone.getByLabel("Game code")).toHaveValue(pin);
   await expect(phone.getByLabel("Nickname")).toHaveCount(0);
-  await phone.getByRole("link", { name: /Resume Knockout/ }).click();
+  await expect(
+    phone.getByRole("link", { name: /Resume Knockout/ }),
+  ).toBeVisible();
+  const resumeRequest = phone.waitForRequest(
+    (req) =>
+      req.url().endsWith("/api/phone") &&
+      ["enter", "resume"].includes(req.postDataJSON().action),
+  );
+  await phone.getByRole("button", { name: "Resume game" }).click();
+  expect((await resumeRequest).postDataJSON().action).toBe("resume");
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
   let resumes = 0;
   let joins = 0;
