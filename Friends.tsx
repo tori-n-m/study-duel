@@ -40,6 +40,14 @@ export function Friends({
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
   const searchBox = useRef<HTMLInputElement>(null);
+  const acceptedName = useRef("");
+  const acceptedRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!acceptedName.current) return;
+    acceptedName.current = "";
+    if (panel.current?.open && document.activeElement === document.body)
+      acceptedRow.current?.focus();
+  }, [data]);
   const codeText = useRef<HTMLElement>(null);
   function selectCode() {
     const selection = window.getSelection();
@@ -108,6 +116,13 @@ export function Friends({
       }
       set(result);
       if (action === "request") edit("");
+      // Incoming requests bypass filters. Keep the new friendship visible
+      // when it moves into the searchable list.
+      if (action === "accept" || action === "request") {
+        search("");
+        filterSent(false);
+        if (action === "accept") acceptedName.current = name;
+      }
       if (action !== "list")
         tell(
           (
@@ -450,6 +465,8 @@ export function Friends({
                 className="friendLine"
                 role="group"
                 aria-label={p.name}
+                tabIndex={-1}
+                ref={p.name === acceptedName.current ? acceptedRow : undefined}
               >
                 <strong>{p.name}</strong>
                 {p.accepted ? (
