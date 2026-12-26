@@ -220,7 +220,7 @@ export function PhoneJoin() {
   const [format, filterHistory] = useState("All");
   const recent = profile.history ?? [];
   const mixed = recent.some((g) => g.duel) && recent.some((g) => !g.duel);
-  const { subject, picker } = useHistorySubject(recent);
+  const { subject, picker, clearFilters } = useHistorySubject(recent);
   const visibleGames = recent.filter(
     (g) =>
       (!subject || g.title === subject) &&
@@ -468,6 +468,7 @@ export function PhoneJoin() {
                 </div>
               )}
               {picker}
+              {clearFilters(() => filterHistory("All"))}
               <small role="status">
                 {!visibleGames.length && "No games match both filters. "}
                 {visibleGames.length} of {recent.length} recent{" "}

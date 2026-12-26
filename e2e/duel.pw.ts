@@ -267,7 +267,10 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(ratings.getByRole("status")).toContainText(
     "No games match both filters.",
   );
-  await subjectFilter.selectOption("");
+  await ratings.getByRole("button", { name: "Clear history filters" }).click();
+  await expect(subjectFilter).toBeFocused();
+  await expect(subjectFilter).toHaveValue("");
+  await expect(formats).toHaveValue("All formats");
   await formats.selectOption("Knockout");
   await expect(ratings.locator(".rankEntry")).toHaveCount(1);
   await expect(ratings.getByRole("status")).toContainText("-6 Elo");
@@ -2520,6 +2523,16 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(history.locator("li")).toHaveCount(1);
   await expect(history.getByRole("status")).toContainText("-8 Elo");
   await expect(history.locator("summary")).toContainText("+4 Elo");
+  await history.getByRole("button", { name: "Duels" }).click();
+  await expect(history.getByRole("status")).toContainText(
+    "No games match both filters.",
+  );
+  await history.getByRole("button", { name: "Clear history filters" }).click();
+  await expect(history.getByLabel("Filter results by subject")).toBeFocused();
+  await expect(history.locator("li")).toHaveCount(2);
+  await history
+    .getByLabel("Filter results by subject")
+    .selectOption("Chemistry");
   await page.getByLabel("Game code").fill("001");
   inLobby = false;
   await page.evaluate(() =>

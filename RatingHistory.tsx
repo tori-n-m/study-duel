@@ -7,8 +7,10 @@ export function useHistorySubject(rows: { title: string }[]) {
   );
   const subject =
     titles.length > 1 && titles.includes(selected) ? selected : "";
+  const subjectSelect = useRef<HTMLSelectElement>(null);
   const picker = titles.length > 1 && (
     <select
+      ref={subjectSelect}
       aria-label="Filter results by subject"
       className="w-full min-w-0 rounded-lg border p-3 mb-2 font-bold"
       value={subject}
@@ -22,7 +24,21 @@ export function useHistorySubject(rows: { title: string }[]) {
       ))}
     </select>
   );
-  return { subject, picker, reset: () => choose("") };
+  const clearFilters = (resetFormat: () => void) =>
+    subject && (
+      <button
+        type="button"
+        className="block py-3 font-bold underline"
+        onClick={() => {
+          choose("");
+          resetFormat();
+          subjectSelect.current?.focus();
+        }}
+      >
+        Clear history filters
+      </button>
+    );
+  return { subject, picker, clearFilters, reset: () => choose("") };
 }
 type Report = {
   user: { name: string; rating: number; games: number; streak: number };
@@ -57,7 +73,7 @@ export function RatingHistory({
   const category = (row: Report["history"][number]) =>
     !row.place ? "On-demand duels" : row.duel ? "Live duels" : "Knockout";
   const formats = [...new Set(history.map(category))];
-  const { subject, picker, reset } = useHistorySubject(history);
+  const { subject, picker, reset, clearFilters } = useHistorySubject(history);
   const shown = history.filter(
     (row) =>
       (!subject || row.title === subject) &&
@@ -154,6 +170,7 @@ export function RatingHistory({
                     </select>
                   )}
                   {picker}
+                  {clearFilters(() => chooseFormat("All formats"))}
                   <small role="status">
                     {!shown.length && "No games match both filters. "}
                     {shown.length} of the last {history.length}{" "}
