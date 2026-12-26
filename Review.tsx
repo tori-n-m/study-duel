@@ -51,15 +51,24 @@ export function Review({
   const selected = items.filter((item) => marked.includes(item.number));
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
+  const expired = missed.filter((item) => item.selected === null);
+  const timeoutTrigger = useRef<HTMLButtonElement>(null);
   const study = selected.length ? selected : items;
   const retry = selected.length ? selected : count ? missed : items;
-  const [practice, start] = useState<"retry" | "cards">();
+  const [practice, start] = useState<"retry" | "cards" | "timeouts">();
   const cards = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const returning = useRef<"retry" | "cards" | undefined>(undefined);
+  const returning = useRef<"retry" | "cards" | "timeouts" | undefined>(
+    undefined,
+  );
   useEffect(() => {
     if (!practice && returning.current) {
-      (returning.current === "cards" ? cards : trigger).current?.focus();
+      (returning.current === "cards"
+        ? cards
+        : returning.current === "timeouts"
+          ? timeoutTrigger
+          : trigger
+      ).current?.focus();
       returning.current = undefined;
     }
   }, [practice]);
@@ -76,9 +85,9 @@ export function Review({
   if (practice)
     return (
       <Retry
-        items={retry}
+        items={practice === "timeouts" ? expired : retry}
         close={() => {
-          returning.current = "retry";
+          returning.current = practice;
           start(undefined);
         }}
       />
@@ -114,6 +123,19 @@ export function Review({
               : "Practice again"}
         </button>
       )}
+      {expired.length > 0 &&
+        expired.length < count &&
+        !selected.length &&
+        expired.every((item) => item.choices?.length) && (
+          <button
+            type="button"
+            className="studyCards"
+            ref={timeoutTrigger}
+            onClick={() => start("timeouts")}
+          >
+            Retry timed-out questions ({expired.length})
+          </button>
+        )}
       {items.length > 0 && (
         <button
           ref={cards}

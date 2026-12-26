@@ -357,6 +357,35 @@ test("imports glossary text, edits a question and practices without rating chang
     7 - h.matches[0].score,
   );
 
+  await page.route(
+    "**/api/view",
+    async (route) => {
+      const response = await route.fetch();
+      const game = await response.json();
+      game.review[0].selected = null;
+      game.review[0].correct = false;
+      game.review[1].selected = game.review[1].choices.find(
+        (c: string) => c !== game.review[1].answer,
+      );
+      game.review[1].correct = false;
+      game.score = game.review.filter(
+        (q: { correct: boolean }) => q.correct,
+      ).length;
+      await route.fulfill({ json: game });
+    },
+    { times: 1 },
+  );
+  await page.reload();
+  const timedOut = page.getByRole("button", {
+    name: "Retry timed-out questions (1)",
+  });
+  await timedOut.click();
+  await expect(page.getByText(/Practice 1 of 1/)).toBeVisible();
+  await expect(
+    page.getByText("Untimed practice · No Elo change"),
+  ).toBeVisible();
+  await page.getByText("Back to results").click();
+  await expect(timedOut).toBeFocused();
   await page.getByText("Back to decks").click();
   await page.locator(".tile").filter({ hasText: "Numbers in French" }).click();
   await page.getByText("Question statistics").click();
