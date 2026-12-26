@@ -192,6 +192,8 @@ export function PhoneJoin() {
       window.removeEventListener("online", refresh);
     };
   }, [pin, player, busy, revision, random]);
+  const needsNickname = profileState === "ready" && !profile.name;
+  const digitsLeft = 6 - pin.length;
   function updateCode(raw: string, pasted = false) {
     if (location.search) history.replaceState(null, "", "/join");
     const { code, conflict, friend } = parseInvitation(raw);
@@ -601,10 +603,27 @@ export function PhoneJoin() {
             <input
               autoComplete="off"
               className="joinPin"
+              enterKeyHint={needsNickname ? "next" : "go"}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.nativeEvent.isComposing &&
+                  !digitsLeft &&
+                  needsNickname &&
+                  !nickname
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.form
+                    ?.querySelector<HTMLInputElement>('input[name="nickname"]')
+                    ?.focus();
+                }
+              }}
               aria-describedby={
                 previewError && !error && pin !== profile.resume
                   ? "codeNotice"
-                  : undefined
+                  : pin && digitsLeft
+                    ? "codeProgress"
+                    : undefined
               }
               inputMode="numeric"
               disabled={!!busy}
@@ -619,6 +638,13 @@ export function PhoneJoin() {
               onChange={(e) => updateCode(e.target.value)}
             />
           </label>
+          <small id="codeProgress" role="status" className="block">
+            {pin && digitsLeft > 0
+              ? digitsLeft === 1
+                ? "1 digit left"
+                : digitsLeft + " digits left"
+              : ""}
+          </small>
           {previewError && !error && pin !== profile.resume && (
             <div id="codeNotice" role="status" className="lobbyPreview">
               {previewError}
@@ -718,6 +744,7 @@ export function PhoneJoin() {
               Nickname
               <input
                 name="nickname"
+                enterKeyHint="go"
                 required
                 pattern="[A-Za-z0-9_]{2,14}"
                 aria-describedby="nicknameHelp"

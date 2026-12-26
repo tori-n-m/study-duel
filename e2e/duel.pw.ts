@@ -1427,6 +1427,13 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
     ).status(),
   ).toBe(404);
   const input = phone.getByLabel("Game code");
+  await expect(input).toHaveAccessibleDescription("3 digits left");
+  await input.fill("00123");
+  await expect(input).toHaveAccessibleDescription("1 digit left");
+  await input.fill(pin);
+  await input.press("Enter");
+  await expect(phone.getByLabel("Nickname")).toBeFocused();
+  await expect(phone.locator("#codeProgress")).toBeEmpty();
   async function pasteCode(value: string) {
     await input.evaluate((el, text) => {
       const clipboardData = new DataTransfer();
