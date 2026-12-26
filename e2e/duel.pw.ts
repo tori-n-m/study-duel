@@ -1162,7 +1162,24 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await phone.goto(url + "?pin=123456&pin=654321");
   await expect(phone.getByRole("alert")).toContainText("different game codes");
   await expect(phone.getByLabel("Game code")).toHaveValue("");
+  let profileReads = 0;
+  await phone.route("**/api/phone", (route) => {
+    if (
+      route.request().postDataJSON().action === "profile" &&
+      ++profileReads === 1
+    )
+      return route.fulfill({ status: 429, json: { error: "Slow down" } });
+    return route.continue();
+  });
   await phone.goto(url);
+  await expect(phone.getByRole("alert")).toContainText("Try again in a minute");
+  await phone.getByLabel("Game code").fill("001");
+  await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+  await phone.getByText("Retry profile").click();
+  await expect(phone.getByLabel("Nickname")).toBeVisible();
+  expect(profileReads).toBe(2);
+  await expect(phone.getByLabel("Game code")).toHaveValue("001");
+  await phone.unroute("**/api/phone");
   expect(
     (
       await phone.request.post("http://127.0.0.1:5300/api/home", { data: {} })

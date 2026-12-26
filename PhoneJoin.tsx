@@ -15,6 +15,8 @@ import { useState, useEffect } from "react";
 
 import { Arena, MatchHelp } from "./ArenaPanel";
 
+class RateLimitError extends Error {}
+
 async function post(op: string, body: object) {
   const res = await fetch("/api/" + op, {
     signal:
@@ -31,7 +33,7 @@ async function post(op: string, body: object) {
   if (res.status === 408 || res.status >= 500)
     throw new TypeError("Game server temporarily unavailable.");
   if (res.status === 429)
-    throw Error("Too many attempts. Try again in a minute.");
+    throw new RateLimitError("Too many attempts. Try again in a minute.");
   const data = await res.json().catch(() => {
     throw new TypeError(
       "Join page unavailable. Check that the host is still online.",
@@ -120,6 +122,7 @@ export function PhoneJoin() {
   const selectedSubject =
     subjects.find((deck) => deck.id === subjectId) ?? subjects[0];
   const [profileFailures, countFailures] = useState(0);
+  const [profileLimit, setProfileLimit] = useState("");
   const [profileState, profileStatus] = useState<
     "loading" | "ready" | "failed"
   >("loading");
@@ -245,17 +248,17 @@ export function PhoneJoin() {
   useEffect(() => {
     if (player || profileState === "ready") return;
     if (profileState === "failed") {
+      if (!profileFailures || profileFailures > 3) return;
       const retry = () => profileStatus("loading");
       const visibleRetry = () => {
         if (!document.hidden && navigator.onLine) retry();
       };
       // Only repeat transient profile reads. A rate limit needs a manual retry.
-      const timer =
-        profileFailures > 0 && profileFailures <= 3
-          ? window.setTimeout(visibleRetry, 2000 * 2 ** (profileFailures - 1))
-          : undefined;
-      if (timer !== undefined)
-        document.addEventListener("visibilitychange", visibleRetry);
+      const timer = window.setTimeout(
+        visibleRetry,
+        2000 * 2 ** (profileFailures - 1),
+      );
+      document.addEventListener("visibilitychange", visibleRetry);
       window.addEventListener("online", retry);
       return () => {
         window.clearTimeout(timer);
@@ -272,6 +275,7 @@ export function PhoneJoin() {
       })
       .catch((error) => {
         if (!active) return;
+        setProfileLimit(error instanceof RateLimitError ? error.message : "");
         countFailures((n) => (error instanceof TypeError ? n + 1 : 0));
         profileStatus("failed");
       });
@@ -590,14 +594,18 @@ export function PhoneJoin() {
           )}
           {profileState === "failed" && (
             <div className="lobbyPreview" role="alert">
-              Couldn’t load your player profile. Your code is still here.{" "}
+              {profileLimit || "Couldn’t load your player profile."} Your code
+              is still here.{" "}
               {profileFailures > 0 &&
                 profileFailures <= 3 &&
                 "Retrying automatically…"}
               <button
                 type="button"
                 className="underline"
-                onClick={() => profileStatus("loading")}
+                onClick={() => {
+                  countFailures(0);
+                  profileStatus("loading");
+                }}
               >
                 Retry profile
               </button>
