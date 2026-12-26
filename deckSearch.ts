@@ -1,12 +1,12 @@
 const aliases = new Map([
   ["Anatomy & Physiology", "a&p anat physio"],
-  ["American Government", "us govt political science"],
+  ["American Government", "us govt political science poli sci polisci"],
   ["Financial Accounting", "acct accounting"],
   ["Statistics", "stats"],
   ["Economics", "econ microeconomics"],
   ["Macroeconomics", "macro econ"],
-  ["Programming", "cs computer science coding"],
-  ["Computing", "cs computer science"],
+  ["Programming", "cs comp sci compsci computer science coding"],
+  ["Computing", "cs comp sci compsci computer science"],
   ["Composition", "english writing"],
   ["Marketing", "mktg"],
 ]);
@@ -26,7 +26,12 @@ export function matchesDeck(title: string, subject: string, query: string) {
     (title + " " + subject).toLowerCase().includes(query.trim().toLowerCase())
   )
     return true;
-  const terms = words(query);
+  // Accept introductory course shorthand without discarding other course numbers.
+  const normalized = query
+    .trim()
+    .replace(/^intro(?:duction)?(?:\s+to)?\s+/i, "")
+    .replace(/([a-z])[- ]*101$/i, "$1");
+  const terms = words(normalized);
   if (!terms.length) return !query.trim() || title.includes(query.trim());
   const fields = words([title, subject, aliases.get(subject)].join(" "));
   return terms.every((term) =>

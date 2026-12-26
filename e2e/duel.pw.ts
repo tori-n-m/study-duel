@@ -649,6 +649,8 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.getByRole("searchbox")).toHaveValue("derivatives");
   await expect(page.locator("#library .tile")).toHaveCount(1);
   await page.getByRole("button", { name: "Math", exact: true }).click();
+  await page.getByRole("searchbox").fill("Intro to Stats 101");
+  await expect(page.locator("#library .tile")).toContainText("Statistics");
   await page.getByRole("searchbox").fill("stats");
   await expect(page.locator("#library .tile")).toContainText("Statistics");
   await page.getByRole("searchbox").fill("calc deriv");
@@ -1740,7 +1742,7 @@ test("one shared join address routes two different live codes", async ({
   await expect(
     visitor.locator('select[name="deck"] option:checked'),
   ).toContainText("Anatomy");
-  await searchSubjects.fill("  CALCULUS ");
+  await searchSubjects.fill("CALC101");
   await searchSubjects.press("Enter");
   await expect(
     visitor.getByRole("combobox", { name: "Subject" }),
