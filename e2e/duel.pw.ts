@@ -992,8 +992,24 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.unroute("**/api/enablePhones");
   await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
   const pin = await page.locator(".phoneInvite output").innerText();
+  let failLookup = true;
+  await page.route("**/api/enablePhones", (route) => {
+    const body = route.request().postDataJSON();
+    if (!body.lookupOnly) activations++;
+    if (body.lookupOnly && !body.online && failLookup) return route.abort();
+    return route.continue();
+  });
   await page.reload();
+  const retryCheck = page.getByRole("button", {
+    name: "Retry phone invitation check",
+  });
+  await expect(retryCheck).toBeVisible();
+  await expect(page.getByText("Enable phone joining")).toHaveCount(0);
+  failLookup = false;
+  await retryCheck.click();
   await expect(page.locator(".phoneInvite output")).toHaveText(pin);
+  expect(activations).toBe(1);
+  await page.unroute("**/api/enablePhones");
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,

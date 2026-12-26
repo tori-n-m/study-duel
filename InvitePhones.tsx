@@ -59,6 +59,10 @@ export function InvitePhones({
     }
   }
   const dialog = useRef<HTMLDialogElement>(null);
+  const [lookup, setLookup] = useState<"checking" | "failed" | "ready">(
+    "checking",
+  );
+  const [retry, recheck] = useState(0);
   const invitationRevision = useRef(0);
   useEffect(() => {
     let active = true;
@@ -71,14 +75,18 @@ export function InvitePhones({
         .catch(() => {});
     api("enablePhones", { code, online, lookupOnly: true })
       .then((data) => {
-        if (active && revision === invitationRevision.current && data)
-          set(data as Invite);
+        if (!active || revision !== invitationRevision.current) return;
+        setLookup("ready");
+        set(data ? (data as Invite) : undefined);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active && revision === invitationRevision.current)
+          setLookup("failed");
+      });
     return () => {
       active = false;
     };
-  }, [code, online, api]);
+  }, [code, online, api, retry]);
   const [info, set] = useState<Invite>(),
     [status, tell] = useState("");
   const [closing, closePending] = useState(false);
@@ -122,9 +130,8 @@ export function InvitePhones({
             return;
           }
         } catch {
-          tell(
-            "Couldn’t confirm whether joining is enabled. Reopen this lobby to check before trying again.",
-          );
+          tell("");
+          setLookup("failed");
           return;
         }
       }
@@ -296,6 +303,27 @@ export function InvitePhones({
             </dialog>
           </div>
         </>
+      ) : lookup !== "ready" ? (
+        <div>
+          <span role="status">
+            {lookup === "checking"
+              ? "Checking invitation…"
+              : "Couldn’t check whether joining is enabled."}
+          </span>
+          {lookup === "failed" && (
+            <button
+              type="button"
+              onClick={() => {
+                setLookup("checking");
+                recheck((n) => n + 1);
+              }}
+            >
+              {online
+                ? "Retry online invitation check"
+                : "Retry phone invitation check"}
+            </button>
+          )}
+        </div>
       ) : (
         <div>
           <button className="primary" disabled={busy} onClick={() => enable()}>
