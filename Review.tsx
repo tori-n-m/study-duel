@@ -241,21 +241,7 @@ export function Review({
             key={item.number}
             className="answer-review border-t border-gray-200 py-4 space-y-2"
           >
-            <b>
-              {item.number}. {item.prompt}
-            </b>
-            {!item.correct && (
-              <div>
-                {item.selected === null
-                  ? "Time expired"
-                  : "Your answer · " + item.selected}
-              </div>
-            )}
-            <div className="text-emerald-800 font-bold">
-              Correct answer · {answerText(item.prompt, item.answer)}
-            </div>
-            {pairFeedback(item.prompt, item.answer, item.selected)}
-            <div>{item.why}</div>
+            <AnswerReview item={item} />
             <label className="markQuestion">
               <input
                 type="checkbox"
@@ -272,6 +258,29 @@ export function Review({
           </button>
         )}
       </details>
+    </>
+  );
+}
+
+function AnswerReview({ item }: { item: ReviewItem }) {
+  return (
+    <>
+      {" "}
+      <b>
+        {item.number}. {item.prompt}
+      </b>
+      {!item.correct && (
+        <div>
+          {item.selected === null
+            ? "Time expired"
+            : "Your answer · " + item.selected}
+        </div>
+      )}
+      <div className="text-emerald-800 font-bold">
+        Correct answer · {answerText(item.prompt, item.answer)}
+      </div>
+      {pairFeedback(item.prompt, item.answer, item.selected)}
+      <div>{item.why}</div>
     </>
   );
 }
@@ -308,7 +317,11 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
   function answer(choice: string) {
     if (!card || pick !== undefined) return;
     select(choice);
-    if (choice !== card.answer) addMiss((previous) => [...previous, card]);
+    if (choice !== card.answer)
+      addMiss((previous) => [
+        ...previous,
+        { ...card, correct: false, selected: choice },
+      ]);
   }
   return (
     <section
@@ -389,18 +402,33 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
             Practice complete · {score} of {batch.length} correct
           </h3>
           {missed.length > 0 ? (
-            <button
-              className="primary"
-              onClick={() => {
-                setAttempt((n) => n + 1);
-                setBatch(practiceCards(missed));
-                addMiss([]);
-                move(0);
-                select(undefined);
-              }}
-            >
-              Retry remaining ({missed.length})
-            </button>
+            <>
+              <details className="my-4">
+                <summary className="cursor-pointer font-bold py-3">
+                  Review this pass’s mistakes ({missed.length})
+                </summary>
+                {missed.map((item) => (
+                  <div
+                    className="answer-review border-t border-gray-200 py-4 space-y-2"
+                    key={item.number}
+                  >
+                    <AnswerReview item={item} />
+                  </div>
+                ))}
+              </details>
+              <button
+                className="primary"
+                onClick={() => {
+                  setAttempt((n) => n + 1);
+                  setBatch(practiceCards(missed));
+                  addMiss([]);
+                  move(0);
+                  select(undefined);
+                }}
+              >
+                Retry remaining ({missed.length})
+              </button>
+            </>
           ) : (
             <p>All questions answered correctly.</p>
           )}

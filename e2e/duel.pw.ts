@@ -523,14 +523,22 @@ test("imports glossary text, edits a question and practices without rating chang
     page.getByText("Untimed practice · No Elo change"),
   ).toBeVisible();
   const meter = recall.getByRole("progressbar");
-  await recall
+  const wrongPick = recall
     .locator(".choice")
     .filter({ hasNotText: timedAnswer })
-    .first()
-    .click();
+    .first();
+  const wrongText = await wrongPick.innerText();
+  await wrongPick.click();
   await recall.getByText("Finish practice").click();
   await expect(meter).toHaveAttribute("value", "0");
+  const mistakes = recall.getByText("Review this pass’s mistakes (1)");
+  await mistakes.click();
+  await expect(recall.locator(".answer-review")).toContainText(
+    "Your answer · " + wrongText,
+  );
+  await expect(recall.locator(".answer-review")).toContainText("Un means one.");
   await recall.getByText("Retry remaining (1)").click();
+  await expect(mistakes).toHaveCount(0);
   await expect(recall.getByText("Pass 2 · 0 of 1 solved")).toBeVisible();
   await recall.getByRole("button", { name: timedAnswer, exact: true }).click();
   await expect(meter).toHaveAttribute("value", "1");
