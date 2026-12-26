@@ -1479,6 +1479,7 @@ function Create({
   busy: boolean;
 }) {
   const [removed, remember] = useState<{ index: number; card: Card }>();
+  const fileInput = useRef<HTMLInputElement>(null);
   const focusNext = useRef<number | "undo" | null>(null);
   const [cards, K] = useState<Card[]>(editing?.cards ?? []),
     [title, L] = useState(editing?.title ?? ""),
@@ -1533,6 +1534,7 @@ function Create({
               <input
                 type="checkbox"
                 checked={auto}
+                disabled={busy}
                 onChange={(e) => {
                   A(e.target.checked);
                   F(undefined);
@@ -1543,6 +1545,7 @@ function Create({
           )}
           <textarea
             aria-label="Study notes"
+            disabled={busy || !!file}
             rows={8}
             placeholder={
               auto
@@ -1556,13 +1559,42 @@ function Create({
             key={String(auto)}
             type="file"
             aria-label="Import notes"
+            ref={fileInput}
+            disabled={busy}
+            aria-describedby="importSource"
             accept={
               auto ? ".txt,.pdf,.docx,.png,.jpg,.jpeg" : ".txt,.csv,.tsv,.docx"
             }
             onChange={(e) => F(e.target.files?.[0])}
           />
+          <div id="importSource" role="status" className="break-words text-sm">
+            {file && (
+              <>
+                <strong>
+                  {auto ? "Selected for Gemini" : "Local preview"} · {file.name}
+                </strong>
+                <p>Remove the file to use pasted notes.</p>
+              </>
+            )}
+          </div>
+          {file && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                F(undefined);
+                if (fileInput.current) {
+                  fileInput.current.value = "";
+                  fileInput.current.focus();
+                }
+              }}
+            >
+              Remove file
+            </button>
+          )}
           <button
-            disabled={busy}
+            disabled={busy || (!file && !text.trim())}
+            aria-describedby="importSource"
             className="primary"
             onClick={() =>
               run(async () => {

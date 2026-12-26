@@ -541,6 +541,10 @@ test("local CSV import previews quoted values without Gemini", async ({
   await page.getByText("New deck").click();
   await register(page, "csv_reader");
   await expect(page.getByLabel("Deck title")).toBeVisible();
+  const preview = page.getByRole("button", { name: "Preview questions" });
+  await expect(preview).toBeDisabled();
+  const notes = page.getByLabel("Study notes");
+  await notes.fill("My original notes");
   await page.getByLabel("Import notes").setInputFiles({
     name: "example.CSV",
     mimeType: "text/csv",
@@ -555,6 +559,17 @@ test("local CSV import previews quoted values without Gemini", async ({
   await expect(page.getByLabel("Explanation").first()).toHaveValue(
     "a — sample, a",
   );
+  await page.getByText("Edit source").click();
+  await expect(preview).toHaveAccessibleDescription(
+    /Local preview.*example.CSV/,
+  );
+  await expect(notes).toBeDisabled();
+  await page.getByRole("button", { name: "Remove file" }).click();
+  await expect(page.getByLabel("Import notes")).toBeFocused();
+  await expect(notes).toBeEnabled();
+  await expect(notes).toHaveValue("My original notes");
+  await notes.clear();
+  await expect(preview).toBeDisabled();
 });
 
 test("untimed practice supports keyboard feedback and ranked games always keep a clock", async ({
