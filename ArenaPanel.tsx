@@ -381,6 +381,15 @@ export function Arena({
     me && room && !room.duel && !waiting && !done
       ? knockoutStanding(room.players, me)
       : undefined;
+  const liveRanks =
+    room && standing && (review || room.index > 0)
+      ? new Map(
+          room.players.map((player) => [
+            player.name,
+            knockoutStanding(room.players, player),
+          ]),
+        )
+      : undefined;
   const lastLife = contenders.filter((p) => p.lives === 1).length;
   const eliminated =
     review && room ? room.players.filter((p) => p.out === room.index + 1) : [];
@@ -1109,7 +1118,18 @@ export function Arena({
                       key={p.name}
                       data-self={p.name === name}
                     >
-                      <i aria-hidden="true">{p.name[0].toUpperCase()}</i>
+                      {liveRanks ? (
+                        <i className="livePlace">
+                          <span className="sr-only">
+                            {liveRanks.get(p.name)?.tied
+                              ? "Tied for "
+                              : "Rank "}
+                          </span>
+                          #{liveRanks.get(p.name)?.place}
+                        </i>
+                      ) : (
+                        <i aria-hidden="true">{p.name[0].toUpperCase()}</i>
+                      )}
                       <b>
                         {done && !room.abandoned && "#" + p.place + " "}
                         {p.name}
@@ -1138,7 +1158,12 @@ export function Arena({
                             )}
                           </>
                         ) : !p.lives ? (
-                          "Out on Q" + p.out
+                          <>
+                            {p.score}/{p.out} correct
+                            <small className="finishState">
+                              Out on Q{p.out}
+                            </small>
+                          </>
                         ) : (
                           <>
                             <span aria-hidden="true">

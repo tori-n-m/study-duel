@@ -1098,6 +1098,10 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     await expect(player.locator(".knockoutUpdate")).toContainText(
       "Your live rank · " + place + " of 2",
     );
+    await expect(
+      player.locator(".liveRow[data-self=true] .livePlace"),
+    ).toHaveText(place.startsWith("#") ? "Rank " + place : place);
+    await expect(player.locator(".liveRow .livePlace")).toHaveCount(2);
   }
   const solution = await guest
     .locator("[data-correct=true] .choiceText")
