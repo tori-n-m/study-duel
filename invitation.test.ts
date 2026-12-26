@@ -43,3 +43,24 @@ it("rejects conflicting or malformed encoded pins alongside a valid code", () =>
     "",
   );
 });
+
+it.each([
+  "Your game code is 001234.",
+  "Game PIN #001-234",
+  "Game code 001 234",
+  "**Game code:** 001234",
+  "Game code: **001234**",
+  "Game code – ٠٠١٢٣٤",
+])("recognizes chat invitation %s and rejects mismatched links", (text) => {
+  expect(parseInvitation(text).code).toBe("001234");
+  expect(parseInvitation(text + " /join?pin=999999").conflict).toBe(true);
+});
+it.each([
+  "Game PIN 0012345",
+  "game code 001234ABC",
+  "PIN 001234",
+  "Friend code 001234",
+  "game codeword 001234",
+])("does not extract an unrelated code from %s", (text) => {
+  expect(parseInvitation(text).code).not.toMatch(/^\d{6}$/);
+});

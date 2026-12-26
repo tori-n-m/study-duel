@@ -32,7 +32,9 @@ export function parseInvitation(raw: string) {
   const text = normalizeDigits(raw);
   const codes = new Set(
     Array.from(
-      text.matchAll(/\bgame code\s*:\s*(\d{3}[ -]?\d{3})(?![\w-])/gi),
+      text.matchAll(
+        /\bgame[ \t]+(?:code|pin)\b\*{0,2}\s*(?:is\b\s*)?(?:[:#-]\s*)?(?:\*{1,2}\s*)?(\d{3}[ -]?\d{3})(?![\w-])/gi,
+      ),
       (match) => match[1].replace(/[ -]/g, ""),
     ),
   );
