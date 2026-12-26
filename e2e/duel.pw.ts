@@ -848,6 +848,22 @@ test("mobile course filters and distinct popularity", async ({
   ).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#library .tile")).toBeFocused();
   await expect(page.locator("#library .tile")).toBeInViewport();
+  await page.locator("#library .tile").click();
+  const favorite = page.getByRole("button", {
+    name: "Favorite on this browser",
+  });
+  await favorite.click();
+  await expect(favorite).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await expect(page.locator("#library .tile")).toHaveCount(1);
+  await expect(page.locator("#library .tile")).toContainText("Calculus");
+  await page.locator("#library .tile").click();
+  await favorite.click();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(
+    page.getByRole("button", { name: "All", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   async function post(op: string, data: object) {
     const res = await request.post("/api/" + op, { data });
     expect(res.ok()).toBeTruthy();

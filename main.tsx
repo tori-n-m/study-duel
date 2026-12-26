@@ -11,6 +11,7 @@ import { ResultDownload } from "./ResultDownload";
 import { createRoot } from "react-dom/client";
 import { Fragment, useEffect, useState, useRef } from "react";
 import {
+  Star,
   ArrowLeft,
   Shuffle,
   Users,
@@ -806,6 +807,27 @@ function App() {
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
+  const favoriteKey = "studyDuel.favoriteSubjects";
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(favoriteKey) ?? "[]");
+      if (Array.isArray(ids)) return ids.filter((id) => typeof id === "string");
+    } catch {}
+    return [];
+  });
+  const [temporaryFavorites, temporary] = useState(false);
+  function toggleFavorite(id: string) {
+    const next = favorites.includes(id)
+      ? favorites.filter((v) => v !== id)
+      : [...favorites, id];
+    setFavorites(next);
+    try {
+      localStorage.setItem(favoriteKey, JSON.stringify(next));
+      temporary(false);
+    } catch {
+      temporary(true);
+    }
+  }
   const [position, rememberPosition] = useState<LibraryPosition>();
   const [selected, D] = useState<Listing>();
   useEffect(() => {
@@ -1241,10 +1263,33 @@ function App() {
           <article
             className={selected.levels ? "deckPanel sharedDeck" : "deckPanel"}
           >
-            <button className="backLink" onClick={() => D(undefined)}>
-              <ArrowLeft size={17} />
-              Deck library
-            </button>
+            <div className="flex flex-wrap justify-between items-baseline">
+              <button className="backLink" onClick={() => D(undefined)}>
+                <ArrowLeft size={17} />
+                Deck library
+              </button>
+              {selected.levels && (
+                <button
+                  className="backLink min-h-11"
+                  aria-pressed={favorites.includes(selected.id)}
+                  onClick={() => toggleFavorite(selected.id)}
+                >
+                  <Star
+                    aria-hidden="true"
+                    size={17}
+                    fill={
+                      favorites.includes(selected.id) ? "currentColor" : "none"
+                    }
+                  />{" "}
+                  Favorite on this browser
+                </button>
+              )}
+            </div>
+            {temporaryFavorites && (
+              <small role="status">
+                Favorites are temporary because browser storage is unavailable.
+              </small>
+            )}
             <DeckBanner deck={selected} />
             {selected.levels &&
               Object.values(selected.levels).every((n) => n >= 7) && (
@@ -1532,6 +1577,7 @@ function App() {
               </button>
             )}
             <Library
+              favorites={favorites}
               decks={home.decks}
               position={position}
               choose={(deck, origin) => {

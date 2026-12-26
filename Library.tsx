@@ -204,17 +204,24 @@ export type LibraryPosition = {
 };
 export function Library<T extends Deck>({
   decks,
+  favorites,
   position,
   choose,
   create,
 }: {
   decks: T[];
+  favorites: string[];
   position?: LibraryPosition;
   choose: (d: T, position: LibraryPosition) => void;
   create: () => void;
 }) {
+  const hasFavorites = decks.some((d) => favorites.includes(d.id));
   const [query, Q] = useState(position?.query ?? ""),
-    [group, G] = useState(position?.group ?? "All");
+    [group, G] = useState(
+      position?.group === "Favorites" && !hasFavorites
+        ? "All"
+        : (position?.group ?? "All"),
+    );
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!position) return;
@@ -245,7 +252,11 @@ export function Library<T extends Deck>({
 
   const matching = decks.filter((d) => matchesDeck(d.title, d.subject, query));
   const list = matching.filter(
-    (d) => group === "All" || subjects[d.subject]?.[3] === group,
+    (d) =>
+      group === "All" ||
+      (group === "Favorites"
+        ? favorites.includes(d.id)
+        : subjects[d.subject]?.[3] === group),
   );
   const searching = !!query.trim();
   const outside = searching && matching.length > list.length;
@@ -313,6 +324,7 @@ export function Library<T extends Deck>({
         <div className="filters">
           {[
             "All",
+            ...(hasFavorites ? ["Favorites"] : []),
             "My decks",
             "Science",
             "Math",
