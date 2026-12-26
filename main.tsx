@@ -536,6 +536,18 @@ function App() {
     [seconds, T] = useState(15);
   const user = home?.user;
   const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
+  const [roundType, chooseRoundType] = useState("All rounds");
+  const recent = home?.matches ?? [];
+  const mixedRounds =
+    recent.some((m) => m.ranked) && recent.some((m) => !m.ranked);
+  const visibleRounds = (
+    unfinishedOnly && unfinished.length ? unfinished : recent
+  ).filter(
+    (m) =>
+      !mixedRounds ||
+      roundType === "All rounds" ||
+      Boolean(m.ranked) === (roundType === "Ranked duels"),
+  );
   const pending = useRef(false);
   const afterLogin = useRef("home");
   async function run(fn: () => Promise<void>) {
@@ -1428,6 +1440,7 @@ function App() {
                 type="button"
                 className="lastGame w-full"
                 onClick={() => {
+                  chooseRoundType("All rounds");
                   filterRounds(unfinished.length > 0);
                   roundsHeading.current?.focus({ preventScroll: true });
                   roundsHeading.current?.scrollIntoView({ block: "start" });
@@ -1457,6 +1470,24 @@ function App() {
                 <h2 tabIndex={-1} ref={roundsHeading}>
                   Recent rounds
                 </h2>
+                {mixedRounds && (
+                  <div
+                    role="group"
+                    aria-label="Recent round type"
+                    className="ratingFilters"
+                  >
+                    {["All rounds", "Ranked duels", "Practice"].map((type) => (
+                      <button
+                        type="button"
+                        key={type}
+                        aria-pressed={roundType === type}
+                        onClick={() => chooseRoundType(type)}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {unfinished.length > 0 && (
                   <label className="flex gap-2 items-center py-3 cursor-pointer">
                     <input
@@ -1467,10 +1498,18 @@ function App() {
                     Unfinished only ({unfinished.length})
                   </label>
                 )}
-                {(unfinishedOnly && unfinished.length
-                  ? unfinished
-                  : home.matches
-                ).map((m) => (
+                {mixedRounds && (
+                  <small role="status">
+                    {visibleRounds.length
+                      ? "Showing " +
+                        visibleRounds.length +
+                        " of " +
+                        recent.length +
+                        " recent rounds"
+                      : "No unfinished rounds here. Uncheck Unfinished only to see completed rounds."}
+                  </small>
+                )}
+                {visibleRounds.map((m) => (
                   <button
                     className="choice"
                     key={m.id}
@@ -1496,7 +1535,9 @@ function App() {
                           (!m.ranked
                             ? " · Review"
                             : m.delta === null
-                              ? " · Waiting"
+                              ? m.guest
+                                ? " · Waiting for rival"
+                                : " · Awaiting challenger"
                               : " · " +
                                 (m.delta >= 0 ? "+" : "") +
                                 m.delta +

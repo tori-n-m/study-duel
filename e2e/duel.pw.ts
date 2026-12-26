@@ -734,6 +734,23 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     page.getByRole("heading", { name: "Recent rounds" }),
   ).toBeFocused();
   await expect(page.getByLabel("Unfinished only (2)")).toBeChecked();
+  const types = page.getByRole("group", { name: "Recent round type" });
+  await types.getByText("Ranked duels").click();
+  await expect(
+    page.getByRole("button", { name: /Untimed practice.*Resume/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Showing 1 of 2 recent rounds")).toBeVisible();
+  await types.getByText("Practice").click();
+  await expect(
+    page.getByRole("button", { name: /Ranked duel.*Resume/ }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Resume unfinished rounds (2)" })
+    .click();
+  await expect(types.getByText("All rounds")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await page.getByRole("button", { name: /Untimed practice.*Resume/ }).click();
   await expect(page.getByText("Question 3 of 7")).toBeVisible();
   await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
