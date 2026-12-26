@@ -303,6 +303,44 @@ export function PhoneJoin() {
     }
   }
   useEffect(() => {
+    if (
+      player ||
+      busy ||
+      unconfirmed ||
+      !profile.name ||
+      profileState !== "ready"
+    )
+      return;
+    // A different tab may have joined or finished a game while this one slept.
+    let active = true;
+    let pending = false;
+    async function refreshMembership() {
+      if (document.hidden || pending || !navigator.onLine) return;
+      pending = true;
+      try {
+        const latest = await post("phone", { action: "profile" });
+        if (!active || latest.name !== profile.name) return;
+        remember(latest);
+        if (latest.resume) {
+          chooseRandom(false);
+          chooseCasual(true);
+          queueWarn("");
+        }
+      } catch {
+        // A failed background read must not discard an existing resume link.
+      } finally {
+        pending = false;
+      }
+    }
+    document.addEventListener("visibilitychange", refreshMembership);
+    window.addEventListener("online", refreshMembership);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", refreshMembership);
+      window.removeEventListener("online", refreshMembership);
+    };
+  }, [player, busy, unconfirmed, profile.name, profileState]);
+  useEffect(() => {
     if (player || profileState === "ready") return;
     if (profileState === "failed") {
       if (!profileFailures || profileFailures > 3) return;

@@ -2327,13 +2327,14 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
+  let inLobby = true;
   await page.route("**/api/phone", (route) =>
     route.fulfill({
       json:
         route.request().postDataJSON().action === "profile"
           ? {
               name: "Tester",
-              resume: "123456",
+              resume: inLobby ? "123456" : undefined,
               rating: 1004,
               decks: [],
               history: [
@@ -2427,6 +2428,17 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(history.locator("li")).toHaveCount(1);
   await expect(history.getByRole("status")).toContainText("-8 Elo");
   await expect(history.locator("summary")).toContainText("+4 Elo");
+  await page.getByLabel("Game code").fill("001");
+  inLobby = false;
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.locator(".resumeKnockout")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Casual duel/ })).toBeVisible();
+  await expect(page.getByLabel("Game code")).toHaveValue("001");
+  await expect(history.getByLabel("Filter results by subject")).toHaveValue(
+    "Chemistry",
+  );
   expect(await history.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
