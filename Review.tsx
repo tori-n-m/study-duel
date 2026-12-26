@@ -526,13 +526,23 @@ function RoundRecap({
 }) {
   const [expanded, expand] = useState<number>();
   const detail = items.find((item) => item.number === expanded);
+  const missed = items.filter(
+    (item) => !item.correct && item.number !== expanded,
+  );
+  const nextMiss =
+    missed.find((item) => item.number > (expanded ?? 0)) ?? missed[0];
+  const strip = useRef<HTMLOListElement>(null);
+  function openQuestion(index: number) {
+    strip.current?.querySelectorAll("button")[index]?.focus();
+    expand(items[index].number);
+  }
   return (
     <section className="roundRecap" aria-label="Your round">
       <strong>
         {score} of {items.length} correct
       </strong>
       <small className="block recapSummary">{roundSummary(items)}</small>
-      <ol aria-label="Answers in order">
+      <ol ref={strip} aria-label="Answers in order">
         {items.map((item, index) => {
           const outcome = item.correct
             ? "Correct"
@@ -565,11 +575,7 @@ function RoundRecap({
                         : undefined;
                   if (next === undefined || !items[next]) return;
                   e.preventDefault();
-                  e.currentTarget
-                    .closest("ol")
-                    ?.querySelectorAll("button")
-                    [next]?.focus();
-                  expand(items[next].number);
+                  openQuestion(next);
                 }}
                 onClick={() =>
                   expand(item.number === expanded ? undefined : item.number)
@@ -623,6 +629,16 @@ function RoundRecap({
                 ? "Remove from study selection"
                 : "Add to study selection"}
             </button>
+            {nextMiss && (
+              <button
+                type="button"
+                className="studyCards mt-2"
+                onClick={() => openQuestion(items.indexOf(nextMiss))}
+              >
+                Next missed question · Q{nextMiss.number}
+                {nextMiss.selected === null && " · Timed out"}
+              </button>
+            )}
           </div>
         ) : (
           <small>Select a question to see its explanation.</small>

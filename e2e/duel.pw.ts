@@ -456,6 +456,19 @@ test("imports glossary text, edits a question and practices without rating chang
     { times: 1 },
   );
   await page.reload();
+  await page
+    .getByRole("button", { name: /Review question 1 · Timed out/ })
+    .click();
+  await page.getByRole("button", { name: "Next missed question · Q2" }).click();
+  await expect(
+    page.getByRole("button", { name: /Review question 2 · Missed/ }),
+  ).toBeFocused();
+  await expect(page.locator("#recapDetail")).toContainText("Your answer");
+  await page.getByRole("button", { name: /Review question 7/ }).click();
+  await page
+    .getByRole("button", { name: "Next missed question · Q1 · Timed out" })
+    .click();
+  await expect(page.locator("#recapDetail")).toContainText("Time expired");
   const timedOut = page.getByRole("button", {
     name: "Retry timed-out questions (1)",
   });
