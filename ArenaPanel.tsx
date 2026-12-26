@@ -80,7 +80,6 @@ export function Arena({
   const [room, set] = useState<State>(),
     [error, warn] = useState(""),
     [notice, notify] = useState(""),
-    [copied, copy] = useState(false),
     [busy, lock] = useState(false);
   const [activity, announce] = useState("");
   useEffect(() => {
@@ -533,31 +532,7 @@ export function Arena({
                         />
                       </>
                     )}
-                    {!phone && (
-                      <>
-                        <button
-                          className="localLink"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(
-                                location.href,
-                              );
-                              notify("");
-                              copy(true);
-                            } catch {
-                              copy(false);
-                              notify(
-                                "Copy the room URL from your address bar.",
-                              );
-                            }
-                          }}
-                        >
-                          <Copy size={16} />
-                          {copied ? "Link copied" : "Copy invite link"}
-                        </button>
-                        <small>For another browser on this PC.</small>
-                      </>
-                    )}
+                    {!phone && <LocalInvite code={code} />}
                   </>
                 )}
               </section>
@@ -1157,5 +1132,55 @@ export function Arena({
         <a href={phone ? "/join" : "/"}>Return home</a>
       )}
     </article>
+  );
+}
+
+function LocalInvite({ code }: { code: string }) {
+  const url = location.origin + "/?room=" + encodeURIComponent(code);
+  const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (state === "manual") field.current?.select();
+    if (state !== "copied") return;
+    const timer = window.setTimeout(() => setState("idle"), 3000);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+  return (
+    <>
+      <button
+        type="button"
+        className="localLink"
+        aria-describedby="localScope"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(url);
+            setState("copied");
+          } catch {
+            setState("manual");
+            field.current?.select();
+          }
+        }}
+      >
+        <Copy size={16} aria-hidden="true" /> Copy invite link
+      </button>
+      <small id="localScope">For another browser on this PC.</small>
+      <div role="status">
+        {state === "copied"
+          ? "Link copied"
+          : state === "manual"
+            ? "Copy the selected link below."
+            : ""}
+      </div>
+      {state === "manual" && (
+        <input
+          ref={field}
+          readOnly
+          value={url}
+          aria-label="Local lobby link"
+          aria-describedby="localScope"
+          onFocus={(e) => e.target.select()}
+        />
+      )}
+    </>
   );
 }

@@ -868,7 +868,21 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   const guest = await browser.newPage({
     viewport: { width: 375, height: 800 },
   });
-  await guest.goto(page.url());
+  const lobbyUrl = page.url();
+  await page.evaluate(() => {
+    history.replaceState(null, "", location.href + "&source=demo#extra");
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  const copyLocal = page.getByRole("button", { name: "Copy invite link" });
+  await expect(copyLocal).toHaveAccessibleDescription(
+    /another browser on this PC/,
+  );
+  await copyLocal.click();
+  const localLink = page.getByLabel("Local lobby link");
+  await expect(localLink).toBeFocused();
+  await expect(localLink).toHaveValue(lobbyUrl);
+  await expect(localLink).toHaveJSProperty("selectionEnd", lobbyUrl.length);
+  await guest.goto(await localLink.inputValue());
   await register(guest, "knightguest");
   await guest.getByText("Join knockout").click();
   await guest.getByText("Ready to play").click();
