@@ -1,3 +1,4 @@
+import { roundSummary } from "./roundSummary";
 import { Bookmark } from "lucide-react";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
@@ -456,6 +457,7 @@ function RoundRecap({
       <strong>
         {score} of {items.length} correct
       </strong>
+      <small className="block recapSummary">{roundSummary(items)}</small>
       <ol aria-label="Answers in order">
         {items.map((item, index) => {
           const outcome = item.correct
