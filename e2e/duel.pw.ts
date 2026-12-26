@@ -357,12 +357,14 @@ test("imports glossary text, edits a question and practices without rating chang
     7 - h.matches[0].score,
   );
 
+  let timedAnswer = "";
   await page.route(
     "**/api/view",
     async (route) => {
       const response = await route.fetch();
       const game = await response.json();
       game.review[0].selected = null;
+      timedAnswer = game.review[0].answer;
       game.review[0].correct = false;
       game.review[1].selected = game.review[1].choices.find(
         (c: string) => c !== game.review[1].answer,
@@ -384,6 +386,20 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(
     page.getByText("Untimed practice · No Elo change"),
   ).toBeVisible();
+  const meter = recall.getByRole("progressbar");
+  await recall
+    .locator(".choice")
+    .filter({ hasNotText: timedAnswer })
+    .first()
+    .click();
+  await recall.getByText("Finish practice").click();
+  await expect(meter).toHaveAttribute("value", "0");
+  await recall.getByText("Retry remaining (1)").click();
+  await expect(recall.getByText("Pass 2 · 0 of 1 solved")).toBeVisible();
+  await recall.getByRole("button", { name: timedAnswer, exact: true }).click();
+  await expect(meter).toHaveAttribute("value", "1");
+  await recall.getByText("Finish practice").click();
+  await expect(recall.getByText("Pass 2 · 1 of 1 solved")).toBeVisible();
   await page.getByText("Back to results").click();
   await expect(timedOut).toBeFocused();
   await page.getByText("Back to decks").click();

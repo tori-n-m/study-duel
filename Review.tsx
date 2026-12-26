@@ -247,7 +247,11 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
   const [pick, select] = useState<string>();
   const [batch, setBatch] = useState(() => practiceCards(items));
   const [missed, addMiss] = useState<ReviewItem[]>([]);
+  const [total] = useState(items.length);
+  const [attempt, setAttempt] = useState(1);
   const score = batch.length - missed.length;
+  const solved =
+    total - batch.length + index + Number(pick !== undefined) - missed.length;
   const card = batch[index];
   function answer(choice: string) {
     if (!card || pick !== undefined) return;
@@ -265,6 +269,15 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
       }}
     >
       <small>Untimed practice · No Elo change</small>
+      <div className="mt-2 text-sm font-semibold">
+        Pass {attempt} · {solved} of {total} solved
+        <progress
+          className="block w-full"
+          aria-label="Questions solved across practice passes"
+          value={solved}
+          max={total}
+        />
+      </div>
       {card ? (
         <>
           <h3 tabIndex={-1} key={index} ref={focusQuestion}>
@@ -327,6 +340,7 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
             <button
               className="primary"
               onClick={() => {
+                setAttempt((n) => n + 1);
                 setBatch(practiceCards(missed));
                 addMiss([]);
                 move(0);
