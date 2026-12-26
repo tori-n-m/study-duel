@@ -1475,7 +1475,18 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(second.getByLabel("Game code")).toHaveValue(pin);
   await second.getByLabel("Nickname").fill("Alex");
   await second.getByText("Join game").click();
+  const launchGame = page.getByRole("button", {
+    name: "Start knockout",
+    exact: true,
+  });
+  await expect(launchGame).toHaveAccessibleDescription(
+    /2 of 3 ready.*Waiting for Alex#.*to confirm/,
+  );
+  await expect(launchGame).toBeDisabled();
+  await expect(phone.locator("#waitingPlayers")).toHaveCount(0);
   await second.getByText("Ready to play").click();
+  await expect(launchGame).toHaveAccessibleDescription("Everyone is ready");
+  await expect(page.locator("#waitingPlayers")).toHaveCount(0);
   await expect(phone.locator(".liveRow")).toHaveCount(3);
   await expect(phone.locator(".readyLine")).toContainText("Everyone is ready");
   expect(await readyOffset()).toBeCloseTo(beforeJoin, 0);

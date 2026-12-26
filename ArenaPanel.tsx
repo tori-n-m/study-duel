@@ -322,10 +322,11 @@ export function Arena({
     : undefined;
   const gap = me && opponent ? me.score - opponent.score : 0;
   const left = room ? 7 - room.index - Number(review) : 0;
+  const pendingPlayers = waiting
+    ? room.players.slice(1).filter((p) => !p.ready)
+    : [];
   const everyoneReady =
-    !!room?.players &&
-    room.players.length > 1 &&
-    room.players.slice(1).every((p) => p.ready);
+    waiting && room.players.length > 1 && !pendingPlayers.length;
   const canStart = everyoneReady && !busy;
   const startGame = () => void send("start");
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
@@ -897,13 +898,13 @@ export function Arena({
                         ? Math.ceil(room.remaining / 1000) + "s"
                         : Math.ceil(room.remaining / 60000) + " min"}
                     </p>
-                    <p className="readyLine" role="status">
+                    <p className="readyLine" id="lobbyReadiness" role="status">
                       {room.players.length === 1
                         ? "Waiting for another player…"
                         : everyoneReady
                           ? "Everyone is ready"
-                          : room.players.filter((p, i) => i === 0 || p.ready)
-                              .length +
+                          : room.players.length -
+                            pendingPlayers.length +
                             " of " +
                             room.players.length +
                             " ready"}
@@ -920,6 +921,11 @@ export function Arena({
                     {room.host === name ? (
                       <button
                         className="primary launch"
+                        aria-describedby={
+                          pendingPlayers.length
+                            ? "lobbyReadiness waitingPlayers"
+                            : "lobbyReadiness"
+                        }
                         disabled={!canStart}
                         onClick={startGame}
                       >
@@ -935,6 +941,15 @@ export function Arena({
                       >
                         {me?.ready ? "Ready · Cancel" : "Ready to play"}
                       </button>
+                    )}
+                    {room.host === name && pendingPlayers.length > 0 && (
+                      <p className="readyLine break-words" id="waitingPlayers">
+                        Waiting for{" "}
+                        <strong>
+                          {pendingPlayers.map((p) => p.name).join(", ")}
+                        </strong>{" "}
+                        to confirm.
+                      </p>
                     )}
                   </>
                 )}
