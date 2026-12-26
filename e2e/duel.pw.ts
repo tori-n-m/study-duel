@@ -1057,6 +1057,13 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     "Correct answers break ties",
   );
   await expect(guest.locator(".finishState")).toHaveCount(2);
+  const survivors = await guest
+    .locator(".finishState")
+    .filter({ hasNotText: "Out on Q" })
+    .count();
+  await expect(guest.locator(".standingRules strong")).toContainText(
+    survivors ? "One player remained" : "No players survived",
+  );
   await expect(guest.locator(".finishState").last()).toContainText(
     /Out on Q[3-7]/,
   );

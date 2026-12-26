@@ -1,3 +1,4 @@
+import { knockoutFinish } from "./roundSummary";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { ResultDownload } from "./ResultDownload";
 
@@ -564,6 +565,11 @@ export function Arena({
                             " of " +
                             room.players.length}{" "}
                         ·{" "}
+                        {room.duel && opponent && (
+                          <>
+                            {me.score}–{opponent.score} ·{" "}
+                          </>
+                        )}
                         {room.casual ? (
                           "Casual · No Elo change"
                         ) : (
@@ -986,6 +992,13 @@ export function Arena({
                 )}
                 {done && !room.duel && !room.abandoned && (
                   <p className="standingRules">
+                    <strong className="block">
+                      {knockoutFinish(
+                        room.index + 1,
+                        contenders.length,
+                        room.players.filter((p) => p.place === 1).length,
+                      )}
+                    </strong>
                     Survivors rank first. Among eliminated players, lasting
                     longer ranks higher. Correct answers break ties within each
                     group.

@@ -26,3 +26,17 @@ export function roundSummary(
     .filter(Boolean)
     .join(" · ");
 }
+
+export function knockoutFinish(
+  question: number,
+  survivors: number,
+  winners: number,
+) {
+  const end =
+    survivors === 0
+      ? "No players survived question " + question + "."
+      : survivors === 1
+        ? "One player remained after question " + question + "."
+        : survivors + " players survived all seven questions.";
+  return end + (winners > 1 ? " " + winners + " players tied for first." : "");
+}
