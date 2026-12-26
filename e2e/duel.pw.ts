@@ -500,6 +500,20 @@ test("imports glossary text, edits a question and practices without rating chang
     "Un does not mean “two”",
   );
   await panel.getByText("Back to results").click();
+  await page.getByText("Review answers (7)").click();
+  await page.getByLabel(/Missed only/).check();
+  const missType = page.getByLabel("Show missed questions");
+  await missType.selectOption("timeout");
+  await expect(page.locator(".answer-review")).toHaveCount(1);
+  await page.getByText("Add all timed-out questions to selection").click();
+  await expect(page.getByLabel("Select question 1")).toBeChecked();
+  await missType.selectOption("wrong");
+  await expect(page.getByLabel("Select question 2")).not.toBeChecked();
+  await expect(page.getByLabel("Select question 1")).toHaveCount(0);
+  await page.getByText("Clear selection").click();
+  await page.getByLabel(/Missed only/).uncheck();
+  await expect(page.locator(".answer-review")).toHaveCount(7);
+  await page.getByText("Review answers (7)").click();
   const timedOut = page.getByRole("button", {
     name: "Retry timed-out questions (1)",
   });

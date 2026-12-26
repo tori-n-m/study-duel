@@ -54,6 +54,21 @@ export function Review({
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
   const expired = missed.filter((item) => item.selected === null);
+  const [kind, setKind] = useState("all");
+  const split = misses && expired.length > 0 && expired.length < count;
+  const subset =
+    split && kind !== "all"
+      ? missed.filter(
+          (item) => (item.selected === null) === (kind === "timeout"),
+        )
+      : missed;
+  const group =
+    split && kind !== "all"
+      ? kind === "timeout"
+        ? "timed-out"
+        : "incorrectly answered"
+      : "missed";
+  const allMarked = subset.every((item) => marked.includes(item.number));
   const timeoutTrigger = useRef<HTMLButtonElement>(null);
   const study = selected.length ? selected : items;
   const retry = selected.length ? selected : count ? missed : items;
@@ -180,60 +195,77 @@ export function Review({
           <input
             type="checkbox"
             checked={misses}
-            onChange={(e) => filter(e.target.checked)}
+            onChange={(e) => {
+              filter(e.target.checked);
+              setKind("all");
+            }}
           />
           Missed only ({count})
         </label>
+        {split && (
+          <label className="block my-4">
+            Show missed questions
+            <select
+              className="block w-full p-3 rounded-lg border"
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+            >
+              <option value="all">All misses ({count})</option>
+              <option value="wrong">
+                Incorrect answers ({count - expired.length})
+              </option>
+              <option value="timeout">Timed out ({expired.length})</option>
+            </select>
+          </label>
+        )}
         {count > 0 && (
           <button
             type="button"
             className="studyCards"
-            disabled={missed.every((item) => marked.includes(item.number))}
+            disabled={allMarked}
             onClick={() => {
               rememberCleared([]);
               mark((current) => [
-                ...new Set([...current, ...missed.map((item) => item.number)]),
+                ...new Set([...current, ...subset.map((item) => item.number)]),
               ]);
             }}
           >
-            {missed.every((item) => marked.includes(item.number))
-              ? "All missed questions selected"
-              : "Add all missed questions to selection"}
+            {allMarked
+              ? "All " + group + " questions selected"
+              : "Add all " + group + " questions to selection"}
           </button>
         )}
         {misses && !count && <p>Perfect round. Nothing to review!</p>}
-        {items
-          .filter((item) => !misses || !item.correct)
-          .map((item) => (
-            <div
-              key={item.number}
-              className="answer-review border-t border-gray-200 py-4 space-y-2"
-            >
-              <b>
-                {item.number}. {item.prompt}
-              </b>
-              {!item.correct && (
-                <div>
-                  {item.selected === null
-                    ? "Time expired"
-                    : "Your answer · " + item.selected}
-                </div>
-              )}
-              <div className="text-emerald-800 font-bold">
-                Correct answer · {answerText(item.prompt, item.answer)}
+        {(misses ? subset : items).map((item) => (
+          <div
+            key={item.number}
+            className="answer-review border-t border-gray-200 py-4 space-y-2"
+          >
+            <b>
+              {item.number}. {item.prompt}
+            </b>
+            {!item.correct && (
+              <div>
+                {item.selected === null
+                  ? "Time expired"
+                  : "Your answer · " + item.selected}
               </div>
-              {pairFeedback(item.prompt, item.answer, item.selected)}
-              <div>{item.why}</div>
-              <label className="markQuestion">
-                <input
-                  type="checkbox"
-                  checked={marked.includes(item.number)}
-                  onChange={() => toggle(item.number)}
-                />
-                Select question {item.number}
-              </label>
+            )}
+            <div className="text-emerald-800 font-bold">
+              Correct answer · {answerText(item.prompt, item.answer)}
             </div>
-          ))}
+            {pairFeedback(item.prompt, item.answer, item.selected)}
+            <div>{item.why}</div>
+            <label className="markQuestion">
+              <input
+                type="checkbox"
+                checked={marked.includes(item.number)}
+                onChange={() => toggle(item.number)}
+              />
+              Select question {item.number}
+            </label>
+          </div>
+        ))}
         {selected.length > 0 && (
           <button className="studyCards" onClick={() => cards.current?.focus()}>
             Go to study options ({selected.length})
