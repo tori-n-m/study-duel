@@ -575,7 +575,23 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await page.getByText("Save deck").click();
   await page.getByText("Shared glossary").click();
   await page.getByText("Share a copy").click();
+  let writes = 0;
+  await page.route("**/api/share", async (route) => {
+    writes++;
+    await route.fetch();
+    await route.abort();
+  });
+  await page.route("**/api/home", (route) => route.abort(), { times: 1 });
   await page.getByText("Create deck link").click();
+  await expect(page.getByText(/link may still be active/)).toBeVisible();
+  await page.getByText("Check sharing status").click();
+  await expect(page.getByText("Sharing is active.")).toBeVisible();
+  expect(writes).toBe(1);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined }),
+  );
+  await page.getByText("Copy link", { exact: true }).click();
+  await expect(page.getByLabel("Deck link")).toBeFocused();
   const url = await page.getByLabel("Deck link").inputValue();
   const guest = await browser.newPage();
   await guest.goto(url);
@@ -593,8 +609,15 @@ test("owner can share a deck copy and invalidate the link without affecting copi
       (await guest.request.post("/api/" + op, { data: { id } })).status(),
     ).toBe(400);
   }
+  await page.route("**/api/revoke", async (route) => {
+    writes++;
+    await route.fetch();
+    await route.abort();
+  });
   await page.getByText("Revoke link").click();
-  await expect(page.getByText("Link revoked.")).toBeVisible();
+  await expect(page.getByText("No active link.")).toBeVisible();
+  await expect(page.getByLabel("Deck link")).toHaveCount(0);
+  expect(writes).toBe(2);
   expect(
     (
       await guest.request.post("/api/copyShare", {

@@ -98,6 +98,8 @@ async function api(op: string, body = {}) {
       (op === "home" ||
         op === "arena" ||
         op === "phone" ||
+        op === "share" ||
+        op === "revoke" ||
         op === "ratings" ||
         op === "board" ||
         op === "join" ||
@@ -425,17 +427,37 @@ function ShareDeck({ deck }: { deck: Listing }) {
   const [token, set] = useState(deck.share);
   const [pending, busy] = useState(false);
   const [message, status] = useState("");
+  const [uncertain, verify] = useState(false);
+  const link = useRef<HTMLInputElement>(null);
   const url = location.origin + "/#deck/" + token;
+  async function checkLink() {
+    try {
+      const home: Home = await api("home");
+      const current = home.decks.find((d) => d.id === deck.id);
+      if (!current) throw Error();
+      deck.share = current.share;
+      set(current.share);
+      verify(false);
+      status(current.share ? "Sharing is active." : "No active link.");
+    } catch {
+      verify(true);
+      status("Couldn’t confirm sharing. A link may still be active.");
+    }
+  }
   async function toggle() {
     busy(true);
     status("");
     try {
+      if (uncertain) {
+        await checkLink();
+        return;
+      }
       const result = await api(token ? "revoke" : "share", { id: deck.id });
       deck.share = result.token;
       set(result.token);
       status(result.token ? "Link ready." : "Link revoked.");
     } catch {
-      status("Could not update sharing. Please retry.");
+      await checkLink();
     } finally {
       busy(false);
     }
@@ -448,9 +470,10 @@ function ShareDeck({ deck }: { deck: Listing }) {
         explanations. Editing this deck expires the link. Copies already saved
         stay independent. Local links work only on this computer.
       </p>
-      {token && (
+      {token && !uncertain && (
         <>
           <input
+            ref={link}
             readOnly
             aria-label="Deck link"
             value={url}
@@ -462,7 +485,9 @@ function ShareDeck({ deck }: { deck: Listing }) {
                 await navigator.clipboard.writeText(url);
                 status("Link copied.");
               } catch {
-                status("Select and copy the link above.");
+                link.current?.focus();
+                link.current?.select();
+                status("Copy the selected link above.");
               }
             }}
           >
@@ -471,7 +496,11 @@ function ShareDeck({ deck }: { deck: Listing }) {
         </>
       )}
       <button disabled={pending} onClick={toggle}>
-        {token ? "Revoke link" : "Create deck link"}
+        {uncertain
+          ? "Check sharing status"
+          : token
+            ? "Revoke link"
+            : "Create deck link"}
       </button>
       <div role="status">{message}</div>
     </details>
