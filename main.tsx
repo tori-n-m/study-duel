@@ -1081,7 +1081,17 @@ function App() {
         ) : !user && (match || roomCode || page === "login") ? (
           auth
         ) : roomCode && user ? (
-          <Arena code={roomCode} name={user.name} api={api} />
+          <Arena
+            code={roomCode}
+            name={user.name}
+            api={api}
+            currentGame={async () => {
+              const latest: Home = await api("home");
+              return latest.user?.name === user.name
+                ? latest.room?.code
+                : undefined;
+            }}
+          />
         ) : shared ? (
           <article>
             <small>Shared deck</small>

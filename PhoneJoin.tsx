@@ -506,6 +506,10 @@ export function PhoneJoin() {
             phone
             name={player.name}
             code={pin}
+            currentGame={async () => {
+              const latest = await post("phone", { action: "profile" });
+              return latest.name === player.name ? latest.resume : undefined;
+            }}
             api={async (_, body) => {
               // A former lobby member may see a fresh invitation. Phone membership
               // uses the PIN-based enter action, which returns a profile, not a room.

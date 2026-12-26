@@ -1250,7 +1250,17 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".answer-review").first()).toBeVisible();
   await expect(guest.locator(".liveResult")).toContainText("Elo");
   await guest.unroute("**/api/arena");
-  await guest.getByRole("button", { name: "Retry rematch" }).click();
+  await expect(
+    guest.getByRole("button", { name: "Retry rematch" }),
+  ).toBeEnabled();
+  const resumeLive = guest.getByRole("link", {
+    name: "Resume current live game",
+  });
+  await expect(resumeLive).toHaveAttribute(
+    "href",
+    "/" + new URL(page.url()).search,
+  );
+  await resumeLive.click();
   await guest.getByText("Ready to play").click();
   await expect(page.getByText("Start knockout")).toBeEnabled();
   expect(guest.url()).toEqual(page.url());

@@ -69,11 +69,13 @@ export function MatchHelp({ casual }: { casual: boolean }) {
 
 export function Arena({
   phone = false,
+  currentGame,
   name,
   code,
   api,
 }: {
   phone?: boolean;
+  currentGame: () => Promise<string | undefined>;
   name: string;
   code: string;
   api: (op: string, body: object) => Promise<State>;
@@ -82,6 +84,7 @@ export function Arena({
     [error, warn] = useState(""),
     [notice, notify] = useState(""),
     [busy, lock] = useState(false);
+  const [resumeCode, offerResume] = useState<string>();
   const [activity, announce] = useState("");
   useEffect(() => {
     if (!activity) return;
@@ -235,8 +238,14 @@ export function Arena({
         const disconnected =
           e instanceof TypeError || (e as Error).name === "TimeoutError";
         if (room?.phase === "finished" && action === "rematch") {
-          // Preserve the review and retry only on request. A lost response
-          // may already have created the next room.
+          // A lost reply can leave the player in a new lobby. Check membership
+          // without replaying the rematch or navigating away from the review.
+          offerResume(undefined);
+          if (disconnected) {
+            const active = await currentGame().catch(() => undefined);
+            if (seq.current !== token) return;
+            if (active && active !== code) offerResume(active);
+          }
           warn(
             disconnected
               ? "Couldn’t confirm the rematch. Check your connection and try again."
@@ -624,6 +633,17 @@ export function Arena({
                     </details>
                   )}
                   {error && <p role="alert">{error}</p>}
+                  {error && resumeCode && (
+                    <a
+                      className="block py-3 font-bold underline"
+                      href={
+                        (phone ? "/join?pin=" : "/?room=") +
+                        encodeURIComponent(resumeCode)
+                      }
+                    >
+                      Resume current live game
+                    </a>
+                  )}
                   <button
                     className="primary"
                     disabled={busy}
