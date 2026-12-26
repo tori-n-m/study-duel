@@ -27,3 +27,19 @@ it("handles encoded and repeated link codes without picking an ambiguous lobby",
   expect(linkInvitation("?pin=1234567").error).toContain("invalid");
   expect(linkInvitation("?source=invite")).toEqual({ code: "", error: "" });
 });
+
+it.each([
+  "/join?pin=001%20234&source=chat",
+  "/join?pin=001+234#play",
+  "(/join?pin=%30%30%31%32%33%34)",
+  "/join?pin=001 234",
+  "/join?pin=001234&note=%26pin%3D999999",
+])("reads pasted invitation values in %s", (raw) => {
+  expect(parseInvitation(raw).code).toBe("001234");
+});
+it("rejects conflicting or malformed encoded pins alongside a valid code", () => {
+  expect(parseInvitation("/join?pin=001%20234&pin=123456").conflict).toBe(true);
+  expect(parseInvitation("Game code: 123456 /join?pin=123456%37").code).toBe(
+    "",
+  );
+});

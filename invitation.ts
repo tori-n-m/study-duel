@@ -32,12 +32,20 @@ export function parseInvitation(raw: string) {
   const text = normalizeDigits(raw);
   const codes = new Set(
     Array.from(
-      text.matchAll(
-        /(?:\bgame code\s*:\s*|[?&]pin=)(\d{3}[ -]?\d{3})(?![\w-])/gi,
-      ),
+      text.matchAll(/\bgame code\s*:\s*(\d{3}[ -]?\d{3})(?![\w-])/gi),
       (match) => match[1].replace(/[ -]/g, ""),
     ),
   );
+  // Decode only the PIN value. Encoded delimiters in unrelated URL fields
+  // must never turn into extra game codes.
+  for (const match of text.matchAll(
+    /[?&]pin=(\d{3} \d{3}(?![\w-])|[^\s&#]*)/gi,
+  )) {
+    const value = match[1].replace(/[.,!?)\]>]+$/, "");
+    const parsed = linkInvitation("pin=" + value);
+    if (parsed.error) return { code: "", conflict: false, friend: false };
+    codes.add(parsed.code);
+  }
   const digits = text.replace(/[\s-]/g, "");
   return {
     code: codes.size === 1 ? [...codes][0] : digits,

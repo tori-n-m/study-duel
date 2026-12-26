@@ -1077,6 +1077,10 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(input).toHaveValue("001234");
   await pasteCode(pin.slice(0, 3) + "-" + pin.slice(3));
   await expect(input).toHaveValue(pin);
+  await pasteCode(url + "?pin=001%20234&pin=999999");
+  await expect(input).toHaveValue("");
+  await pasteCode(url + "?pin=" + pin.slice(0, 3) + "%20" + pin.slice(3));
+  await expect(input).toHaveValue(pin);
   await pasteCode(url + "?pin=" + pin);
   await expect(input).toHaveValue(pin);
   await phone.getByLabel("Nickname").fill("!");
