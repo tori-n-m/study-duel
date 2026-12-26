@@ -735,11 +735,13 @@ function App() {
   const [resultStatus, reportResult] = useState("");
   const [checking, check] = useState(false);
   const refreshing = useRef(false);
-  async function refreshResult() {
+  async function refreshResult(background = false) {
     if (!waitingForRival || refreshing.current) return;
     refreshing.current = true;
-    check(true);
-    reportResult("");
+    if (!background) {
+      check(true);
+      reportResult("");
+    }
     try {
       const latest = await api("view", { id: match });
       if (latest.index !== 7 || !latest.ranked) throw Error();
@@ -767,11 +769,25 @@ function App() {
   useEffect(() => {
     if (!waitingForRival) return;
     const refresh = () => {
-      if (!document.hidden) void refreshResult();
+      if (!document.hidden && navigator.onLine) void refreshResult(true);
     };
+    let checks = 0;
+    let timer: number;
+    const schedule = () => {
+      timer = window.setTimeout(
+        () => {
+          refresh();
+          checks++;
+          schedule();
+        },
+        checks < 12 ? 10000 : 30000,
+      );
+    };
+    schedule();
     document.addEventListener("visibilitychange", refresh);
     window.addEventListener("online", refresh);
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
@@ -1104,7 +1120,13 @@ function App() {
                   g.ranked && (
                     <>
                       {!g.rival && <ChallengeLink />}
-                      <button disabled={checking} onClick={refreshResult}>
+                      <small className="block">
+                        Results update automatically while this tab is visible.
+                      </small>
+                      <button
+                        disabled={checking}
+                        onClick={() => refreshResult()}
+                      >
                         {checking ? "Checking result…" : "Refresh result"}
                       </button>
                     </>

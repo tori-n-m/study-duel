@@ -98,8 +98,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(page.getByText(/Elo ·/)).toBeVisible();
+  await expect(page.getByText(/Elo ·/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/Results update automatically/)).toHaveCount(0);
   await expect(page.getByText("1 of 7 learned")).toBeVisible();
   await page.reload();
   const home = await (
