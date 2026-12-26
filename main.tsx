@@ -1180,13 +1180,21 @@ function App() {
                       ))}
                     </div>
                   </div>
-                  <p className="ruleLine" role="status" id="liveRules">
+                  <p
+                    className="ruleLine"
+                    role="status"
+                    id="liveRules"
+                    aria-atomic="true"
+                  >
+                    <strong className="block">
+                      {selected.title} · {level} · 15s per question
+                    </strong>
                     {duel
                       ? "Two players. Highest score after seven questions wins."
-                      : "Up to 16 players. Three misses and you’re out."}{" "}
+                      : "2–16 players. Three misses or timeouts knock you out. Up to seven questions."}{" "}
                     {casual
-                      ? "Elo stays the same."
-                      : "Your result affects Elo."}
+                      ? "Casual · Elo stays the same."
+                      : "Competitive · Your result affects Elo."}
                   </p>
                   {unconfirmed ? (
                     <button

@@ -727,6 +727,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     ).players;
   }
   const before = await participants();
+  await expect(page.locator(".liveMode.create")).toHaveAccessibleDescription(
+    /Mixed.*timeouts.*Competitive.*affects Elo/,
+  );
   await page.getByText("Live Knockout", { exact: false }).first().click();
   await expect(page.getByText("Start knockout")).toBeDisabled();
   const guest = await browser.newPage({
@@ -944,7 +947,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".answer-review").first()).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Host rematch" }),
-  ).toHaveAccessibleDescription(/Elo at stake/);
+  ).toHaveAccessibleDescription(
+    /Elo at stake.*Our solar system.*Mixed.*Knockout/,
+  );
   await page.getByRole("button", { name: "Host rematch" }).click();
   await expect(page.getByText("Start knockout")).toBeDisabled();
   // Simulate losing the reply after the server accepts the guest.
@@ -1300,7 +1305,7 @@ test("casual live duel invites a friend and online mode isolates the game server
     "Casual · Duel · Mixed",
   );
   await expect(page.locator(".liveMode.random")).toHaveAccessibleDescription(
-    /Elo stays the same/,
+    /Our solar system.*Mixed.*15s per question.*Casual.*Elo stays the same/,
   );
   await page.route("**/api/arena", async (route) => {
     if (route.request().postDataJSON()?.action !== "create")

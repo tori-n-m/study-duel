@@ -653,7 +653,9 @@ export function Arena({
                     {room.casual
                       ? "Casual · No Elo change."
                       : "Competitive · Elo at stake."}{" "}
-                    Same deck and difficulty. Everyone joins and confirms again.
+                    {room.title} · {room.level} ·{" "}
+                    {room.duel ? "Live duel" : "Knockout"}. Everyone joins and
+                    confirms again.
                   </small>
                   {room.review && (
                     <Review
