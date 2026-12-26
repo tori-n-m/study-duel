@@ -1100,7 +1100,11 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
       .evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const beforeJoin = await readyOffset();
   const second = await browser.newPage();
-  await second.goto(url + "?pin=" + pin);
+  const directLink = invitation
+    .split("\n")
+    .find((line) => line.startsWith(url));
+  expect(directLink).toBe(url + "?pin=" + pin);
+  await second.goto(directLink!);
   await expect(second.getByLabel("Game code")).toHaveValue(pin);
   await second.getByLabel("Nickname").fill("Alex");
   await second.getByText("Join game").click();
@@ -1243,7 +1247,11 @@ test("casual live duel invites a friend and online mode isolates the game server
   expect(message).toContain("http://127.0.0.1:5301/join");
   expect(message).toContain("Game code: " + pin);
   const online = await browser.newPage();
-  await online.goto("http://127.0.0.1:5301/join?pin=" + pin);
+  const directInvite = message!
+    .split("\n")
+    .find((line) => line.startsWith("http://"));
+  expect(directInvite).toBe("http://127.0.0.1:5301/join?pin=" + pin);
+  await online.goto(directInvite!);
   await expect(online.getByLabel("Game code")).toHaveValue(pin);
   await expect(online.locator(".lobbyPreview")).toContainText(
     "Casual · No Elo change",

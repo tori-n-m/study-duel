@@ -17,7 +17,7 @@ function invitationText(room: LobbyInfo, url: string, pin: string) {
     url.startsWith("https://")
       ? "Join from anywhere"
       : "Join on the same Wi-Fi",
-    url,
+    url + "?pin=" + encodeURIComponent(pin),
     "Game code: " + pin,
   ].join("\n");
 }
