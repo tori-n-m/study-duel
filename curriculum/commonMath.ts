@@ -249,25 +249,25 @@ export const math: Record<string, Series> = {
       (i) => [
         "Find the range of " + i + ", " + (i + 3) + ", " + (3 * i + 7) + ".",
         2 * i + 7,
-        "Subtract the smallest observation from the largest.",
+        `Subtract the minimum from the maximum. Range = ${3 * i + 7} − ${i} = ${2 * i + 7}.`,
         [i, 3 * i + 7, 2 * i + 4],
       ],
       (i) => [
         "What is the median of " + (i + 8) + ", " + i + ", " + (i + 4) + "?",
         i + 4,
-        "Order the values and choose the middle one.",
+        `Sort the values as ${i}, ${i + 4}, ${i + 8}. The middle value gives the median = ${i + 4}.`,
         [i, i + 8, i + 2],
       ],
       (i) => [
         "Find the mode of " + i + ", " + (i + 2) + ", " + i + ", 30.",
         i,
-        "Only " + i + " occurs twice.",
+        `Only ${i} appears twice. The most frequent value gives the mode = ${i}.`,
         [i + 2, 30, i + 1],
       ],
       (i) => [
         "Find the mean of " + i + ", " + (i + 3) + ", " + (i + 6) + ".",
         i + 3,
-        "These equally spaced values balance at the center.",
+        `Divide the sum by the count. Mean = (${i} + ${i + 3} + ${i + 6}) / 3 = ${i + 3}.`,
         [i, i + 6, 3 * (i + 3)],
       ],
       (i) => [
@@ -275,13 +275,13 @@ export const math: Record<string, Series> = {
           i +
           " freshmen and 8 seniors only. What is the sample size?",
         i + 8,
-        "Add the counts of the two disjoint groups.",
+        `Each student belongs to one group. Sample size = ${i} + 8 = ${i + 8}.`,
         [i, 8 * i, 2 * (i + 8)],
       ],
       (i) => [
         "Q1 is " + i + " and Q3 is 24. Find the IQR.",
         24 - i,
-        "Subtract the first quartile from the third.",
+        `The interquartile range measures the spread of the middle half. IQR = Q3 − Q1 = 24 − ${i} = ${24 - i}.`,
         [24, 24 + i, 23 - i],
       ],
     ],
@@ -289,7 +289,7 @@ export const math: Record<string, Series> = {
       (i) => [
         "If the mean of four values is " + (i + 2) + ", what is their sum?",
         4 * (i + 2),
-        "Multiply the mean by the number of observations.",
+        `Multiply the mean by the count to recover the sum. Total = 4 × ${i + 2} = ${4 * (i + 2)}.`,
         [i + 2, 3 * (i + 2), 5 * (i + 2)],
       ],
       (i) => [
@@ -297,25 +297,25 @@ export const math: Record<string, Series> = {
           i +
           ". Add 7 to each value and find the new mean.",
         i + 7,
-        "The mean shifts by the same amount as every observation.",
+        `Every value increases by 7, so the mean shifts by 7. New mean = ${i} + 7 = ${i + 7}.`,
         [i, i - 7, i + 14],
       ],
       (i) => [
         "Find the median of 1, " + (i + 2) + ", " + (i + 6) + ", 25.",
         i + 4,
-        "Average the two central values.",
+        `With four ordered values, average the two in the middle. Median = (${i + 2} + ${i + 6}) / 2 = ${i + 4}.`,
         [i + 2, i + 6, 2 * i + 8],
       ],
       (i) => [
         "A sample has standard deviation " + (i + 1) + ". Find its variance.",
         (i + 1) ** 2,
-        "Variance is the square of the standard deviation.",
+        `Square the standard deviation to recover the variance. s² = ${i + 1} × ${i + 1} = ${(i + 1) ** 2}.`,
         [i + 1, (i + 1) ** 3, (i + 1) ** 2 + 1],
       ],
       (i) => [
         "In a group of 20, " + i + " use the bus. What percentage is that?",
         5 * i,
-        "Each of the 20 people represents 5 percent.",
+        `Divide the bus riders by the group size and convert to a percentage. (${i} / 20) × 100 = ${5 * i}.`,
         [i, 2 * i, 4 * i],
       ],
       (i) => [
@@ -323,11 +323,7 @@ export const math: Record<string, Series> = {
           (30 + 2 * i) +
           " with mean 30 and standard deviation 2. Find its z-score.",
         i,
-        "Subtract 30 to get " +
-          2 * i +
-          ". Divide by 2 to get a z-score of " +
-          i +
-          ".",
+        `Measure the distance above the mean in standard deviations. z = (${30 + 2 * i} − 30) / 2 = ${i}.`,
         [-i, 2 * i, i + 15],
       ],
     ],
@@ -337,7 +333,7 @@ export const math: Record<string, Series> = {
           (i + 5) +
           " for 3 values. Two are 4 and 8. Find the third.",
         3 * i + 3,
-        "Multiply the mean by 3 and subtract 12.",
+        `The sum is 3 × ${i + 5} = ${3 * i + 15}. Subtract both known values. x = ${3 * i + 15} − 4 − 8 = ${3 * i + 3}.`,
         [3 * i + 15, 3 * i + 11, 3 * i + 7],
       ],
       (i) => [
@@ -345,17 +341,13 @@ export const math: Record<string, Series> = {
           2 * i +
           ". Find the upper outlier fence using the 1.5 IQR rule.",
         30 + 3 * i,
-        "The upper fence is Q3 + 1.5 × IQR = 30 + " +
-          3 * i +
-          " = " +
-          (30 + 3 * i) +
-          ".",
+        `Add 1.5 interquartile ranges to Q3. Upper fence = 30 + 1.5 × ${2 * i} = ${30 + 3 * i}.`,
         [30, 30 + 2 * i, 30 - 3 * i],
       ],
       (i) => [
         "If SD(X) = " + i + ", find SD(5 - 3X).",
         3 * i,
-        "The shift has no effect. Multiply by the absolute scale factor 3.",
+        `Adding 5 shifts the center. The spread scales by the absolute multiplier. SD = |−3| × ${i} = ${3 * i}.`,
         [i, 9 * i, 3 * i + 5],
       ],
       (i) => [
@@ -365,7 +357,7 @@ export const math: Record<string, Series> = {
           (i + 12) +
           ". Find the combined mean.",
         i + 6,
-        "Equal group sizes give both means equal weight.",
+        `Equal group sizes give both means equal weight. Combined mean = (${i} + ${i + 12}) / 2 = ${i + 6}.`,
         [i, i + 12, 2 * i + 12],
       ],
       (i) => [
@@ -375,15 +367,13 @@ export const math: Record<string, Series> = {
           (i + 8) +
           " is added. Find the new mean.",
         i + 2,
-        "The added value exceeds the old mean by 8. Spread this excess over four values.",
+        `The original total is 3 × ${i} = ${3 * i}. Add the fourth value and divide by four. Mean = (${3 * i} + ${i + 8}) / 4 = ${i + 2}.`,
         [i, i + 4, i + 8],
       ],
       (i) => [
         "If Var(X) = " + i + ", what is Var(2X + 7)?",
         4 * i,
-        "Adding 7 leaves variance unchanged. Multiplying by 2 scales variance by 2², so the new variance is " +
-          4 * i +
-          ".",
+        `Adding 7 leaves variance unchanged. Doubling each deviation multiplies its square by 4. Variance = 2² × ${i} = ${4 * i}.`,
         [i, 2 * i, 4 * i + 7],
       ],
     ],

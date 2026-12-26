@@ -189,7 +189,7 @@ it("distinguishes reversed pairs from a single missed clue", () => {
   expect(pairFeedback("Divide", "A / B", "B / A")).toBeNull();
 });
 
-it.each(["College Algebra", "Calculus"])(
+it.each(["College Algebra", "Calculus", "Statistics"])(
   "ends each generated %s walkthrough with the keyed value",
   (subject) => {
     for (const card of problems(math[subject], 200)) {
