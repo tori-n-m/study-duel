@@ -837,6 +837,21 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.getByText(/Answer not confirmed/)).toHaveCount(0);
   expect(attempts).toBe(2);
   await guest.unroute("**/api/arena");
+  await guest.route(
+    "**/api/arena",
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: '{"phase":',
+      }),
+    { times: 1 },
+  );
+  await guest.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(guest.getByText(/Reconnecting/)).toBeVisible();
+  await expect(guest.getByText("Answer locked · A")).toBeVisible();
   await expect(guest.locator(".choice").first()).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -1308,8 +1323,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
     if (gatewayFailure && route.request().postDataJSON()?.action === "view") {
       gatewayFailure = false;
       return route.fulfill({
-        status: 503,
-        json: { error: "Temporarily unavailable" },
+        status: 408,
+        json: { error: "Request timed out" },
       });
     }
     return route.continue();
