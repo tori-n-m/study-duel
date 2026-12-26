@@ -1,3 +1,4 @@
+import { useFavorites } from "./useFavorites";
 import { useHistorySubject } from "./RatingHistory";
 import { linkInvitation, parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
@@ -116,9 +117,13 @@ export function PhoneJoin() {
   const [difficulty, chooseDifficulty] = useState(previous?.level ?? levels[0]);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
-  const subjects = (profile.decks ?? []).filter((deck) =>
-    matchesDeck(deck.title, deck.id, subjectQuery),
-  );
+  const { favorites, temporaryFavorites, toggleFavorite } = useFavorites();
+  const subjects = (profile.decks ?? [])
+    .filter((deck) => matchesDeck(deck.title, deck.id, subjectQuery))
+    .sort(
+      (a, b) =>
+        Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)),
+    );
   const selectedSubject =
     subjects.find((deck) => deck.id === subjectId) ?? subjects[0];
   const [profileFailures, countFailures] = useState(0);
@@ -766,6 +771,7 @@ export function PhoneJoin() {
                   {!selectedSubject && <option value="">No matches</option>}
                   {subjects.map((d) => (
                     <option key={d.id} value={d.id}>
+                      {favorites.includes(d.id) && "★ "}
                       {d.title.toLowerCase().includes(d.id.toLowerCase())
                         ? d.title
                         : d.id + " · " + d.title}
@@ -773,6 +779,29 @@ export function PhoneJoin() {
                   ))}
                 </select>
               </label>
+              {selectedSubject && (
+                <button
+                  type="button"
+                  className="localLink min-h-11"
+                  disabled={!!busy || unconfirmed}
+                  aria-pressed={favorites.includes(selectedSubject.id)}
+                  onClick={() => {
+                    chooseSubject(selectedSubject.id);
+                    toggleFavorite(selectedSubject.id);
+                  }}
+                >
+                  <span aria-hidden="true">
+                    {favorites.includes(selectedSubject.id) ? "★" : "☆"}
+                  </span>{" "}
+                  Favorite on this browser
+                </button>
+              )}
+              {temporaryFavorites && (
+                <small role="status">
+                  Favorites are temporary because browser storage is
+                  unavailable.
+                </small>
+              )}
               <label>
                 Difficulty
                 <select

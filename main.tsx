@@ -1,3 +1,4 @@
+import { useFavorites } from "./useFavorites";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
@@ -807,27 +808,7 @@ function App() {
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
-  const favoriteKey = "studyDuel.favoriteSubjects";
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    try {
-      const ids = JSON.parse(localStorage.getItem(favoriteKey) ?? "[]");
-      if (Array.isArray(ids)) return ids.filter((id) => typeof id === "string");
-    } catch {}
-    return [];
-  });
-  const [temporaryFavorites, temporary] = useState(false);
-  function toggleFavorite(id: string) {
-    const next = favorites.includes(id)
-      ? favorites.filter((v) => v !== id)
-      : [...favorites, id];
-    setFavorites(next);
-    try {
-      localStorage.setItem(favoriteKey, JSON.stringify(next));
-      temporary(false);
-    } catch {
-      temporary(true);
-    }
-  }
+  const { favorites, temporaryFavorites, toggleFavorite } = useFavorites();
   const [position, rememberPosition] = useState<LibraryPosition>();
   const [selected, D] = useState<Listing>();
   useEffect(() => {

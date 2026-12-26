@@ -2073,6 +2073,16 @@ test("one shared join address routes two different live codes", async ({
   const [subject] = await visitor
     .getByRole("combobox", { name: "Subject" })
     .selectOption({ index: 1 });
+  const star = visitor.getByRole("button", {
+    name: "Favorite on this browser",
+  });
+  await star.click();
+  await expect(
+    visitor.locator('select[name="deck"] option').first(),
+  ).toHaveAttribute("value", subject);
+  await expect(visitor.getByRole("combobox", { name: "Subject" })).toHaveValue(
+    subject,
+  );
   await visitor
     .getByRole("combobox", { name: "Difficulty" })
     .selectOption("Hard");
@@ -2169,6 +2179,12 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.locator(".battleBrief")).toContainText(
     "Casual · No Elo change",
   );
+  await expect(star).toHaveAttribute("aria-pressed", "true");
+  await star.click();
+  await expect(visitor.getByRole("combobox", { name: "Subject" })).toHaveValue(
+    subject,
+  );
+  await expect(star).toHaveAttribute("aria-pressed", "false");
   let searches = 0;
   let checks = 0;
   await visitor.route("**/api/phone", async (route) => {
