@@ -433,7 +433,16 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText(/Practice 1 of 2/)).toBeVisible();
   await page.getByText("Back to results").click();
   await page.getByText("Clear selection").click();
+  const undoClear = page.getByRole("button", { name: "Undo clear (2)" });
+  await expect(undoClear).toBeFocused();
+  await expect(page.locator(".studyBookmark")).toHaveCount(0);
+  await undoClear.press("Enter");
+  await expect(page.getByLabel("Select question 2")).toBeChecked();
+  await expect(page.getByLabel("Select question 4")).toBeChecked();
+  await expect(page.getByText("Clear selection")).toBeFocused();
+  await page.getByText("Clear selection").click();
   await page.reload();
+  await expect(undoClear).toHaveCount(0);
   await page.getByText("Review answers (7)").click();
   await expect(page.locator(".studyBookmark")).toHaveCount(0);
   await expect(launch).toBeVisible();

@@ -41,7 +41,9 @@ export function Review({
     }
   }, [player, marked]);
   const [expanded, expand] = useState(false);
+  const [cleared, rememberCleared] = useState<number[]>([]);
   function toggle(number: number) {
+    rememberCleared([]);
     mark((current) =>
       current.includes(number)
         ? current.filter((n) => n !== number)
@@ -102,11 +104,28 @@ export function Review({
           toggle={toggle}
         />
       )}
-      {selected.length > 0 && (
+      {(selected.length > 0 || cleared.length > 0) && (
         <div className="studySelection">
-          <strong role="status">{selected.length} selected for study</strong>
-          <button type="button" onClick={() => mark([])}>
-            Clear selection
+          <strong role="status">
+            {selected.length
+              ? selected.length + " selected for study"
+              : "Selection cleared"}
+          </strong>
+          <button
+            type="button"
+            onClick={() => {
+              if (selected.length) {
+                rememberCleared(marked);
+                mark([]);
+              } else {
+                mark(cleared);
+                rememberCleared([]);
+              }
+            }}
+          >
+            {selected.length
+              ? "Clear selection"
+              : "Undo clear (" + cleared.length + ")"}
           </button>
         </div>
       )}
@@ -170,11 +189,12 @@ export function Review({
             type="button"
             className="studyCards"
             disabled={missed.every((item) => marked.includes(item.number))}
-            onClick={() =>
+            onClick={() => {
+              rememberCleared([]);
               mark((current) => [
                 ...new Set([...current, ...missed.map((item) => item.number)]),
-              ])
-            }
+              ]);
+            }}
           >
             {missed.every((item) => marked.includes(item.number))
               ? "All missed questions selected"
