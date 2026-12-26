@@ -1670,7 +1670,7 @@ test("casual live duel invites a friend and online mode isolates the game server
   );
   await expect(online.locator(".lobbyPreview")).toContainText("1 of 2 players");
   await expect(online.getByText("Join game")).toHaveAccessibleDescription(
-    /Lobby closes at.*No Elo change/,
+    /Lobby closes at.*No Elo change.*15 seconds per question.*seven questions/,
   );
   const extra = await browser.newPage();
   await extra.goto("http://127.0.0.1:5301/join?pin=" + pin);
@@ -2202,6 +2202,9 @@ test("one shared join address routes two different live codes", async ({
     "Competitive · Elo at stake",
   );
   await expect(guest.locator(".lobbyPreview")).toContainText("Knockout · Hard");
+  await expect(guest.getByText("Join game")).toHaveAccessibleDescription(
+    /Elo at stake.*15 seconds per question.*Three lives.*timeout/,
+  );
   await guest.getByLabel("Nickname").fill("Oak");
   await guest.getByText("Join game").click();
   await expect(visitor.locator(".lobbyActivity")).toContainText(

@@ -62,6 +62,11 @@ function lastBattle() {
     /* Storage can be blocked in private browsing. */
   }
 }
+function phoneRules(duel: boolean) {
+  return duel
+    ? "1 vs 1 · 15 seconds per question. Most correct answers after seven questions wins."
+    : "2–16 players · 15 seconds per question. Three lives. A miss or timeout costs a life. Up to seven questions.";
+}
 export function PhoneJoin() {
   const [previous] = useState(lastBattle);
   const [initial] = useState(() => linkInvitation(location.search));
@@ -579,7 +584,7 @@ export function PhoneJoin() {
             </div>
           )}
           {pin && stalePin === pin && (
-            <div role="status" className="lobbyPreview">
+            <div id="staleLobby" role="status" className="lobbyPreview">
               {preview?.pin === pin
                 ? "Showing the last known lobby."
                 : "Couldn’t check the lobby."}{" "}
@@ -634,6 +639,7 @@ export function PhoneJoin() {
                   ? "Casual · No Elo change"
                   : "Competitive · Elo at stake"}
               </span>
+              <small>{phoneRules(preview.duel)}</small>
             </div>
           )}
           {profileState === "failed" && (
@@ -683,7 +689,14 @@ export function PhoneJoin() {
             </small>
           )}
           <button
-            aria-describedby={preview?.pin === pin ? "joinDetails" : undefined}
+            aria-describedby={
+              [
+                pin && stalePin === pin ? "staleLobby" : "",
+                preview?.pin === pin ? "joinDetails" : "",
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
             disabled={!!busy || profileState !== "ready" || full}
             className="primary"
           >
@@ -699,7 +712,7 @@ export function PhoneJoin() {
           </button>
           {error && <p role="alert">{error}</p>}
           <p>
-            Seven questions maximum.{" "}
+            {preview?.pin !== pin && "Seven questions maximum. "}
             {location.protocol === "https:"
               ? "Your guest rating is linked to this browser and join address."
               : "This browser remembers your guest rating for up to 90 days."}{" "}
@@ -913,9 +926,7 @@ export function PhoneJoin() {
                       ? "Casual · No Elo change"
                       : "Competitive · Elo at stake"}
                   </strong>
-                  {duel
-                    ? "1 vs 1 · Get the most right in seven questions."
-                    : "2–16 players · Three lives. A miss or timeout costs a life. Up to seven questions."}
+                  {phoneRules(duel)}
                 </div>
               )}
               <button
