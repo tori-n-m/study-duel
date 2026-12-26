@@ -110,6 +110,7 @@ export function PhoneJoin() {
     }[];
     title?: string;
   }>({});
+  const [difficulty, chooseDifficulty] = useState(previous?.level ?? levels[0]);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
   const subjects = (profile.decks ?? []).filter((deck) =>
@@ -719,14 +720,16 @@ export function PhoneJoin() {
                 value={subjectQuery}
                 onChange={(e) => searchSubjects(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     e.preventDefault();
-                    if (selectedSubject)
+                    if (selectedSubject) {
+                      chooseSubject(selectedSubject.id);
                       e.currentTarget.form
                         ?.querySelector<HTMLSelectElement>(
                           'select[name="deck"]',
                         )
                         ?.focus();
+                    }
                   }
                 }}
               />
@@ -762,7 +765,8 @@ export function PhoneJoin() {
                 <select
                   disabled={!!busy}
                   name="level"
-                  defaultValue={previous?.level}
+                  value={difficulty}
+                  onChange={(e) => chooseDifficulty(e.target.value)}
                 >
                   {levels.map((v) => (
                     <option key={v}>{v}</option>
@@ -824,6 +828,11 @@ export function PhoneJoin() {
                 </div>
               </fieldset>
               <div className="battleBrief" role="status" id="queueRules">
+                {selectedSubject && !unconfirmed && (
+                  <span className="block font-semibold">
+                    {selectedSubject.title} · {difficulty}
+                  </span>
+                )}
                 <strong>
                   {casual
                     ? "Casual · No Elo change"

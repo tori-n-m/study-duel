@@ -1725,12 +1725,18 @@ test("one shared join address routes two different live codes", async ({
     visitor.locator('select[name="deck"] option:checked'),
   ).toContainText(/calculus/i);
   await searchSubjects.fill("");
+  await expect(
+    visitor.locator('select[name="deck"] option:checked'),
+  ).toContainText(/calculus/i);
   const [subject] = await visitor
     .getByRole("combobox", { name: "Subject" })
     .selectOption({ index: 1 });
   await visitor
     .getByRole("combobox", { name: "Difficulty" })
     .selectOption("Hard");
+  await expect(
+    visitor.getByRole("button", { name: "Find competitive Knockout" }),
+  ).toHaveAccessibleDescription(/Hard.*Competitive.*Elo at stake/);
   await visitor.addInitScript(() =>
     Object.defineProperty(navigator, "share", {
       configurable: true,
