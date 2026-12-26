@@ -1423,10 +1423,16 @@ test("casual live duel invites a friend and online mode isolates the game server
   await search.fill("no-such-friend");
   await expect(page.getByText("No matching friends.")).toBeVisible();
   await expect(friend).toHaveCount(0);
+  await search.press("Escape");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
+  await expect(friend).toBeVisible();
   await search.fill("BUDDY");
+  await expect(page.getByText("1 matching player.")).toBeAttached();
   await expect(friend).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
   await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
   const confirmation = page.waitForEvent("dialog");
   const removing = friend
     .getByRole("button", { name: "Remove", exact: true })

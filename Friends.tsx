@@ -39,6 +39,7 @@ export function Friends({
   const ownCode = target === data?.code;
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
+  const searchBox = useRef<HTMLInputElement>(null);
   const codeText = useRef<HTMLElement>(null);
   function selectCode() {
     const selection = window.getSelection();
@@ -176,6 +177,7 @@ export function Friends({
     )
     .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   const requests = data?.people.filter(incoming).length ?? 0;
+  const matches = people.length - requests;
   const invites = data?.invites.length ?? 0;
   const n = requests + invites;
   const updates = [
@@ -193,7 +195,7 @@ export function Friends({
       ref={panel}
       className={compact ? "friendsPanel compactFriends" : "friendsPanel"}
       onKeyDown={(e) => {
-        if (e.key === "Escape") {
+        if (e.key === "Escape" && !e.nativeEvent.isComposing) {
           e.currentTarget.open = false;
           e.currentTarget.querySelector("summary")?.focus();
         }
@@ -360,6 +362,18 @@ export function Friends({
               <div className="friendLine">
                 <input
                   type="search"
+                  ref={searchBox}
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Escape" &&
+                      query &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      search("");
+                    }
+                  }}
                   autoComplete="off"
                   aria-label="Search friends"
                   placeholder="Search friends by name"
@@ -367,15 +381,30 @@ export function Friends({
                   onChange={(e) => search(e.target.value)}
                 />
                 {query && (
-                  <button type="button" onClick={() => search("")}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      search("");
+                      searchBox.current?.focus();
+                    }}
+                  >
                     Clear search
                   </button>
                 )}
               </div>
             )}
-            {query.trim() && !people.some((p) => !incoming(p)) && (
-              <small role="status">No matching friends.</small>
-            )}
+            <small
+              role="status"
+              aria-atomic="true"
+              className={matches ? "sr-only" : undefined}
+            >
+              {query.trim() &&
+                (matches
+                  ? matches === 1
+                    ? "1 matching player."
+                    : matches + " matching players."
+                  : "No matching friends.")}
+            </small>
             {people.map((p) => (
               <div
                 key={p.name}
