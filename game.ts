@@ -27,6 +27,18 @@ export const card = z.object({
   family: z.string().optional(),
 });
 export type Card = z.infer<typeof card>;
+// Save the permutation once per match so both players and reconnects see the same options.
+export function shuffleChoices(
+  card: Card,
+  permute: (indices: number[]) => number[] = shuffle,
+): Card {
+  const order = permute(card.choices.map((_, i) => i));
+  return {
+    ...card,
+    choices: order.map((i) => card.choices[i]),
+    answer: order.indexOf(card.answer),
+  };
+}
 const schema = (max: number) =>
   z
     .array(card)

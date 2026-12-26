@@ -1,7 +1,7 @@
 import { ensureInvitations } from "./social";
 import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
-import { elo, selectRound, shuffle, type Card } from "./game";
+import { elo, selectRound, shuffleChoices, shuffle, type Card } from "./game";
 import { z } from "zod";
 
 // Both history queries use a for the room and r for the player's rating.
@@ -481,16 +481,7 @@ export function arena(
             seen: seen.get(card.prompt) ?? 0,
           })),
           1000,
-        ).map((card) => {
-          // Store one ordering per live question so everyone sees the same
-          // choices, including after a reconnect or process restart.
-          const order = orderChoices(card.choices.map((_, i) => i));
-          return {
-            ...card,
-            choices: order.map((i) => card.choices[i]),
-            answer: order.indexOf(card.answer),
-          };
-        });
+        ).map((card) => shuffleChoices(card, orderChoices));
         delete r.skipSearch;
         ask(r, now);
         save(r);

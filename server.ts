@@ -29,7 +29,15 @@ import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { z } from "zod";
-import { deck, elo, hit, selectRound, glossary, type Card } from "./game";
+import {
+  deck,
+  elo,
+  hit,
+  selectRound,
+  shuffleChoices,
+  glossary,
+  type Card,
+} from "./game";
 import { starters } from "./starter";
 import { generate } from "./generate";
 if (existsSync(".env")) process.loadEnvFile();
@@ -167,6 +175,7 @@ type Round = {
   streak?: number;
 };
 type Match = {
+  sourceKeys?: string[];
   deckId?: string;
   level?: string;
   cards: Card[];
@@ -488,11 +497,13 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       seen: recent.get(card.prompt) ?? 0,
       difficulty: ratings.get(fingerprint(card)) ?? baseline(card),
     }));
+    const selected = selectRound(pool, b.ranked ? 1000 : profile(name).rating);
     const key = id(),
       state: Match = {
         deckId: d.id,
         level,
-        cards: selectRound(pool, b.ranked ? 1000 : profile(name).rating),
+        sourceKeys: selected.map(fingerprint),
+        cards: selected.map((card) => shuffleChoices(card)),
         ranked: !!b.ranked,
         untimed: !b.ranked && b.untimed === true,
         rounds: { [name]: fresh() },
@@ -562,7 +573,8 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
         current.prompt,
       );
     if (op === "answer" && state.deckId && r.feedback) {
-      const key = fingerprint(q);
+      // Pre-shuffle matches already use the deck ordering.
+      const key = state.sourceKeys?.[r.index] ?? fingerprint(q);
       const previous = get(
         "SELECT attempts,difficulty FROM question_stats WHERE deck=? AND fingerprint=?",
         state.deckId,

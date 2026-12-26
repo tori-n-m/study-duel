@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { elo, hit, glossary, selectRound } from "./game";
+import { elo, hit, glossary, shuffleChoices, selectRound } from "./game";
 it("reduces K after 30 matches", () => {
   expect(elo(1000, 1000, 29, 1)).toBe(16);
   expect(elo(1000, 1000, 30, 0)).toBe(-8);
@@ -96,5 +96,20 @@ it("balances fresh templates when a difficulty has fewer than seven families", (
       (family) => round.filter((card) => card.family === family).length,
     );
     expect(counts.sort()).toEqual([2, 2, 3]);
+  }
+});
+
+it("remaps every answer position without changing the source deck", () => {
+  for (let answer = 0; answer < 4; answer++) {
+    const card = {
+      prompt: "Question",
+      choices: ["a", "b", "c", "d"],
+      answer,
+      why: "Example",
+    };
+    const shown = shuffleChoices(card, () => [2, 0, 3, 1]);
+    expect(shown.choices).toEqual(["c", "a", "d", "b"]);
+    expect(shown.choices[shown.answer]).toBe(card.choices[answer]);
+    expect(card.choices).toEqual(["a", "b", "c", "d"]);
   }
 });
