@@ -110,7 +110,10 @@ export function Arena({
   const pendingCancellation = useRef<"unready" | "pauseSearch" | null>(null);
   const checkingActivation = useRef<"ready" | "resumeSearch" | null>(null);
   const checkingLeave = useRef(false);
-  const [uncertainAnswer, rememberAttempt] = useState<number>();
+  const [uncertainAnswer, rememberAttempt] = useState<{
+    index: number;
+    choice: number;
+  }>();
   const [failures, retryCount] = useState(0);
   const seq = useRef(0);
   const [deadline, setDeadline] = useState(0);
@@ -292,7 +295,8 @@ export function Arena({
           if (action === "ready" || action === "resumeSearch")
             checkingActivation.current = action;
           if (action === "leave") checkingLeave.current = true;
-          if (action === "answer") rememberAttempt(room?.index);
+          if (action === "answer" && room && choice !== undefined)
+            rememberAttempt({ index: room.index, choice });
           retryCount((n) => n + 1);
           warn(
             checkingActivation.current === "resumeSearch"
@@ -386,6 +390,13 @@ export function Arena({
   const contenders = room?.players?.filter((player) => player.lives > 0) ?? [];
   const accepting =
     room?.phase === "question" && !me?.locked && remaining > 0 && !!me?.lives;
+  const attemptedChoice =
+    accepting &&
+    !busy &&
+    uncertainAnswer &&
+    uncertainAnswer.index === room?.index
+      ? uncertainAnswer.choice
+      : undefined;
   const standing =
     me && room && !room.duel && !waiting && !done
       ? knockoutStanding(room.players, me)
@@ -879,17 +890,16 @@ export function Arena({
                               "Time’s up · Waiting for results"
                             ) : null}
                           </div>
-                          {accepting &&
-                            uncertainAnswer === room.index &&
-                            !busy && (
-                              <strong
-                                className="block text-rose-800"
-                                role="alert"
-                              >
-                                Answer not confirmed. Choose again before time
-                                runs out.
-                              </strong>
-                            )}
+                          {attemptedChoice !== undefined && (
+                            <strong
+                              className="block text-rose-800"
+                              role="alert"
+                            >
+                              Answer not confirmed. You tried{" "}
+                              {"ABCD"[attemptedChoice]}. Choose again before
+                              time runs out.
+                            </strong>
+                          )}
                           {accepting && (
                             <span id="liveKeys" className="liveKeys">
                               Choose with A–D or 1–4
@@ -906,6 +916,12 @@ export function Arena({
                                   : undefined
                               }
                               aria-pressed={room.pick === i}
+                              aria-description={
+                                attemptedChoice === i
+                                  ? "Previous attempt unconfirmed"
+                                  : undefined
+                              }
+                              data-unconfirmed={attemptedChoice === i}
                               data-correct={room.answer === i}
                               data-wrong={
                                 review && room.pick === i && room.answer !== i
