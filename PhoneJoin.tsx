@@ -1,6 +1,11 @@
 import { useFavorites } from "./useFavorites";
 import { DuelEstimate, MatchContext, useHistorySubject } from "./RatingHistory";
-import { friendCodeInput, linkInvitation, parseInvitation } from "./invitation";
+import {
+  phoneRules,
+  friendCodeInput,
+  linkInvitation,
+  parseInvitation,
+} from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
   Swords,
@@ -61,11 +66,6 @@ function lastBattle() {
   } catch {
     /* Storage can be blocked in private browsing. */
   }
-}
-function phoneRules(duel: boolean) {
-  return duel
-    ? "1 vs 1 · 15 seconds per question. Most correct answers after seven questions wins."
-    : "2–16 players · 15 seconds per question. Three lives. A miss or timeout costs a life. Up to seven questions.";
 }
 export function PhoneJoin() {
   const [previous] = useState(lastBattle);

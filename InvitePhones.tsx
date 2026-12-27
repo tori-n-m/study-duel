@@ -1,8 +1,10 @@
+import { phoneRules } from "./invitation";
 import { useState, useEffect, useRef } from "react";
 import { Smartphone, Globe } from "lucide-react";
 type LobbyInfo = {
   title: string;
   duel?: boolean;
+  random?: boolean;
   casual?: boolean;
   level: string;
 };
@@ -15,6 +17,10 @@ function invitationText(room: LobbyInfo, url: string, pin: string) {
       " · " +
       room.level,
     room.casual ? "No Elo change" : "Elo at stake",
+    phoneRules(!!room.duel),
+    ...(room.random
+      ? ["Random battle · Other players may join through matchmaking."]
+      : []),
     url.startsWith("https://")
       ? "Join from anywhere"
       : "Join on the same Wi-Fi",
@@ -554,7 +560,7 @@ export function InviteCopy({
       {manual && (
         <textarea
           className="w-full"
-          rows={manual === pin ? 1 : manual === url ? 2 : 6}
+          rows={manual === pin ? 1 : manual === url ? 2 : 9}
           ref={fallback}
           aria-label="Invitation text"
           readOnly

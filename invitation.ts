@@ -79,3 +79,9 @@ export function parseInvitation(raw: string) {
     friend: /^[A-F0-9]{10}$/.test(friendCodeInput(text)),
   };
 }
+
+export function phoneRules(duel: boolean) {
+  return duel
+    ? "1 vs 1 · 15 seconds per question. Most correct answers after seven questions wins."
+    : "2–16 players · 15 seconds per question. Three lives. A miss or timeout costs a life. Up to seven questions.";
+}

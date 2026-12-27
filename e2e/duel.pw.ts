@@ -2029,6 +2029,8 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.getByText("Invitation copied")).toBeVisible();
   const message = await page.locator("body").getAttribute("data-invite");
   expect(message).toContain("Casual duel");
+  expect(message).toContain("1 vs 1 · 15 seconds per question");
+  expect(message).not.toContain("Random battle");
   expect(message).toContain("No Elo change");
   expect(message).toContain("http://127.0.0.1:5301/join");
   expect(message).toContain("Game code: " + pin);
@@ -2630,6 +2632,10 @@ test("one shared join address routes two different live codes", async ({
   await visitor.getByText("Copy address and code").click();
   const message = await visitor.getByLabel("Invitation text").inputValue();
   expect(message).toContain("Competitive Knockout");
+  expect(message).toContain(
+    "Random battle · Other players may join through matchmaking.",
+  );
+  expect(message).toContain("Three lives. A miss or timeout costs a life.");
   await visitor.getByRole("button", { name: "Share game invitation" }).click();
   expect(await visitor.locator("body").getAttribute("data-invite")).toBe(
     message,
