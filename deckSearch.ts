@@ -1,14 +1,21 @@
 const aliases = new Map([
-  ["Anatomy & Physiology", "a&p anat physio"],
-  ["American Government", "us govt political science poli sci polisci"],
-  ["Financial Accounting", "acct accounting"],
+  ["Anatomy & Physiology", "a&p anat physio human anatomy"],
+  ["Biology", "general biology"],
+  ["Chemistry", "general chemistry genchem"],
+  ["College Algebra", "math college algebra"],
+  ["Calculus", "math calc"],
+  ["Physics", "general physics mechanics"],
+  ["Psychology", "general psychology psyc psych"],
+  ["Literature", "english literature literary devices"],
+  ["American Government", "us govt political science poli sci polisci pols"],
+  ["Financial Accounting", "acct acctg accounting"],
   ["Statistics", "stats"],
   ["Economics", "econ microeconomics"],
   ["Macroeconomics", "macro econ"],
   ["Programming", "cs comp sci compsci computer science coding"],
-  ["Computing", "cs comp sci compsci computer science"],
-  ["Composition", "english writing"],
-  ["Marketing", "mktg"],
+  ["Computing", "data structures cs comp sci compsci computer science"],
+  ["Composition", "english writing rhetoric"],
+  ["Marketing", "mktg mkt"],
 ]);
 
 function words(value: string) {
@@ -16,6 +23,7 @@ function words(value: string) {
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
+    .replace(/([a-z])(\d)/g, "$1 $2")
     .replace(/&/g, " and ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
@@ -47,20 +55,24 @@ function closeWord(term: string, word: string) {
 
 export function matchesDeck(title: string, subject: string, query: string) {
   if (
+    !/\d/.test(query) &&
     (title + " " + subject).toLowerCase().includes(query.trim().toLowerCase())
   )
     return true;
   // Accept introductory course shorthand without discarding other course numbers.
   const normalized = query
     .trim()
-    .replace(/^intro(?:duction)?(?:\s+to)?\s+/i, "")
-    .replace(/([a-z])[- ]*101$/i, "$1");
-  const terms = words(normalized);
+    .replace(/^intro(?:duction)?(?:\s+to)?\s+/i, "");
+  const terms = words(
+    /\d/.test(title + " " + subject)
+      ? normalized
+      : normalized.replace(/([a-z])[- ]*101$/i, "$1"),
+  );
   if (!terms.length) return !query.trim() || title.includes(query.trim());
   const fields = words([title, subject, aliases.get(subject)].join(" "));
   return terms.every((term) =>
     fields.some((word) =>
-      term.length === 1
+      term.length === 1 || /\d/.test(term)
         ? word === term
         : word.startsWith(term) || closeWord(term, word),
     ),

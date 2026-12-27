@@ -34,3 +34,28 @@ test("keeps microeconomics distinct from macroeconomics", () => {
   expect(matchesDeck("Course", "Macroeconomics", "microeconomics")).toBe(false);
   expect(matchesDeck("Course", "Macroeconomics", "micro")).toBe(false);
 });
+
+test.each([
+  ["Chemistry", "Gen Chem 101"],
+  ["Physics", "intro to mechanics"],
+  ["Financial Accounting", "ACCTG101"],
+  ["American Government", "POLS-101"],
+  ["Marketing", "MKT 101"],
+  ["Calculus", "math calc 101"],
+  ["Literature", "English Lit"],
+  ["Anatomy & Physiology", "Human Anatomy"],
+])("finds %s by college catalog shorthand %s", (subject, query) => {
+  expect(matchesDeck("Course", subject, query)).toBe(true);
+});
+test("requires complete course numbers even for literal title matches", () => {
+  expect(matchesDeck("History 2010", "Personal", "History 201")).toBe(false);
+  expect(matchesDeck("History 2010", "Personal", "201")).toBe(false);
+  expect(matchesDeck("History 2010", "Personal", "History 2010")).toBe(true);
+});
+
+test("respects explicit course numbers in custom deck names", () => {
+  expect(matchesDeck("CS201", "Personal", "CS101")).toBe(false);
+  expect(matchesDeck("CS 201", "Personal", "CS101")).toBe(false);
+  expect(matchesDeck("CS201", "Personal", "CS 201")).toBe(true);
+  expect(matchesDeck("CS 101", "Personal", "CS101")).toBe(true);
+});
