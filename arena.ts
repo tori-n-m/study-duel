@@ -104,13 +104,17 @@ export function arena(
         JSON.stringify(r),
         Number(r.phase === "question" || r.phase === "review"),
       );
+  function noSubmissions(r: Room) {
+    return r.players.every((p) =>
+      Object.values(p.picks ?? {}).every((choice) => choice < 0),
+    );
+  }
+  function finalQuestion(r: Room) {
+    return r.index === 6 || r.players.filter((p) => p.lives).length < 2;
+  }
   function finish(r: Room, now: number) {
     r.phase = "finished";
-    if (
-      r.players.every((p) =>
-        Object.values(p.picks ?? {}).every((choice) => choice < 0),
-      )
-    ) {
+    if (noSubmissions(r)) {
       r.abandoned = true;
       for (const player of r.players) player.delta = 0;
       return;
@@ -188,7 +192,7 @@ export function arena(
         r.until = Math.min(now, r.until) + 4500;
       } else {
         if (now < r.until) break;
-        if (alive.length < 2 || r.index === 6) finish(r, now);
+        if (finalQuestion(r)) finish(r, now);
         else ask(r, r.until);
       }
       save(r);
@@ -515,7 +519,7 @@ export function arena(
         random: r.queueUntil !== undefined,
         searchPaused: r.queueUntil === 0,
         searchIdle: waiting && !!r.queueUntil && r.queueUntil <= now,
-        abandoned: r.abandoned,
+        abandoned: review && finalQuestion(r) ? noSubmissions(r) : r.abandoned,
         rating:
           done && !r.abandoned && !r.casual
             ? db

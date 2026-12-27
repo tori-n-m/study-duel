@@ -405,7 +405,7 @@ export function Arena({
       ? uncertainAnswer.choice
       : undefined;
   const standing =
-    me && room && !room.duel && !waiting && !done
+    me && room && !room.duel && !room.abandoned && !waiting && !done
       ? knockoutStanding(room.players, me)
       : undefined;
   const liveRanks =
@@ -942,6 +942,7 @@ export function Arena({
                                             me.lives +
                                             " lives left"}
                                   {room.duel &&
+                                    !room.abandoned &&
                                     opponent &&
                                     (gap === 0
                                       ? " · Tied"
@@ -1151,7 +1152,12 @@ export function Arena({
                     {activity}
                   </div>
                 )}
-                {me && opponent && !waiting && !done && (
+                {review && room.abandoned && (
+                  <div className="duelUpdate" role="status">
+                    No answers submitted. Elo and streaks unchanged.
+                  </div>
+                )}
+                {me && opponent && !waiting && !done && !room.abandoned && (
                   <div className="duelUpdate" role="status" aria-atomic="true">
                     <strong>
                       {left === 0
@@ -1178,7 +1184,7 @@ export function Arena({
                     )}
                   </div>
                 )}
-                {!room.duel && !waiting && !done && (
+                {!room.duel && !waiting && !done && !room.abandoned && (
                   <div
                     className="knockoutUpdate"
                     role="status"

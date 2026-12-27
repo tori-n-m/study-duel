@@ -652,3 +652,43 @@ it("reports matchmaking changes on pending friend invitations", () => {
   game.play("a", request.parse({ action: "pauseSearch", code }));
   expect(status()).toBe("paused");
 });
+
+it.each([true, false])(
+  "distinguishes an unanswered final review from a scored draw, duel=%s",
+  (duel) => {
+    for (const submitted of [false, true]) {
+      const { act, game, db } = setup();
+      act("a", "leave");
+      act("b", "leave");
+      const { code } = game.play(
+        "a",
+        request.parse({ action: "create", duel, deck: "x" }),
+        0,
+      );
+      const play = (name: string, action: string, now: number) =>
+        game.play(
+          name,
+          request.parse({ action, code, index: 0, choice: 1 }),
+          now,
+        );
+      play("b", "join", 0);
+      play("b", "ready", 0);
+      play("a", "start", 0);
+      if (submitted) play("a", "answer", 1);
+      expect(play("a", "view", 15000)).toMatchObject({
+        phase: "review",
+        abandoned: undefined,
+      });
+      const last = (duel ? 6 : 2) * 19500 + 15000;
+      expect(play("b", "view", last)).toMatchObject({
+        phase: "review",
+        abandoned: !submitted,
+      });
+      expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(0);
+      game.tick(last + 4500);
+      expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(
+        submitted ? 2 : 0,
+      );
+    }
+  },
+);
