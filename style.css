@@ -2958,7 +2958,7 @@ section button:focus-visible {
   margin: 0 0 10px;
 }
 
-.knockQuestion .choice[data-unconfirmed="true"] {
+.choice[data-unconfirmed="true"] {
   outline: 2px dashed #9f1239;
   outline-offset: -4px;
 }

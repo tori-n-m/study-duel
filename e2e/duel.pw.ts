@@ -795,6 +795,14 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await expect(page.getByText("Question 2 of 7")).toBeVisible();
   await page.keyboard.press("Shift+D");
   await expect(page.locator(".choice").last()).toBeEnabled();
+  await page.route("**/api/answer", (route) => route.abort(), { times: 1 });
+  await page.keyboard.press("a");
+  await expect(page.getByRole("alert")).toContainText("You tried A");
+  await expect(page.locator(".choice").first()).toHaveAccessibleDescription(
+    "Previous attempt unconfirmed",
+  );
+  await expect(page.locator(".choice:enabled")).toHaveCount(4);
+  await page.locator("article h2").focus();
   // Drop both replies after the server commits each action.
   for (const action of ["answer", "next"]) {
     await page.route(

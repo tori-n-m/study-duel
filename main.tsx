@@ -644,20 +644,34 @@ function App() {
       B(false);
     }
   }
+  const [attempted, rememberAttempt] = useState<{
+    index: number;
+    choice: number;
+  }>();
   const needsRoundRead = useRef(false);
   async function play(op: string, choice?: number) {
     const g = await api(op, { id: match, index: game?.index, choice }).catch(
       async (error) => {
         if (!game || !["join", "answer", "next"].includes(op)) throw error;
+        const interruptedPick =
+          op === "answer" &&
+          choice !== undefined &&
+          choice >= 0 &&
+          (error instanceof TypeError || error.name === "TimeoutError");
+        if (interruptedPick) rememberAttempt({ index: game.index, choice });
         needsRoundRead.current = true;
         // A lost response or another tab may have advanced the round. Never repeat a write.
         const latest = await api("view", { id: match }).catch(() => undefined);
         if (
           latest &&
-          ((op === "join" &&
-            !latest.invite &&
-            latest.ranked &&
-            Number.isInteger(latest.index)) ||
+          ((interruptedPick &&
+            latest.index === game.index &&
+            latest.choices &&
+            !latest.invite) ||
+            (op === "join" &&
+              !latest.invite &&
+              latest.ranked &&
+              Number.isInteger(latest.index)) ||
             latest.index > game.index ||
             (op === "answer" && latest.index === game.index && latest.feedback))
         )
@@ -1025,6 +1039,8 @@ function App() {
     !recoverRound &&
     !busy &&
     (g.untimed || seconds > 0);
+  const previousPick =
+    accepting && attempted?.index === g?.index ? attempted?.choice : undefined;
   function chooseByKey(e: React.KeyboardEvent) {
     if (!accepting || !g?.choices) return;
     const choice = answerKey(e, g.choices.length);
@@ -1290,10 +1306,22 @@ function App() {
                     Choose with A–D or 1–4
                   </span>
                 )}
+                {previousPick !== undefined && (
+                  <p role="alert" className="font-bold text-rose-800">
+                    Answer not confirmed. You tried {"ABCD"[previousPick]}.
+                    Choose again.
+                  </p>
+                )}
                 {g.choices.map((c, i) => (
                   <button
                     key={i}
                     disabled={!accepting}
+                    data-unconfirmed={previousPick === i}
+                    aria-description={
+                      previousPick === i
+                        ? "Previous attempt unconfirmed"
+                        : undefined
+                    }
                     onKeyDown={chooseByKey}
                     aria-keyshortcuts={
                       accepting ? "ABCD"[i] + " " + (i + 1) : undefined
