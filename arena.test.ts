@@ -766,3 +766,30 @@ it.each([false, true])(
     expect(game.play("e", queue, 7).code).toBe(casual ? first : second);
   },
 );
+
+it("keeps the latest result for both players when an older game gets a rematch", () => {
+  const { game, act } = setup();
+  act("a", "start");
+  act("a", "answer", 1);
+  game.tick(100000);
+  const { code } = game.play(
+    "a",
+    request.parse({ action: "create", deck: "x", casual: true }),
+    100001,
+  );
+  const play = (name: string, action: string, time: number) =>
+    game.play(name, request.parse({ code, action, index: 0, choice: 0 }), time);
+  play("b", "join", 100002);
+  play("b", "ready", 100003);
+  play("a", "start", 100004);
+  play("b", "answer", 100005);
+  game.tick(200000);
+  expect(game.latest("a")).toMatchObject({ code, casual: 1 });
+  const { nextRoom } = act("a", "rematch", 200001);
+  expect(nextRoom).toBeTruthy();
+  expect(act("b", "rematch", 200002)).toMatchObject({ nextRoom });
+  for (const name of ["a", "b"]) {
+    expect(game.latest(name)).toMatchObject({ code, casual: 1 });
+    expect(game.current(name, 200003)).toMatchObject({ code: nextRoom });
+  }
+});

@@ -373,8 +373,11 @@ export function arena(
             index: -1,
             until: now + 1800000,
           };
-          r.rematch = next.code;
-          save(r);
+          // latest() uses the row id assigned at finish. Linking an older
+          // result to a rematch must not move it above newer results.
+          db.prepare(
+            "UPDATE rooms SET state=json_set(state,'$.rematch',?) WHERE code=?",
+          ).run(next.code, r.code);
         }
         if (next.players.length >= (next.duel ? 2 : 16))
           return { error: "The rematch is full." };
