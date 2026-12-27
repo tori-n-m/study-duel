@@ -376,6 +376,10 @@ export function Arena({
       pending = true;
       void send("view");
     };
+    // Reviews have a fixed end time. Refresh at the transition instead
+    // of repeatedly downloading the same feedback on every phone.
+    const pollDelay =
+      review && room ? Math.max(100, Math.min(4500, room.remaining) + 25) : 900;
     if (!document.hidden)
       timer = window.setTimeout(
         refresh,
@@ -384,7 +388,7 @@ export function Arena({
           : room?.invite
             ? 10000
             : room
-              ? 900
+              ? pollDelay
               : 0,
       );
     document.addEventListener("visibilitychange", refresh);

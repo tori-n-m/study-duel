@@ -1228,6 +1228,16 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   );
   await expect(guest.locator("[data-correct=true]")).toHaveCount(1);
   await expect(guest.locator(".liveStrip").last()).toContainText("Next in");
+  let reviewPolls = 0;
+  let trackingReview = true;
+  guest.on("request", (req) => {
+    if (
+      trackingReview &&
+      req.url().endsWith("/api/arena") &&
+      req.postDataJSON()?.action === "view"
+    )
+      reviewPolls++;
+  });
   await expect(guest.locator(".knockoutUpdate")).toContainText(
     "2 of 2 still in",
   );
@@ -1277,6 +1287,11 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     );
   }
   await expect(guest.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
+  await expect(guest.locator(".choice:enabled")).toHaveCount(4, {
+    timeout: 8000,
+  });
+  trackingReview = false;
+  expect(reviewPolls).toBeLessThanOrEqual(2);
   let lastLifeSeen = false;
   let eliminationSeen = false;
   for (let i = 1; i <= 7; i++) {
