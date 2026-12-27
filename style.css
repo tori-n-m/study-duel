@@ -2962,3 +2962,12 @@ section button:focus-visible {
   outline: 2px dashed #9f1239;
   outline-offset: -4px;
 }
+
+.reconnectState {
+  margin-block: 1rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background: #f3efff;
+  color: #48308d;
+  font-variant-numeric: tabular-nums;
+}

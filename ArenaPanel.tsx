@@ -469,6 +469,29 @@ export function Arena({
           {resumeLink}
         </div>
       )}
+      {failures > 0 && room && me && (room.phase === "question" || review) && (
+        <div className="reconnectState">
+          <strong>Last update · Question {room.index + 1} of 7</strong>
+          <p>
+            {review
+              ? "Reviewing answers"
+              : !me.lives
+                ? "Watching"
+                : me.locked
+                  ? "Answer confirmed"
+                  : "No answer confirmed yet"}
+          </p>
+          <span role="timer">
+            {remaining > 0
+              ? "Estimated " +
+                (review ? "review" : "answer") +
+                " time left · " +
+                Math.ceil(remaining / 1000) +
+                "s"
+              : "Waiting for the latest game state."}
+          </span>
+        </div>
+      )}
       {notice && !error && !done && (
         <div role="alert">
           {notice}{" "}

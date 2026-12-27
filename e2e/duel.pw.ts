@@ -1802,7 +1802,14 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await phone.context().setOffline(true);
   await expect(phone.getByText(/Reconnecting/)).toBeVisible();
   await expect(phone.locator(".choice")).toHaveCount(0);
+  const lastUpdate = phone.locator(".reconnectState");
+  await expect(lastUpdate).toContainText("Question 1 of 7");
+  await expect(lastUpdate).toContainText("Answer confirmed");
+  await expect(lastUpdate.getByRole("timer")).toContainText(
+    /Estimated answer time left/,
+  );
   await phone.context().setOffline(false);
+  await expect(lastUpdate).toHaveCount(0);
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
   await phone.route("**/api/phone", (route) =>
     route.request().postDataJSON()?.action === "profile"
