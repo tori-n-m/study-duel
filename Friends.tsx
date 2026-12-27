@@ -498,12 +498,18 @@ export function Friends({
                 <input
                   type="search"
                   ref={searchBox}
+                  enterKeyHint="search"
+                  aria-description="Press Enter to focus the first match. Press Escape there to return to search."
                   onKeyDown={(e) => {
-                    if (
-                      e.key === "Escape" &&
-                      query &&
-                      !e.nativeEvent.isComposing
-                    ) {
+                    if (e.nativeEvent.isComposing) return;
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      panel.current
+                        ?.querySelector<HTMLElement>("[data-friend-match]")
+                        ?.focus();
+                      return;
+                    }
+                    if (e.key === "Escape" && query) {
                       e.preventDefault();
                       e.stopPropagation();
                       search("");
@@ -547,6 +553,19 @@ export function Friends({
                 role="group"
                 aria-label={p.name}
                 tabIndex={-1}
+                data-friend-match={incoming(p) ? undefined : ""}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Escape" &&
+                    !e.nativeEvent.isComposing &&
+                    !incoming(p) &&
+                    searchBox.current
+                  ) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    searchBox.current.focus();
+                  }
+                }}
                 ref={p.name === focusName.current ? focusRow : undefined}
               >
                 <strong>{p.name}</strong>
