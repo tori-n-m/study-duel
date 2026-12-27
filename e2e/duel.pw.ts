@@ -912,7 +912,11 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.locator(".libraryMatches")).toContainText(
     "No matches in Business",
   );
-  await page.getByRole("button", { name: "Show 1 match" }).click();
+  await page.getByRole("searchbox").press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Show 1 match" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("searchbox")).toBeFocused();
   await expect(page.getByRole("searchbox")).toHaveValue("derivatives");
   await expect(page.locator("#library .tile")).toHaveCount(1);
@@ -921,6 +925,11 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.locator("#library .tile")).toContainText("Statistics");
   await page.getByRole("searchbox").fill("stats");
   await expect(page.locator("#library .tile")).toContainText("Statistics");
+  await page.getByRole("searchbox").press("Enter");
+  await expect(page.locator("#library .tile")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await expect(page.getByRole("searchbox")).toHaveValue("stats");
   await page.getByRole("searchbox").fill("calc deriv");
   await expect(page.locator("#library .tile")).toHaveCount(1);
   await page.getByRole("searchbox").fill("deriv");

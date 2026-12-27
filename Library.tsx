@@ -226,6 +226,7 @@ export function Library<T extends Deck>({
     if (group === "Favorites" && !hasFavorites) G("All");
   }, [group, hasFavorites]);
   const search = useRef<HTMLInputElement>(null);
+  const library = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!position) return;
     const tiles = Array.from(
@@ -306,7 +307,21 @@ export function Library<T extends Deck>({
           </div>
         </>
       )}
-      <div id="library">
+      <div
+        id="library"
+        ref={library}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Escape" &&
+            e.target !== search.current &&
+            !e.nativeEvent.isComposing &&
+            !e.defaultPrevented
+          ) {
+            e.preventDefault();
+            search.current?.focus();
+          }
+        }}
+      >
         <div className="tools">
           <h2 className="titleRow">
             <LibraryBig />
@@ -319,11 +334,34 @@ export function Library<T extends Deck>({
               type="search"
               aria-label="Search decks"
               placeholder="Search decks"
+              enterKeyHint="search"
+              aria-describedby="deckSearchKeys"
+              onKeyDown={(e) => {
+                if (
+                  e.key !== "Enter" ||
+                  e.nativeEvent.isComposing ||
+                  e.repeat ||
+                  e.defaultPrevented
+                )
+                  return;
+                e.preventDefault();
+                const target =
+                  library.current?.querySelector<HTMLButtonElement>(
+                    list.length
+                      ? ".shelf button.tile"
+                      : ".libraryMatches button",
+                  );
+                target?.focus();
+              }}
               value={query}
               onChange={(e) => Q(e.target.value)}
             />
           </label>
         </div>
+        <span id="deckSearchKeys" className="sr-only">
+          Press Enter to focus the first result or filter action. Press Escape
+          there to return to search.
+        </span>
         <div className="filters">
           {[
             "All",
