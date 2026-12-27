@@ -70,6 +70,7 @@ function phoneRules(duel: boolean) {
 export function PhoneJoin() {
   const [previous] = useState(lastBattle);
   const [initial] = useState(() => linkInvitation(location.search));
+  const pinInput = useRef<HTMLInputElement>(null);
   const [pin, change] = useState(initial.code);
   const [friendCandidate, suggestFriend] = useState("");
   const [incomingCode, sendToFriends] = useState("");
@@ -556,6 +557,17 @@ export function PhoneJoin() {
             inLobby={!!profile.resume}
             incomingCode={incomingCode}
             onCodeLoaded={() => sendToFriends("")}
+            onGameCode={
+              busy || unconfirmed
+                ? undefined
+                : (code) => {
+                    chooseRandom(false);
+                    chooseCasual(true);
+                    queueWarn("");
+                    updateCode(code);
+                    requestAnimationFrame(() => pinInput.current?.focus());
+                  }
+            }
           />
         </div>
       )}
@@ -610,7 +622,7 @@ export function PhoneJoin() {
                   e.preventDefault();
                   updateCode("");
                   history.replaceState(null, "", "/join");
-                  document.querySelector<HTMLInputElement>(".joinPin")?.focus();
+                  pinInput.current?.focus();
                 }}
               >
                 Clear code
@@ -621,6 +633,7 @@ export function PhoneJoin() {
             Game code
             <input
               autoComplete="off"
+              ref={pinInput}
               className="joinPin"
               enterKeyHint={
                 needsNickname && (!nickname || nicknameIssue) ? "next" : "go"

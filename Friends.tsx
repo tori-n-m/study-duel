@@ -25,7 +25,9 @@ export function Friends({
   capacity,
   incomingCode,
   onCodeLoaded,
+  onGameCode,
 }: {
+  onGameCode?: (pin: string) => void;
   incomingCode?: string;
   onCodeLoaded?: () => void;
   room?: string;
@@ -40,6 +42,7 @@ export function Friends({
     [target, edit] = useState(""),
     [open, show] = useState(false);
   const [busy, lock] = useState(false);
+  const looksLikePin = /^\d{6}$/.test(target);
   const invalidCode = /[^A-F0-9]/.test(target) || target.length > 10;
   const ownCode = target === data?.code;
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
@@ -346,12 +349,26 @@ export function Friends({
                 ? "That’s your code. Enter a friend’s code instead."
                 : invalidCode
                   ? "Use exactly 10 characters from 0–9 and A–F."
-                  : target.length === 6 && /^\d+$/.test(target)
+                  : looksLikePin
                     ? "Game codes are for joining a lobby. Friend codes have 10 characters."
                     : target.length > 0
                       ? target.length + " of 10 characters"
                       : "Enter 10 characters. Spaces and dashes are optional."}
             </small>
+            {looksLikePin && onGameCode && !inLobby && (
+              <button
+                type="button"
+                className="localLink min-h-11"
+                disabled={busy}
+                onClick={() => {
+                  onGameCode(target);
+                  edit("");
+                  if (panel.current) panel.current.open = false;
+                }}
+              >
+                Use as game code
+              </button>
+            )}
             {inLobby && data.invites.length > 0 && (
               <p>Leave your current lobby before joining another game.</p>
             )}

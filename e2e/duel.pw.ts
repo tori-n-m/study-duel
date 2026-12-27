@@ -2736,6 +2736,11 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(page.locator(".resumeKnockout")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Casual duel/ })).toBeVisible();
   await expect(page.getByLabel("Game code")).toHaveValue("001");
+  await transferred.fill("001-234");
+  await page.getByRole("button", { name: "Use as game code" }).click();
+  await expect(page.getByLabel("Game code")).toHaveValue("001234");
+  await expect(page.getByLabel("Game code")).toBeFocused();
+  await expect(transferred).toBeHidden();
   await expect(history.getByLabel("Filter results by subject")).toHaveValue(
     "Chemistry",
   );
