@@ -442,7 +442,14 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText("Study selected flashcards (2)")).toBeFocused();
   await page.getByText("Study selected flashcards (2)").click();
   await expect(panel.getByText("0 of 2 learned")).toBeVisible();
-  await panel.getByText("Back to results").click();
+  for (const action of ["Study again", "Got it", "Got it"]) {
+    await panel.getByText("Show answer").click();
+    await panel.getByText(action, { exact: true }).click();
+  }
+  await expect(panel.getByText("Quiz repeated cards (1)")).toBeVisible();
+  await panel.getByText("Quiz all studied cards (2)").click();
+  await expect(recall.locator("h3")).toContainText("Practice 1 of 2");
+  await recall.getByText("Back to results").click();
   await expect(page.getByLabel("Select question 4")).toBeChecked();
   await page.getByText("Practice selected (2)").click();
   await expect(page.getByText(/Practice 1 of 2/)).toBeVisible();

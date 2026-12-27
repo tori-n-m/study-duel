@@ -457,10 +457,10 @@ function Flashcards({
     queue: ReviewItem[];
     difficult: number[];
   }>();
-  const [quiz, beginQuiz] = useState(false);
+  const [quiz, beginQuiz] = useState<ReviewItem[]>();
   const flagged = items.filter((item) => difficult.includes(item.number));
   const check = flagged.length ? flagged : items;
-  if (quiz) return <Retry items={check} close={close} />;
+  if (quiz) return <Retry items={quiz} close={close} />;
   const card = queue[0];
   // Some prompts refer directly to the choices and cannot stand alone.
   const needsChoices =
@@ -574,10 +574,20 @@ function Flashcards({
                   ? "Test yourself on the cards you marked “Study again”."
                   : "Check your recall with a quick practice quiz."}
               </p>
-              <button className="primary" onClick={() => beginQuiz(true)}>
+              <button className="primary" onClick={() => beginQuiz(check)}>
                 {flagged.length ? "Quiz repeated cards" : "Quiz these cards"} (
                 {check.length})
               </button>
+              {flagged.length > 0 &&
+                flagged.length < items.length &&
+                items.every((item) => item.choices?.length) && (
+                  <button
+                    className="studyCards"
+                    onClick={() => beginQuiz(items)}
+                  >
+                    Quiz all studied cards ({items.length})
+                  </button>
+                )}
             </>
           )}
         </>
