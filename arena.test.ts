@@ -543,3 +543,29 @@ it("does not let a stale cancel remove an accepted friendship", () => {
     { name: "a", accepted: 1 },
   ]);
 });
+
+it.each(["b", "g"])(
+  "rounds a 15.5 Elo gain once regardless of roster order (lower rating at %s)",
+  (lower) => {
+    const { act, db, game } = setup();
+    for (const name of ["c", "d", "e", "f", "g"]) {
+      if (name !== "c")
+        db.prepare("INSERT INTO users VALUES(?,1000,0,0)").run(name);
+      act(name, "join");
+      act(name, "ready");
+    }
+    db.prepare("UPDATE users SET rating=934 WHERE name=?").run(lower);
+    act("a", "start");
+    for (let i = 0; i < 3; i++) {
+      for (const name of "abcdefg")
+        act(name, "answer", i * 5000 + 1, i, name === "a" ? 0 : 1);
+    }
+    game.tick(15000);
+    // Five wins worth 16 and one worth 13 give 93 / 6 = 15.5.
+    expect(
+      db
+        .prepare("SELECT after,rival_rating FROM ratings WHERE player='a'")
+        .get(),
+    ).toMatchObject({ after: 1016, rival_rating: 989 });
+  },
+);

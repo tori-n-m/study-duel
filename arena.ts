@@ -127,28 +127,28 @@ export function arena(
         count = users.length - 1;
       const rivals = r.players.filter((q) => q !== p);
       p.place = 1 + rivals.filter((q) => rank(q) > rank(p)).length;
-      let change = 0,
-        avg = 0;
+      // Sum integers first so halfway values cannot drift below the rounding boundary.
+      let totalChange = 0,
+        totalRating = 0;
       users.forEach((v, j) => {
         if (i !== j) {
-          avg += v.rating / count;
-          change +=
-            elo(
-              u.rating,
-              v.rating,
-              u.games,
-              (Math.sign(rank(p) - rank(r.players[j])) + 1) / 2,
-            ) / count;
+          totalRating += v.rating;
+          totalChange += elo(
+            u.rating,
+            v.rating,
+            u.games,
+            (Math.sign(rank(p) - rank(r.players[j])) + 1) / 2,
+          );
         }
       });
       if (r.casual) return;
-      p.delta = Math.round(change);
+      p.delta = Math.round(totalChange / count);
       db.prepare("INSERT INTO ratings VALUES(?,?,?,?,?,?)").run(
         p.name,
         r.code,
         u.rating,
         u.rating + p.delta,
-        Math.round(avg),
+        Math.round(totalRating / count),
         now,
       );
       db.prepare(
