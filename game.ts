@@ -1,11 +1,7 @@
 import { parse } from "csv-parse/sync";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
-export function elo(r: number, other: number, games: number, result: number) {
-  return Math.round(
-    (games < 30 ? 32 : 16) * (result - 1 / (1 + 10 ** ((other - r) / 400))),
-  );
-}
+export { elo } from "./elo";
 export function hit(answer: number, choice: number, elapsed: number) {
   return elapsed >= 0 && elapsed < 15000 && choice === answer;
 }

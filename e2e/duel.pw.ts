@@ -232,6 +232,18 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     /T/,
   );
   await expect(ratings.locator(".rankNumbers")).toContainText("Games");
+  await ratings.getByText("Preview your next duel’s Elo").click();
+  await expect(
+    ratings.getByText("Win +16 · Draw 0 · Loss -16 Elo"),
+  ).toBeVisible();
+  await ratings.getByLabel("Example opponent").selectOption("200");
+  await expect(
+    ratings.getByText("Win +24 · Draw +8 · Loss -8 Elo"),
+  ).toBeVisible();
+  await ratings.getByLabel("Example opponent").selectOption("-200");
+  await expect(
+    ratings.getByText("Win +8 · Draw -8 · Loss -24 Elo"),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await page.route("**/api/ratings", async (route) => {
     const response = await route.fetch();

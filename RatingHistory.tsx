@@ -1,3 +1,4 @@
+import { elo, initialGames } from "./elo";
 import { useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
 export function useHistorySubject(rows: { title: string }[]) {
@@ -58,6 +59,51 @@ type Report = {
     finished: number;
   }[];
 };
+function DuelEstimate({ user }: { user: Report["user"] }) {
+  const [offset, setOffset] = useState(0);
+  const opponent = user.rating + offset;
+  const remaining = Math.max(0, initialGames - user.games);
+  const points = (result: number) => {
+    const delta = elo(user.rating, opponent, user.games, result);
+    return (delta > 0 ? "+" : "") + delta;
+  };
+  return (
+    <details className="mb-4">
+      <summary className="cursor-pointer font-bold py-2">
+        Preview your next duel’s Elo
+      </summary>
+      <label>
+        Example opponent
+        <select
+          className="block w-full rounded-lg border p-3 my-2"
+          value={offset}
+          onChange={(e) => setOffset(Number(e.target.value))}
+        >
+          {[-200, 0, 200].map((n) => (
+            <option key={n} value={n}>
+              {user.rating + n} Elo ·{" "}
+              {n === 0 ? "Equal rating" : n > 0 ? "200 higher" : "200 lower"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p aria-live="polite" aria-atomic="true" className="font-bold">
+        Win {points(1)} · Draw {points(0.5)} · Loss {points(0)} Elo
+      </p>
+      <p>
+        {remaining
+          ? "Your rating adjusts faster for " +
+            remaining +
+            " more competitive " +
+            (remaining === 1 ? "game." : "games.")
+          : "After " +
+            initialGames +
+            " competitive games, your rating adjusts more gradually."}{" "}
+        Knockout averages the changes against all opponents.
+      </p>
+    </details>
+  );
+}
 export function RatingHistory({
   rating,
   refresh,
@@ -149,6 +195,7 @@ export function RatingHistory({
                 points. A draw can move your rating too. Casual games and solo
                 practice never change Elo.
               </p>
+              <DuelEstimate user={report.user} />
               {report.history.length === 0 ? (
                 <b>
                   {report.user.games
