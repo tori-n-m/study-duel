@@ -1,6 +1,6 @@
 import { useFavorites } from "./useFavorites";
 import { DuelEstimate, useHistorySubject } from "./RatingHistory";
-import { linkInvitation, parseInvitation } from "./invitation";
+import { friendCodeInput, linkInvitation, parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
   Swords,
@@ -71,6 +71,8 @@ export function PhoneJoin() {
   const [previous] = useState(lastBattle);
   const [initial] = useState(() => linkInvitation(location.search));
   const [pin, change] = useState(initial.code);
+  const [friendCandidate, suggestFriend] = useState("");
+  const [incomingCode, sendToFriends] = useState("");
   const [previewError, explainPreview] = useState("");
   const [nickname, setNickname] = useState("");
   const nicknameIssue = /[^A-Za-z0-9_]/.test(nickname)
@@ -207,6 +209,7 @@ export function PhoneJoin() {
   function updateCode(raw: string, pasted = false) {
     if (location.search) history.replaceState(null, "", "/join");
     const { code, conflict, friend } = parseInvitation(raw);
+    suggestFriend(friend ? friendCodeInput(raw) : "");
     if (code !== pin) {
       explainPreview("");
       showPreview(undefined);
@@ -548,7 +551,12 @@ export function PhoneJoin() {
               </ol>
             </details>
           )}
-          <Friends phone inLobby={!!profile.resume} />
+          <Friends
+            phone
+            inLobby={!!profile.resume}
+            incomingCode={incomingCode}
+            onCodeLoaded={() => sendToFriends("")}
+          />
         </div>
       )}
       {player ? (
@@ -803,6 +811,19 @@ export function PhoneJoin() {
                     : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
+          {error && friendCandidate && profile.name && (
+            <button
+              type="button"
+              className="localLink min-h-11"
+              onClick={() => {
+                sendToFriends(friendCandidate);
+                suggestFriend("");
+                warn("");
+              }}
+            >
+              Use code in Friends
+            </button>
+          )}
           <p>
             {preview?.pin !== pin && "Seven questions maximum. "}
             {location.protocol === "https:"

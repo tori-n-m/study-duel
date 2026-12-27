@@ -2671,7 +2671,12 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(summary.getByRole("status")).toHaveText(
     "1 friend request, 1 game invitation",
   );
-  await summary.click();
+  await page.getByLabel("Game code").fill("Friend code: AB123-456CD");
+  await page.getByRole("button", { name: "Use code in Friends" }).click();
+  const transferred = page.getByLabel("Friend code", { exact: true });
+  await expect(transferred).toBeFocused();
+  await expect(transferred).toHaveValue("AB123456CD");
+  await expect(page.getByRole("button", { name: "Add friend" })).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Accept", exact: true }),
   ).toHaveAccessibleDescription("Jordan");

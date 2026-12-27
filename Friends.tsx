@@ -23,7 +23,11 @@ export function Friends({
   inLobby = false,
   roster = [],
   capacity,
+  incomingCode,
+  onCodeLoaded,
 }: {
+  incomingCode?: string;
+  onCodeLoaded?: () => void;
   room?: string;
   phone?: boolean;
   compact?: boolean;
@@ -69,6 +73,16 @@ export function Friends({
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [open, compact]);
+  const friendInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!incomingCode || !panel.current) return;
+    panel.current.open = true;
+    if (!friendInput.current || busy) return;
+    edit(incomingCode);
+    tell("");
+    friendInput.current.focus();
+    onCodeLoaded?.();
+  }, [incomingCode, data, busy, onCodeLoaded]);
   const [offline, connection] = useState("");
   const current = useRef<AbortController | null>(null);
   const writing = useRef(false);
@@ -300,6 +314,7 @@ export function Friends({
             </p>
             <div className="friendLine">
               <input
+                ref={friendInput}
                 aria-label="Friend code"
                 value={target}
                 aria-invalid={invalidCode || ownCode}
