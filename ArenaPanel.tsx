@@ -321,6 +321,19 @@ export function Arena({
         } else {
           pendingCancellation.current = null;
           retryCount(0);
+          if (action === "view" && checkingLeave.current) {
+            // Leaving can delete the last player's lobby or free a seat
+            // that is filled before the next poll. Verify membership first.
+            const left = await currentGame().then(
+              (active) => active !== code,
+              () => false,
+            );
+            if (seq.current !== token) return;
+            if (left) {
+              location.href = phone ? "/join" : "/";
+              return;
+            }
+          }
           // The last spot may disappear between preview and join. Retry
           // only the invitation lookup, never the membership change.
           if (action === "view" || (action === "join" && room?.invite)) {

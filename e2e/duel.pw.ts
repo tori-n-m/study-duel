@@ -1506,8 +1506,17 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     guest.getByRole("heading", { name: "Invite players" }),
   ).toBeFocused();
   await expect(guest.getByText("Start knockout")).toBeDisabled();
+  let lastExits = 0;
+  await guest.route("**/api/arena", async (route) => {
+    if (route.request().postDataJSON()?.action !== "leave")
+      return route.continue();
+    lastExits++;
+    await route.fetch();
+    await route.abort();
+  });
   await guest.getByText("Leave lobby").click();
   await expect(guest.locator("#library")).toBeVisible();
+  expect(lastExits).toBe(1);
   await guest.close();
 });
 
