@@ -268,6 +268,17 @@ export function PhoneJoin() {
     preview?.pin === pin &&
     preview.occupancy >= preview.capacity &&
     pin !== profile.resume;
+  function subjectLabel(deck: { id: string; title: string }) {
+    return deck.title.toLowerCase().includes(deck.id.toLowerCase())
+      ? deck.title
+      : deck.id + " · " + deck.title;
+  }
+  function clearSubjectSearch() {
+    if (selectedSubject) chooseSubject(selectedSubject.id);
+    searchSubjects("");
+    queueWarn("");
+    subjectSearch.current?.focus();
+  }
   async function checkMembership() {
     // A dropped reply can leave the player in a real lobby.
     // Look up membership before letting them queue a second time.
@@ -968,9 +979,17 @@ export function PhoneJoin() {
                   autoComplete="off"
                   disabled={!!busy}
                   value={subjectQuery}
-                  onChange={(e) => searchSubjects(e.target.value)}
+                  onChange={(e) => {
+                    if (!e.target.value) clearSubjectSearch();
+                    else searchSubjects(e.target.value);
+                  }}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    if (e.nativeEvent.isComposing) return;
+                    if (e.key === "Escape" && subjectQuery) {
+                      e.preventDefault();
+                      clearSubjectSearch();
+                    }
+                    if (e.key === "Enter") {
                       e.preventDefault();
                       if (selectedSubject) {
                         chooseSubject(selectedSubject.id);
@@ -988,12 +1007,7 @@ export function PhoneJoin() {
                     type="button"
                     className="localLink min-h-11"
                     disabled={!!busy}
-                    onClick={() => {
-                      if (selectedSubject) chooseSubject(selectedSubject.id);
-                      searchSubjects("");
-                      queueWarn("");
-                      subjectSearch.current?.focus();
-                    }}
+                    onClick={clearSubjectSearch}
                   >
                     Clear subject search
                   </button>
@@ -1037,9 +1051,7 @@ export function PhoneJoin() {
                     {subjects.map((d) => (
                       <option key={d.id} value={d.id}>
                         {favorites.includes(d.id) && "★ "}
-                        {d.title.toLowerCase().includes(d.id.toLowerCase())
-                          ? d.title
-                          : d.id + " · " + d.title}
+                        {subjectLabel(d)}
                       </option>
                     ))}
                   </select>
@@ -1144,7 +1156,7 @@ export function PhoneJoin() {
                 <div className="battleBrief" role="status" id="queueRules">
                   {selectedSubject && !unconfirmed && (
                     <span className="block font-semibold">
-                      {selectedSubject.title} · {difficulty}
+                      {subjectLabel(selectedSubject)} · {difficulty}
                     </span>
                   )}
                   <strong>

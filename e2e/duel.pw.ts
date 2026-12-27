@@ -2571,6 +2571,16 @@ test("one shared join address routes two different live codes", async ({
     visitor.locator('select[name="deck"] option:checked'),
   ).toContainText("Anatomy");
   await searchSubjects.fill("CALC101");
+  await searchSubjects.fill("");
+  await expect(
+    visitor.locator('select[name="deck"] option:checked'),
+  ).toContainText(/calculus/i);
+  await searchSubjects.fill("A&P");
+  await searchSubjects.press("Escape");
+  await expect(searchSubjects).toHaveValue("");
+  await expect(searchSubjects).toBeFocused();
+  await expect(visitor.locator(".battleBrief")).toContainText("Anatomy");
+  await searchSubjects.fill("CALC101");
   await searchSubjects.press("Enter");
   await expect(
     visitor.getByRole("combobox", { name: "Subject" }),
