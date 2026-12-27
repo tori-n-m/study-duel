@@ -727,3 +727,22 @@ it("stops assigning random guests in the last 30 seconds but honors explicit joi
     game.play("c", request.parse({ action: "join", code }), 1770002),
   ).toMatchObject({ host: "a", searchClosed: true });
 });
+
+it.each([true, false])(
+  "pairs lone hosts first, then favors the oldest equally suitable lobby (casual=%s)",
+  (casual) => {
+    const { game, act, db } = setup();
+    act("a", "leave");
+    act("b", "leave");
+    db.exec("INSERT INTO users VALUES('d',1000,0,0),('e',1000,0,0)");
+    const queue = request.parse({ action: "random", deck: "x", casual });
+    const first = game.play("a", queue, 1).code;
+    game.play("a", request.parse({ action: "pauseSearch", code: first }), 2);
+    const second = game.play("b", queue, 3).code;
+    expect(second).not.toBe(first);
+    game.play("a", request.parse({ action: "resumeSearch", code: first }), 4);
+    expect(game.play("c", queue, 5).code).toBe(first);
+    expect(game.play("d", queue, 6).code).toBe(second);
+    expect(game.play("e", queue, 7).code).toBe(first);
+  },
+);

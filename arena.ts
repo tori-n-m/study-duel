@@ -258,7 +258,13 @@ export function arena(
           if (options.length) {
             // Never delay a match for Elo. When several competitive rooms
             // are already available, prefer the closest average rating.
-            const candidates = shuffle(options);
+            // At equal Elo distance (or in casual play), give a lone host
+            // a second player first. Earlier lobby deadlines break ties.
+            const candidates = shuffle(options).sort(
+              (a, b) =>
+                Number(b.players.length === 1) -
+                  Number(a.players.length === 1) || a.until - b.until,
+            );
             let match = candidates[0];
             if (!b.casual && candidates.length > 1) {
               const ratings = new Map(

@@ -68,8 +68,9 @@ export function MatchHelp({ casual }: { casual: boolean }) {
           : "If several competitive lobbies match, we favor the one closest to your Elo on average."}
       </p>
       <p>
-        If none match, you host a new lobby. Keep it open while we search. You
-        can also invite friends by code.
+        Among equally good matches, we prioritize solo hosts, then older
+        lobbies. If none match, you host a new lobby. Keep it open while we
+        search. You can also invite friends by code.
       </p>
       <p>
         After you leave a waiting lobby, random search skips it for one minute.
