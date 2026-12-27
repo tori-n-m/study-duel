@@ -1305,6 +1305,25 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     "href",
     "/" + new URL(page.url()).search,
   );
+  await expect(guest.getByRole("alert")).toContainText("Resume it below");
+  // A second tab may already have joined a different room.
+  await guest.route(
+    "**/api/arena",
+    (route) =>
+      route.fulfill({
+        status: 400,
+        json: { error: "Finish or leave your other live room first." },
+      }),
+    { times: 1 },
+  );
+  await guest.getByRole("button", { name: "Retry rematch" }).click();
+  await expect(guest.getByRole("alert")).toContainText(
+    /other live room.*Resume it below/,
+  );
+  await expect(resumeLive).toHaveAttribute(
+    "href",
+    "/" + new URL(page.url()).search,
+  );
   await resumeLive.click();
   await guest.getByText("Ready to play").click();
   await expect(page.getByText("Start knockout")).toBeEnabled();

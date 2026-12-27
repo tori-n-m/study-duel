@@ -267,18 +267,22 @@ export function Arena({
         const disconnected =
           e instanceof TypeError || (e as Error).name === "TimeoutError";
         if (room?.phase === "finished" && action === "rematch") {
-          // A lost reply can leave the player in a new lobby. Check membership
-          // without replaying the rematch or navigating away from the review.
+          // A lost reply or a room joined in another tab can leave this
+          // player in a lobby. Check membership without replaying the write.
           offerResume(undefined);
-          if (disconnected) {
-            const active = await currentGame().catch(() => undefined);
-            if (seq.current !== token) return;
-            if (active && active !== code) offerResume(active);
-          }
+          const active = await currentGame().catch(() => undefined);
+          if (seq.current !== token) return;
+          const canResume = active && active !== code;
+          if (canResume) offerResume(active);
+          const reason = disconnected
+            ? "Couldn’t confirm the rematch."
+            : (e as Error).message;
           warn(
-            disconnected
-              ? "Couldn’t confirm the rematch. Check your connection and try again."
-              : (e as Error).message,
+            canResume
+              ? reason + " You’re in a live room. Resume it below."
+              : disconnected
+                ? reason + " Check your connection and try again."
+                : reason,
           );
           return;
         }
