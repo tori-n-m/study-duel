@@ -182,6 +182,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     .inputValue();
   expect(copied).toMatch(/You .*Opponent.*Elo/);
   expect(copied).not.toMatch(/playerone|playertwo/i);
+  await expect(other.getByLabel("Result text", { exact: true })).toBeFocused();
   await expect(
     other.getByRole("img", { name: /You .*Opponent/ }),
   ).toHaveJSProperty("naturalWidth", 1200);
@@ -213,6 +214,16 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   expect(card).toContain("You");
   expect(card).toContain("Opponent");
   expect(card).not.toMatch(/playerone|playertwo/);
+  await other.reload();
+  const privacy = other.getByLabel("Hide player names on card");
+  await expect(privacy).toBeChecked();
+  await other.getByText("Preview result card").click();
+  await expect(
+    other.getByRole("img", { name: /You .*Opponent/ }),
+  ).toBeVisible();
+  await privacy.uncheck();
+  await other.reload();
+  await expect(privacy).not.toBeChecked();
   const profile = home.user;
   expect(
     home.decks.find((d: { id: string }) => d.id === "Astronomy").players,

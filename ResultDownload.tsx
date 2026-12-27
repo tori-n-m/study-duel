@@ -6,6 +6,14 @@ import {
   renderResult,
   resultText,
 } from "./result";
+const privacyKey = "studyDuel.hideResultNames";
+function hiddenNames() {
+  try {
+    return sessionStorage.getItem(privacyKey) === "1";
+  } catch {
+    return false;
+  }
+}
 export function ResultDownload({
   name,
   game,
@@ -13,7 +21,8 @@ export function ResultDownload({
   name: string;
   game: Parameters<typeof downloadResult>[1];
 }) {
-  const [hide, setHide] = useState(false);
+  const [hide, setHide] = useState(hiddenNames);
+  const [temporary, setTemporary] = useState(false);
   const [sharing, lock] = useState(false);
   const [message, tell] = useState("");
   const player = hide ? "You" : name;
@@ -95,6 +104,7 @@ export function ResultDownload({
         <textarea
           className="w-full"
           readOnly
+          autoFocus
           aria-label="Result text"
           value={summary}
           onFocus={(e) => e.target.select()}
@@ -105,13 +115,26 @@ export function ResultDownload({
           type="checkbox"
           disabled={sharing}
           checked={hide}
+          aria-describedby="resultPrivacy"
           onChange={(e) => {
             tell("");
-            setHide(e.target.checked);
+            const checked = e.target.checked;
+            setHide(checked);
+            try {
+              sessionStorage.setItem(privacyKey, checked ? "1" : "0");
+              setTemporary(false);
+            } catch {
+              setTemporary(true);
+            }
           }}
         />
         Hide player names on card
       </label>
+      <small id="resultPrivacy" className="block text-center">
+        {temporary
+          ? "Applies to this result only. Browser storage is unavailable."
+          : "Applies to cards and copied text for this tab."}
+      </small>
       <details onToggle={(e) => togglePreview(e.currentTarget.open)}>
         <summary className="cursor-pointer py-2 font-semibold">
           Preview result card
