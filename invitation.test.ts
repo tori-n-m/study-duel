@@ -96,3 +96,21 @@ it("does not treat superscripts or circled numbers as decimal game codes", () =>
   expect(linkInvitation("?pin=①②③④⑤⑥").error).toContain("invalid");
   expect(parseInvitation("Game code: ¹²³⁴⁵⁶").code).not.toMatch(/^[0-9]{6}$/);
 });
+
+it.each(["PIN", "Pin", "%70in", "%50%49%4E"])(
+  "handles %s consistently for tapped and pasted invitations",
+  (key) => {
+    const query = "?source=chat&" + key + "=001234";
+    expect(linkInvitation(query).code).toBe("001234");
+    expect(parseInvitation("/join" + query).code).toBe("001234");
+    expect(linkInvitation(query + "&pin=999999").code).toBe("");
+    expect(parseInvitation("/join" + query + "&pin=999999").conflict).toBe(
+      true,
+    );
+  },
+);
+it("ignores encoded pin text inside another parameter name", () => {
+  expect(parseInvitation("/join?note%26pin=999999&pin=001234").code).toBe(
+    "001234",
+  );
+});

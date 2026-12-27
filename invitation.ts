@@ -33,7 +33,10 @@ export function friendCodeInput(raw: string) {
 }
 
 export function linkInvitation(search: string) {
-  const values = new URLSearchParams(search).getAll("pin");
+  const values: string[] = [];
+  new URLSearchParams(search).forEach((value, key) => {
+    if (key.toLowerCase() === "pin") values.push(value);
+  });
   const codes = new Set(
     values.map((value) => normalizeDigits(value).replace(/[\s-]/g, "")),
   );
@@ -62,15 +65,15 @@ export function parseInvitation(raw: string) {
       (match) => match[1].replace(/[ -]/g, ""),
     ),
   );
-  // Decode only the PIN value. Encoded delimiters in unrelated URL fields
+  // Decode query keys and values separately. Encoded delimiters in unrelated URL fields
   // must never turn into extra game codes.
   for (const match of text.matchAll(
-    /[?&]pin=(\d{3} \d{3}(?![\w-])|[^\s&#]*)/gi,
+    /[?&]([^\s?&#=]+)=(\d{3} \d{3}(?![\w-])|[^\s&#]*)/gi,
   )) {
-    const value = match[1].replace(/[.,!?)\]>]+$/, "");
-    const parsed = linkInvitation("pin=" + value);
+    const value = match[2].replace(/[.,!?)\]>]+$/, "");
+    const parsed = linkInvitation(match[1] + "=" + value);
     if (parsed.error) return { code: "", conflict: false, friend: false };
-    codes.add(parsed.code);
+    if (parsed.code) codes.add(parsed.code);
   }
   const digits = text.replace(/[\s-]/g, "");
   return {
