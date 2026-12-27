@@ -6,7 +6,11 @@ import { PhoneJoin } from "./PhoneJoin";
 import { Review, type ReviewItem } from "./Review";
 import { Arena, MatchHelp } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
-import { DuelEstimate, RatingHistory } from "./RatingHistory";
+import {
+  DuelEstimate,
+  RatingHistory,
+  useHistorySubject,
+} from "./RatingHistory";
 import { Library, DeckBanner, type LibraryPosition } from "./Library";
 import { ResultDownload } from "./ResultDownload";
 import { createRoot } from "react-dom/client";
@@ -618,15 +622,17 @@ function App() {
   const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
   const [roundType, chooseRoundType] = useState("All rounds");
   const recent = home?.matches ?? [];
+  const roundFilter = useHistorySubject(recent, "Filter recent rounds by deck");
   const mixedRounds =
     recent.some((m) => m.ranked) && recent.some((m) => !m.ranked);
   const visibleRounds = (
     unfinishedOnly && unfinished.length ? unfinished : recent
   ).filter(
     (m) =>
-      !mixedRounds ||
-      roundType === "All rounds" ||
-      Boolean(m.ranked) === (roundType === "Ranked duels"),
+      (!roundFilter.subject || m.title === roundFilter.subject) &&
+      (!mixedRounds ||
+        roundType === "All rounds" ||
+        Boolean(m.ranked) === (roundType === "Ranked duels")),
   );
   const pending = useRef(false);
   const afterLogin = useRef("home");
@@ -1730,6 +1736,7 @@ function App() {
                 type="button"
                 className="lastGame w-full"
                 onClick={() => {
+                  roundFilter.reset();
                   chooseRoundType("All rounds");
                   filterRounds(unfinished.length > 0);
                   roundsHeading.current?.focus({ preventScroll: true });
@@ -1789,7 +1796,12 @@ function App() {
                     Unfinished only ({unfinished.length})
                   </label>
                 )}
-                {mixedRounds && (
+                {roundFilter.picker}
+                {roundFilter.clearFilters(() => {
+                  chooseRoundType("All rounds");
+                  filterRounds(false);
+                })}
+                {(mixedRounds || roundFilter.subject) && (
                   <small role="status">
                     {visibleRounds.length
                       ? "Showing " +
@@ -1797,7 +1809,9 @@ function App() {
                         " of " +
                         recent.length +
                         " recent rounds"
-                      : "No unfinished rounds here. Uncheck Unfinished only to see completed rounds."}
+                      : roundFilter.subject
+                        ? "No rounds match these filters. Clear history filters to see all recent rounds."
+                        : "No unfinished rounds here. Uncheck Unfinished only to see completed rounds."}
                   </small>
                 )}
                 {visibleRounds.map((m) => (

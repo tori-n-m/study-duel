@@ -880,7 +880,7 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
   const { id } = await (
     await page.request.post("/api/start", {
-      data: { deck: "Astronomy", ranked: true, untimed: true },
+      data: { deck: "Calculus", ranked: true, untimed: true },
     })
   ).json();
   const game = await (
@@ -922,6 +922,13 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     page.getByRole("button", { name: /Untimed practice.*Resume/ }),
   ).toHaveCount(0);
   await expect(page.getByText("Showing 1 of 2 recent rounds")).toBeVisible();
+  const roundDeck = page.getByLabel("Filter recent rounds by deck");
+  await roundDeck.selectOption("Our solar system");
+  await expect(page.getByText(/No rounds match these filters/)).toBeVisible();
+  await page.getByRole("button", { name: "Clear history filters" }).click();
+  await expect(roundDeck).toBeFocused();
+  await expect(roundDeck).toHaveValue("");
+  await expect(page.getByLabel("Unfinished only (2)")).not.toBeChecked();
   await types.getByText("Practice").click();
   await expect(
     page.getByRole("button", { name: /Ranked duel.*Resume/ }),

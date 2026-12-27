@@ -1,7 +1,10 @@
 import { elo, initialGames } from "./elo";
 import { useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
-export function useHistorySubject(rows: { title: string }[]) {
+export function useHistorySubject(
+  rows: { title: string }[],
+  label = "Filter results by subject",
+) {
   const [selected, choose] = useState("");
   const titles = [...new Set(rows.map((row) => row.title))].sort((a, b) =>
     a.localeCompare(b),
@@ -12,7 +15,7 @@ export function useHistorySubject(rows: { title: string }[]) {
   const picker = titles.length > 1 && (
     <select
       ref={subjectSelect}
-      aria-label="Filter results by subject"
+      aria-label={label}
       className="w-full min-w-0 rounded-lg border p-3 mb-2 font-bold"
       value={subject}
       onChange={(e) => choose(e.target.value)}
