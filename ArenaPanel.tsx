@@ -1,4 +1,9 @@
-import { duelOutlook, knockoutFinish, knockoutStanding } from "./roundSummary";
+import {
+  duelRatingReason,
+  duelOutlook,
+  knockoutFinish,
+  knockoutStanding,
+} from "./roundSummary";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { ResultDownload } from "./ResultDownload";
 
@@ -796,13 +801,32 @@ export function Arena({
                           you · {rivals.length - draws - (me.place - 1)} behind
                         </p>
                       )}
-                      <p>Average opponent rating · {room.rating.average}</p>
-                      <p>
-                        Your finish counts as a win against each player below
-                        you, a draw against anyone tied with you and a loss
-                        against each player above you. Your Elo change is the
-                        rounded average of those individual changes.
-                      </p>
+                      {room.duel ? (
+                        <>
+                          <p>Opponent rating · {room.rating.average} Elo</p>
+                          <p>
+                            {duelRatingReason(
+                              room.rating.before,
+                              room.rating.average,
+                              gap,
+                            )}
+                          </p>
+                          <p>
+                            Only the result counts toward Elo. The score margin
+                            makes no difference.
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p>Average opponent rating · {room.rating.average}</p>
+                          <p>
+                            Your finish counts as a win against each player
+                            below you, a draw against anyone tied with you and a
+                            loss against each player above you. Your Elo change
+                            is the rounded average of those individual changes.
+                          </p>
+                        </>
+                      )}
                     </details>
                   )}
                   {error && <p role="alert">{error}</p>}

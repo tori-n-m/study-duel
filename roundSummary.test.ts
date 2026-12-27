@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import {
+  duelRatingReason,
   duelOutlook,
   roundSummary,
   knockoutFinish,
@@ -68,4 +69,18 @@ it("explains live duel outcomes only when a draw or win is on the line", () => {
     [-1, 0],
   ])
     expect(duelOutlook(gap, left)).toBe("");
+});
+
+it("explains live duel Elo from the original rating gap and outcome", () => {
+  expect(duelRatingReason(1000, 1000, 0)).toContain("stayed the same");
+  expect(duelRatingReason(1000, 1001, 0)).toContain(
+    "1 point higher. A draw beat",
+  );
+  expect(duelRatingReason(1100, 1000, 0)).toContain(
+    "100 points lower. A draw fell short",
+  );
+  expect(duelRatingReason(1000, 1200, 1)).toContain("larger reward");
+  expect(duelRatingReason(1000, 1200, 1)).toBe(duelRatingReason(1000, 1200, 7));
+  expect(duelRatingReason(1200, 1000, -1)).toContain("costs more");
+  expect(duelRatingReason(1000, 1200, -1)).toContain("costs fewer");
 });

@@ -76,3 +76,37 @@ export function duelOutlook(gap: number, left: number) {
       : "You can draw if you get every remaining question right and your opponent misses them all.";
   return "";
 }
+
+export function duelRatingReason(
+  before: number,
+  rival: number,
+  margin: number,
+) {
+  const gap = rival - before;
+  const comparison =
+    gap === 0
+      ? "You had equal ratings."
+      : "Your opponent was rated " +
+        Math.abs(gap) +
+        (Math.abs(gap) === 1 ? " point" : " points") +
+        (gap > 0 ? " higher." : " lower.");
+  const reason =
+    margin === 0
+      ? gap === 0
+        ? "An even matchup ended in a draw, so your Elo stayed the same."
+        : gap > 0
+          ? "A draw beat your expected result."
+          : "A draw fell short of your expected result."
+      : margin > 0
+        ? gap > 0
+          ? "Beating a higher-rated player earns a larger reward."
+          : gap < 0
+            ? "Winning as the favorite earns a smaller reward."
+            : "You won an evenly matched duel."
+        : gap > 0
+          ? "Losing to a higher-rated player costs fewer points."
+          : gap < 0
+            ? "Losing as the favorite costs more points."
+            : "You lost an evenly matched duel.";
+  return comparison + " " + reason;
+}
