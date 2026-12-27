@@ -266,6 +266,8 @@ app.post("/api/:op", async (req, res) => {
           `SELECT m.id,m.title,m.host,m.guest,
 json_extract(m.state,'$.ranked') AS ranked,
 json_extract(m.state,'$.untimed') AS untimed,
+json_extract(m.state,'$.level') AS level,
+json_type(r.value,'$.feedback') IS 'object' AS reviewing,
 json_extract(r.value,'$.index') AS progress,
 json_extract(r.value,'$.score') AS score,
 json_extract(r.value,'$.delta') AS delta

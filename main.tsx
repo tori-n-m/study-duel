@@ -67,6 +67,8 @@ type Home = {
     guest: string | null;
     ranked: number;
     untimed: number;
+    reviewing?: number;
+    level?: string;
     progress: number;
     score: number;
     delta: number | null;
@@ -1830,11 +1832,14 @@ function App() {
                           : m.untimed
                             ? "Untimed practice"
                             : "Solo practice"}
+                        {m.level && " · " + m.level}
                       </div>
                     </div>
                     <span className="ml-auto text-sm">
                       {m.progress < 7
-                        ? "Resume · " + (m.progress + 1) + "/7"
+                        ? (m.reviewing ? "Resume feedback · " : "Resume · ") +
+                          (m.progress + 1) +
+                          "/7"
                         : m.score +
                           "/7" +
                           (!m.ranked
