@@ -1,3 +1,4 @@
+import { livePollDelay } from "./liveTiming";
 import {
   duelRatingReason,
   duelOutlook,
@@ -132,15 +133,20 @@ export function Arena({
   // Only a server response can reveal answers or advance to the next question.
   useEffect(() => {
     if (!deadline) return;
-    const timer = window.setInterval(
-      () => {
-        const now = performance.now();
-        tick(now);
-        if (now >= deadline) window.clearInterval(timer);
-      },
-      lobbyClock ? 1000 : 200,
-    );
-    return () => window.clearInterval(timer);
+    let timer: number;
+    const update = () => {
+      const now = performance.now();
+      tick(now);
+      // Disable controls at zero even when the last server update arrived
+      // only a fraction of a countdown tick before the deadline.
+      if (now < deadline)
+        timer = window.setTimeout(
+          update,
+          Math.min(lobbyClock ? 1000 : 200, deadline - now),
+        );
+    };
+    update();
+    return () => window.clearTimeout(timer);
   }, [deadline, lobbyClock]);
   const remaining = Math.max(0, Math.ceil(deadline - clock));
   async function send(action: string, choice?: number, target?: string) {
@@ -378,8 +384,7 @@ export function Arena({
     };
     // Reviews have a fixed end time. Refresh at the transition instead
     // of repeatedly downloading the same feedback on every phone.
-    const pollDelay =
-      review && room ? Math.max(100, Math.min(4500, room.remaining) + 25) : 900;
+    const pollDelay = room ? livePollDelay(room.phase, room.remaining) : 0;
     if (!document.hidden)
       timer = window.setTimeout(
         refresh,
@@ -387,9 +392,7 @@ export function Arena({
           ? Math.min(8000, 750 * 2 ** Math.min(4, failures - 1))
           : room?.invite
             ? 10000
-            : room
-              ? pollDelay
-              : 0,
+            : pollDelay,
       );
     document.addEventListener("visibilitychange", refresh);
     if (failures || room?.invite) window.addEventListener("online", refresh);
