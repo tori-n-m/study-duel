@@ -836,7 +836,9 @@ export function Arena({
                           role="group"
                           className="knockQuestion"
                           aria-labelledby="livePrompt"
-                          aria-describedby={accepting ? "liveKeys" : undefined}
+                          aria-describedby={
+                            accepting ? "questionContext liveKeys" : undefined
+                          }
                           onKeyDown={(e) => {
                             if (busy || !accepting) return;
                             const choice = answerKey(
@@ -847,6 +849,23 @@ export function Arena({
                               void send("answer", choice);
                           }}
                         >
+                          {accepting && (
+                            <div id="questionContext">
+                              <span className="sr-only">
+                                Question {room.index + 1} of 7.{" "}
+                                {room.duel
+                                  ? "You have " + me.score + " correct."
+                                  : me.lives > 1
+                                    ? me.lives + " lives left."
+                                    : ""}
+                              </span>
+                              {!room.duel && me.lives === 1 && (
+                                <strong className="block text-sm text-rose-800">
+                                  Last life · A miss or timeout knocks you out.
+                                </strong>
+                              )}
+                            </div>
+                          )}
                           <h3 id="livePrompt">{room.prompt}</h3>
                           <div
                             ref={feedback}

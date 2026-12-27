@@ -1227,6 +1227,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     );
   }
   await expect(guest.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
+  let lastLifeSeen = false;
   let eliminationSeen = false;
   for (let i = 1; i <= 7; i++) {
     await expect(
@@ -1234,6 +1235,17 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     ).toBeVisible({ timeout: 8000 });
     if (await page.locator(".liveResult").count()) break;
     await expect(guest.locator(".choice").first()).toBeEnabled();
+    for (const participant of [page, guest]) {
+      const lastLife = (
+        await participant.locator(".liveStrip").last().innerText()
+      ).includes("1 life");
+      if (lastLife) lastLifeSeen = true;
+      await expect(
+        participant.locator(".knockQuestion"),
+      ).toHaveAccessibleDescription(
+        lastLife ? /Last life.*timeout knocks you out/ : /[23] lives left/,
+      );
+    }
     await Promise.all([
       page.locator(".choice").first().click(),
       guest.locator(".choice").last().click(),
@@ -1244,6 +1256,7 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     )
       eliminationSeen = true;
   }
+  expect(lastLifeSeen).toBe(true);
   expect(eliminationSeen).toBe(true);
   await expect(guest.locator(".liveResult")).toContainText("Elo");
   await expect(guest.locator(".standingRules")).toContainText(
