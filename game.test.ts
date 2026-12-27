@@ -137,3 +137,37 @@ it("balances equally old templates across fresh and recycled cards without skipp
       .join(""),
   ).toBe("AAABBCC");
 });
+
+it("trades an easy template when a later difficulty forces the same family", () => {
+  const pool = Array.from("ABCADEFG", (family, i) => ({
+    card: {
+      prompt: String(i),
+      choices: ["a", "b", "c", "d"],
+      answer: 0,
+      why: "Example",
+      family,
+      level: (
+        [
+          "Easy",
+          "Easy",
+          "Easy",
+          "Medium",
+          "Medium",
+          "Medium",
+          "Hard",
+          "Hard",
+        ] as const
+      )[i],
+    },
+    difficulty: 1000 + i,
+  }));
+  const round = selectRound(pool, 1000);
+  expect(
+    round
+      .map((card) => card.family)
+      .sort()
+      .join(""),
+  ).toBe("ABCDEFG");
+  expect(round).toContain(pool[3].card);
+  expect(round).not.toContain(pool[0].card);
+});
