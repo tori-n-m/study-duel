@@ -625,12 +625,28 @@ function App() {
   const [roundType, chooseRoundType] = useState("All rounds");
   const recent = home?.matches ?? [];
   const roundFilter = useHistorySubject(recent, "Filter recent rounds by deck");
+  const roundLevels = ["Mixed", "Easy", "Medium", "Hard"].filter((level) =>
+    recent.some((m) => m.level === level),
+  );
+  const [recentLevel, setRecentLevel] = useState("");
+  const activeLevel =
+    roundLevels.length > 1 && roundLevels.includes(recentLevel)
+      ? recentLevel
+      : "";
+  const difficultyPicker = useRef<HTMLSelectElement>(null);
+  function resetRounds() {
+    roundFilter.reset();
+    setRecentLevel("");
+    chooseRoundType("All rounds");
+    filterRounds(false);
+  }
   const mixedRounds =
     recent.some((m) => m.ranked) && recent.some((m) => !m.ranked);
   const visibleRounds = (
     unfinishedOnly && unfinished.length ? unfinished : recent
   ).filter(
     (m) =>
+      (!activeLevel || m.level === activeLevel) &&
       (!roundFilter.subject || m.title === roundFilter.subject) &&
       (!mixedRounds ||
         roundType === "All rounds" ||
@@ -1738,8 +1754,7 @@ function App() {
                 type="button"
                 className="lastGame w-full"
                 onClick={() => {
-                  roundFilter.reset();
-                  chooseRoundType("All rounds");
+                  resetRounds();
                   filterRounds(unfinished.length > 0);
                   roundsHeading.current?.focus({ preventScroll: true });
                   roundsHeading.current?.scrollIntoView({ block: "start" });
@@ -1799,11 +1814,35 @@ function App() {
                   </label>
                 )}
                 {roundFilter.picker}
-                {roundFilter.clearFilters(() => {
-                  chooseRoundType("All rounds");
-                  filterRounds(false);
-                })}
-                {(mixedRounds || roundFilter.subject) && (
+                {roundLevels.length > 1 && (
+                  <select
+                    ref={difficultyPicker}
+                    aria-label="Filter recent rounds by difficulty"
+                    className="w-full min-w-0 rounded-lg border p-3 mb-2 font-bold"
+                    value={activeLevel}
+                    onChange={(e) => setRecentLevel(e.target.value)}
+                  >
+                    <option value="">All difficulties</option>
+                    {roundLevels.map((level) => (
+                      <option key={level}>{level}</option>
+                    ))}
+                  </select>
+                )}
+                {roundFilter.subject
+                  ? roundFilter.clearFilters(resetRounds)
+                  : activeLevel && (
+                      <button
+                        className="block py-3 font-bold underline"
+                        type="button"
+                        onClick={() => {
+                          resetRounds();
+                          difficultyPicker.current?.focus();
+                        }}
+                      >
+                        Clear history filters
+                      </button>
+                    )}
+                {(mixedRounds || roundFilter.subject || activeLevel) && (
                   <small role="status">
                     {visibleRounds.length
                       ? "Showing " +
@@ -1811,7 +1850,7 @@ function App() {
                         " of " +
                         recent.length +
                         " recent rounds"
-                      : roundFilter.subject
+                      : roundFilter.subject || activeLevel
                         ? "No rounds match these filters. Clear history filters to see all recent rounds."
                         : "No unfinished rounds here. Uncheck Unfinished only to see completed rounds."}
                   </small>
