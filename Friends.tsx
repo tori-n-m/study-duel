@@ -1,4 +1,4 @@
-import { friendCodeInput } from "./invitation";
+import { friendCodeInput, parseInvitation } from "./invitation";
 import { useEffect, useState, useRef } from "react";
 import { Users, Copy, Share2 } from "lucide-react";
 type Social = {
@@ -339,7 +339,30 @@ export function Friends({
                     if (canRequest) void run("request", target);
                   }
                 }}
-                onChange={(e) => edit(friendCodeInput(e.target.value))}
+                onPaste={(e) => {
+                  const raw = e.clipboardData.getData("text");
+                  const { code, conflict } = parseInvitation(raw);
+                  if (conflict) {
+                    e.preventDefault();
+                    edit("");
+                    tell(
+                      "This invitation contains different game codes. Ask the host which one to use.",
+                    );
+                  } else if (
+                    /^\d{6}$/.test(code) &&
+                    !/^\d{6}$/.test(friendCodeInput(raw))
+                  ) {
+                    // Only redirect a complete invitation. Six digits alone
+                    // may be part of a friend code being entered in pieces.
+                    e.preventDefault();
+                    edit(code);
+                    tell("");
+                  }
+                }}
+                onChange={(e) => {
+                  edit(friendCodeInput(e.target.value));
+                  tell("");
+                }}
               />
               <button
                 type="button"

@@ -3014,6 +3014,30 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(page.getByRole("link", { name: /Casual duel/ })).toBeVisible();
   await expect(page.getByLabel("Game code")).toHaveValue("001");
   await transferred.fill("001-234");
+  await expect(transferred).toHaveValue("001234");
+  async function pasteInFriends(value: string) {
+    await transferred.evaluate((element, text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    }, value);
+  }
+  await pasteInFriends("/join?pin=999999 Game code: 001234");
+  await expect(transferred).toHaveValue("");
+  await expect(page.getByText(/Ask the host which one/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Use as game code" }),
+  ).toHaveCount(0);
+  await pasteInFriends(
+    "Study Duel · Biology\n/join?pin=001234\nGame code: 001234",
+  );
+  await expect(transferred).toHaveValue("001234");
   await page.getByRole("button", { name: "Use as game code" }).click();
   await expect(page.getByLabel("Game code")).toHaveValue("001234");
   await expect(page.getByLabel("Game code")).toBeFocused();
