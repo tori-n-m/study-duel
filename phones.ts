@@ -120,7 +120,7 @@ export function phoneRooms(
         return res.json({
           name,
           ...db
-            .prepare("SELECT rating, games FROM users WHERE name=?")
+            .prepare("SELECT rating, games, streak FROM users WHERE name=?")
             .get(name),
           resume,
           recent,

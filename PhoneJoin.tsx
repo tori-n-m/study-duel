@@ -106,6 +106,7 @@ export function PhoneJoin() {
     name?: string;
     rating?: number;
     games?: number;
+    streak?: number;
     duel?: number;
     resume?: string;
     casual?: number;
@@ -488,6 +489,21 @@ export function PhoneJoin() {
                   {recentChange} Elo
                 </b>
               </summary>
+              {profile.games != null && profile.streak != null && (
+                <dl
+                  aria-label="Competitive career"
+                  className="grid grid-cols-2 gap-2 my-3 text-center"
+                >
+                  <div className="rounded-lg bg-slate-100 p-2">
+                    <dt className="text-xs font-semibold">Total games</dt>
+                    <dd className="text-lg font-bold">{profile.games}</dd>
+                  </div>
+                  <div className="rounded-lg bg-slate-100 p-2">
+                    <dt className="text-xs font-semibold">Win streak</dt>
+                    <dd className="text-lg font-bold">{profile.streak}</dd>
+                  </div>
+                </dl>
+              )}
               {mixed && (
                 <div
                   className="ratingFilters"

@@ -2774,6 +2774,8 @@ test("mobile competitive history totals changes and distinguishes repeat games",
               name: "Tester",
               resume: inLobby ? "123456" : undefined,
               rating: 1004,
+              games: 18,
+              streak: 0,
               decks: [],
               history: [
                 {
@@ -2849,6 +2851,8 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(page.locator('a[href="/join?pin=123456"]')).toBeVisible();
   const history = page.locator(".phoneRatings");
   await history.getByText("Recent competitive games").click();
+  const career = history.getByLabel("Competitive career");
+  await expect(career.locator("dd")).toHaveText(["18", "0"]);
   await expect(history.locator("summary")).toContainText("+4 Elo");
   await expect(history.locator("li")).toContainText([
     "Hard · Opponent · 1330 Elo",
@@ -2873,6 +2877,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     await history.getByRole("button", { name }).click();
     await expect(history.locator("li")).toHaveCount(1);
     await expect(history.getByRole("status")).toContainText(delta);
+    await expect(career.locator("dd")).toHaveText(["18", "0"]);
     await expect(history.locator("summary")).toContainText("+4 Elo");
   }
   await history.getByRole("button", { name: "All" }).click();
