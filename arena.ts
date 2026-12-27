@@ -538,6 +538,11 @@ export function arena(
         streak: me.streak,
         players: r.players.map(({ pick, picks, readyUntil, streak, ...p }) => ({
           ready: (readyUntil ?? 0) > now,
+          readyExpired:
+            waiting &&
+            p.name !== r.players[0].name &&
+            readyUntil !== undefined &&
+            readyUntil <= now,
           ...p,
           locked: pick !== undefined,
         })),

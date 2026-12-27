@@ -36,7 +36,9 @@ export function InvitePhones({
   start: () => void;
   canStart: boolean;
   online?: boolean;
-  room: LobbyInfo & { players: { name: string; ready: boolean }[] };
+  room: LobbyInfo & {
+    players: { name: string; ready: boolean; readyExpired?: boolean }[];
+  };
   api: (op: string, body: object) => Promise<unknown>;
 }) {
   const [hiddenCode, hideCode] = useState(false);
@@ -338,7 +340,9 @@ export function InvitePhones({
                                 ? "Host"
                                 : player.ready
                                   ? "Ready"
-                                  : "Waiting"}
+                                  : player.readyExpired
+                                    ? "Ready expired"
+                                    : "Waiting"}
                             </b>
                           </li>
                         ),

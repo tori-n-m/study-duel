@@ -22,6 +22,7 @@ type Player = {
   lives: number;
   locked: boolean;
   ready: boolean;
+  readyExpired?: boolean;
   out?: number;
   place?: number;
   delta?: number;
@@ -1168,9 +1169,11 @@ export function Arena({
                       <p className="readyHint" id="readyHint" role="status">
                         {me.ready
                           ? "Keep this tab open and visible to stay ready."
-                          : readyLost
-                            ? "Your ready status changed. Confirm again when you’re ready."
-                            : "Confirm when you’re ready for the host to start."}
+                          : me.readyExpired
+                            ? "Your ready status expired. Confirm again and keep this tab visible."
+                            : readyLost
+                              ? "Your ready status changed. Confirm again when you’re ready."
+                              : "Confirm when you’re ready for the host to start."}
                       </p>
                     )}
                     {room.host === name ? (
@@ -1328,6 +1331,8 @@ export function Arena({
                             "Host"
                           ) : p.ready ? (
                             "Ready"
+                          ) : p.readyExpired ? (
+                            "Ready expired"
                           ) : (
                             "Not ready"
                           )

@@ -122,9 +122,20 @@ it("blocks starts until each guest confirms and expires unattended confirmations
   const { act } = setup();
   act("b", "unready", 1);
   expect(act("a", "start", 2)).toHaveProperty("error");
+  expect(act("a", "view", 2)).toMatchObject({
+    players: [{}, { ready: false, readyExpired: false }],
+  });
   act("b", "ready", 3);
+  expect(act("a", "view", 10003)).toMatchObject({
+    players: [{}, { ready: false, readyExpired: true }],
+  });
+  expect(act("b", "view", 10004)).toMatchObject({
+    players: [{}, { ready: false, readyExpired: true }],
+  });
   expect(act("a", "start", 11000)).toHaveProperty("error");
-  act("b", "ready", 11001);
+  expect(act("b", "ready", 11001)).toMatchObject({
+    players: [{}, { ready: true, readyExpired: false }],
+  });
   act("b", "view", 17000);
   expect(act("a", "start", 23000)).toMatchObject({ phase: "question" });
 });
