@@ -2173,6 +2173,15 @@ test("casual live duel invites a friend and online mode isolates the game server
   const inviteLink = guest.getByRole("link", { name: /Casual duel/ });
   await expect(inviteLink).toContainText("1 spot left · Closes at");
   await expect(inviteLink).toContainText("Casual duel · No Elo change");
+  await friend.getByRole("button", { name: "Withdraw invite" }).press("Enter");
+  await expect(friend).toBeFocused();
+  await guest.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect(inviteLink).toHaveCount(0, { timeout: 12000 });
+  await friend
+    .getByRole("button", { name: "Invite", exact: true })
+    .press("Enter");
+  await expect(friend).toBeFocused();
+  await guest.evaluate(() => window.dispatchEvent(new Event("online")));
   await inviteLink.click();
   await expect(guest.getByText("Join duel")).toBeVisible();
   await expect(guest.getByText("Join duel")).toHaveAccessibleDescription(

@@ -48,13 +48,13 @@ export function Friends({
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
   const searchBox = useRef<HTMLInputElement>(null);
-  const acceptedName = useRef("");
-  const acceptedRow = useRef<HTMLDivElement>(null);
+  const focusName = useRef("");
+  const focusRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!acceptedName.current) return;
-    acceptedName.current = "";
+    if (!focusName.current) return;
+    focusName.current = "";
     if (panel.current?.open && document.activeElement === document.body)
-      acceptedRow.current?.focus();
+      (focusRow.current ?? searchBox.current ?? friendInput.current)?.focus();
   }, [data]);
   const codeText = useRef<HTMLElement>(null);
   function selectCode() {
@@ -139,7 +139,10 @@ export function Friends({
       if (action === "accept" || action === "request") {
         search("");
         filterSent(false);
-        if (action === "accept") acceptedName.current = name;
+      }
+      if (action === "withdraw" && !result.sent?.length) filterSent(false);
+      if (["accept", "invite", "withdraw"].includes(action)) {
+        focusName.current = name;
       }
       if (action !== "list")
         tell(
@@ -503,7 +506,7 @@ export function Friends({
                 role="group"
                 aria-label={p.name}
                 tabIndex={-1}
-                ref={p.name === acceptedName.current ? acceptedRow : undefined}
+                ref={p.name === focusName.current ? focusRow : undefined}
               >
                 <strong>{p.name}</strong>
                 {p.accepted ? (
