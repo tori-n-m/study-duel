@@ -1433,6 +1433,13 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(page.locator("#library")).toBeVisible();
   expect(exits).toBe(2);
   await expect(guest.getByRole("alert")).toContainText("now the host");
+  await expect(guest.getByRole("alert")).toContainText(
+    "pending friend invites were cleared",
+  );
+  await guest.getByRole("button", { name: "Go to invitations" }).click();
+  await expect(
+    guest.getByRole("heading", { name: "Invite players" }),
+  ).toBeFocused();
   await expect(guest.getByText("Start knockout")).toBeDisabled();
   await guest.getByText("Leave lobby").click();
   await expect(guest.locator("#library")).toBeVisible();

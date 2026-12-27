@@ -8,6 +8,8 @@ import { InvitePhones, InviteCopy } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
 import { useState, useEffect, useRef } from "react";
 import { Copy, Trophy, Radio, Users, Timer, Heart, Swords } from "lucide-react";
+const hostNotice =
+  "You’re now the host. The previous host’s pending friend invites were cleared. Start when everyone is ready.";
 type Player = {
   name: string;
   score: number;
@@ -91,6 +93,7 @@ export function Arena({
     const timer = window.setTimeout(() => announce(""), 6000);
     return () => window.clearTimeout(timer);
   }, [activity]);
+  const inviteHeading = useRef<HTMLHeadingElement>(null);
   const [readyLost, setReadyLost] = useState(false);
   const [removal, confirmRemoval] = useState<string>();
   const removalDialog = useRef<HTMLDialogElement>(null);
@@ -237,7 +240,7 @@ export function Arena({
       ) {
         notify(
           next.host === name
-            ? "You’re now the host. Invite players and start when everyone is ready."
+            ? hostNotice
             : next.host + " is now hosting the lobby.",
         );
       }
@@ -469,6 +472,18 @@ export function Arena({
       {notice && !error && !done && (
         <div role="alert">
           {notice}{" "}
+          {notice === hostNotice &&
+            waiting &&
+            room.host === name &&
+            !failures && (
+              <button
+                type="button"
+                className="underline min-h-11 mr-3"
+                onClick={() => inviteHeading.current?.focus()}
+              >
+                Go to invitations
+              </button>
+            )}
           <button type="button" onClick={() => notify("")}>
             Dismiss
           </button>
@@ -504,7 +519,11 @@ export function Arena({
           {(waiting || room.invite) && (
             <>
               <section className="inviteHub">
-                {waiting && room.host === name && <h3>Invite players</h3>}
+                {waiting && room.host === name && (
+                  <h3 ref={inviteHeading} tabIndex={-1}>
+                    Invite players
+                  </h3>
+                )}
                 {room.host !== name && (
                   <p>
                     Hosted by <b>{room.host}</b>
@@ -1237,7 +1256,8 @@ export function Arena({
         <>
           {room.host === name && room.players.length > 1 && (
             <small id="hostTransfer" className="block text-center">
-              If you leave, {room.players[1].name} becomes the host.
+              If you leave, {room.players[1].name} becomes the host. Your
+              pending friend invites will be cleared.
             </small>
           )}
           <button
