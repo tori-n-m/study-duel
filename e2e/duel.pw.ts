@@ -1166,6 +1166,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
     await route.abort();
   });
   await guest.keyboard.press("1");
+  await expect(guest.locator(".reconnectState")).toContainText(
+    "Tried A · Awaiting confirmation",
+  );
   await expect(
     guest.getByText(/Answer not confirmed. You tried A/),
   ).toBeVisible();
@@ -1857,7 +1860,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.locator(".choice")).toHaveCount(0);
   const lastUpdate = phone.locator(".reconnectState");
   await expect(lastUpdate).toContainText("Question 1 of 7");
-  await expect(lastUpdate).toContainText("Answer confirmed");
+  await expect(lastUpdate).toContainText("Answer confirmed · A");
+  await expect(lastUpdate).toContainText("0 correct · 3 lives");
   await expect(lastUpdate.getByRole("timer")).toContainText(
     /Estimated answer time left/,
   );

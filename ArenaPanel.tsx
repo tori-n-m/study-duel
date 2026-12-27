@@ -513,13 +513,26 @@ export function Arena({
         <div className="reconnectState">
           <strong>Last update · Question {room.index + 1} of 7</strong>
           <p>
+            {room.duel && opponent
+              ? "Duel score · " + me.score + "–" + opponent.score
+              : me.score +
+                " correct · " +
+                me.lives +
+                (me.lives === 1 ? " life" : " lives")}
+          </p>
+          <p>
             {review
               ? "Reviewing answers"
               : !me.lives
                 ? "Watching"
                 : me.locked
-                  ? "Answer confirmed"
-                  : "No answer confirmed yet"}
+                  ? "Answer confirmed" +
+                    (room.pick === undefined ? "" : " · " + "ABCD"[room.pick])
+                  : uncertainAnswer && uncertainAnswer.index === room.index
+                    ? "Tried " +
+                      "ABCD"[uncertainAnswer.choice] +
+                      " · Awaiting confirmation"
+                    : "No answer confirmed yet"}
           </p>
           <span role="timer">
             {remaining > 0
