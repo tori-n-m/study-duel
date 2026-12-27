@@ -2590,7 +2590,7 @@ test("one shared join address routes two different live codes", async ({
   );
   await expect(guest.locator(".lobbyPreview")).toContainText("Knockout · Hard");
   await expect(guest.getByText("Join game")).toHaveAccessibleDescription(
-    /Elo at stake.*15 seconds per question.*Three lives.*timeout/,
+    /Elo at stake.*Random battle.*matchmaking.*15 seconds per question.*Three lives.*timeout/,
   );
   await guest.getByLabel("Nickname").fill("Oak");
   await guest.getByText("Join game").click();

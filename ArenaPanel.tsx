@@ -590,6 +590,9 @@ export function Arena({
                   </p>
                 )}
                 <p className="rules" id="inviteRules">
+                  {room.invite &&
+                    room.random &&
+                    "Random battle · Other players may join through matchmaking. "}
                   {room.duel
                     ? "Most correct answers after seven questions wins."
                     : "A miss or timeout costs a life. Last player standing wins, or the highest score after seven questions."}{" "}
@@ -597,7 +600,7 @@ export function Arena({
                     ? "No Elo change."
                     : "Leaving after the start still counts toward Elo."}
                 </p>
-                {room.random && (
+                {!room.invite && room.random && (
                   <div className="searchControls">
                     <p role="status">
                       {room.searchPaused

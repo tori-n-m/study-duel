@@ -87,6 +87,7 @@ export function PhoneJoin() {
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
     pin: string;
+    random?: boolean;
     occupancy: number;
     opened?: boolean;
     deadline?: number;
@@ -772,6 +773,11 @@ export function PhoneJoin() {
                   ? "Casual · No Elo change"
                   : "Competitive · Elo at stake"}
               </span>
+              {preview.random && (
+                <small>
+                  Random battle · Other players may join through matchmaking.
+                </small>
+              )}
               <small>{phoneRules(preview.duel)}</small>
             </div>
           )}

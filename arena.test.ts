@@ -474,6 +474,7 @@ it("distinguishes an idle random host from a deliberate search pause", () => {
   game.play("b", queue, 2);
   const view = (name: string, now: number) =>
     game.play(name, request.parse({ code, action: "view" }), now);
+  expect(view("c", 3)).toMatchObject({ invite: true, random: true });
   expect(view("b", 12500)).toMatchObject({
     searchIdle: true,
     searchPaused: false,

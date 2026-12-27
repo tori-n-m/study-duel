@@ -173,6 +173,7 @@ export function phoneRooms(
           json_extract(state,'$.level') AS level,
           json_extract(state,'$.casual') AS casual,
           json_extract(state,'$.duel') AS duel,
+          json_extract(state,'$.queueUntil') IS NOT NULL AS random,
           json_array_length(state,'$.players') AS occupancy, json_extract(state,'$.until') AS deadline
           FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting'
           AND json_extract(state,'$.until')>?`,
@@ -184,6 +185,7 @@ export function phoneRooms(
           level: lobby.level,
           casual: !!lobby.casual,
           duel: !!lobby.duel,
+          random: !!lobby.random,
           occupancy: lobby.occupancy,
           deadline: lobby.deadline,
           capacity: lobby.duel ? 2 : 16,

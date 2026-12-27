@@ -362,6 +362,7 @@ export function arena(
         if (b.action === "view")
           return {
             invite: true,
+            random: r.queueUntil !== undefined,
             occupancy: r.players.length,
             deadline: r.until,
             title: r.title,
