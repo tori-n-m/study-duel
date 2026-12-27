@@ -809,6 +809,7 @@ export function Arena({
                               room.rating.before,
                               room.rating.average,
                               gap,
+                              room.rating.after - room.rating.before,
                             )}
                           </p>
                           <p>

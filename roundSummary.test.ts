@@ -72,15 +72,26 @@ it("explains live duel outcomes only when a draw or win is on the line", () => {
 });
 
 it("explains live duel Elo from the original rating gap and outcome", () => {
-  expect(duelRatingReason(1000, 1000, 0)).toContain("stayed the same");
-  expect(duelRatingReason(1000, 1001, 0)).toContain(
-    "1 point higher. A draw beat",
+  expect(duelRatingReason(1000, 1000, 0, 0)).toContain("stayed the same");
+  expect(duelRatingReason(1000, 1100, 0, 4)).toContain(
+    "100 points higher. A draw beat",
   );
-  expect(duelRatingReason(1100, 1000, 0)).toContain(
+  expect(duelRatingReason(1100, 1000, 0, -4)).toContain(
     "100 points lower. A draw fell short",
   );
-  expect(duelRatingReason(1000, 1200, 1)).toContain("larger reward");
-  expect(duelRatingReason(1000, 1200, 1)).toBe(duelRatingReason(1000, 1200, 7));
-  expect(duelRatingReason(1200, 1000, -1)).toContain("costs more");
-  expect(duelRatingReason(1000, 1200, -1)).toContain("costs fewer");
+  expect(duelRatingReason(1000, 1200, 1, 24)).toContain("larger reward");
+  expect(duelRatingReason(1000, 1200, 1, 24)).toBe(
+    duelRatingReason(1000, 1200, 7, 24),
+  );
+  expect(duelRatingReason(1200, 1000, -1, -24)).toContain("costs more");
+  expect(duelRatingReason(1000, 1200, -1, -8)).toContain("costs fewer");
+});
+
+it("explains zero-point results even when duel ratings differ", () => {
+  expect(duelRatingReason(1000, 1001, 0, 0)).toContain(
+    "1 point higher. Your draw",
+  );
+  expect(duelRatingReason(1000, 999, 0, 0)).toContain("rounded to zero Elo");
+  expect(duelRatingReason(1800, 1000, 1, 0)).toContain("Your win");
+  expect(duelRatingReason(1000, 1800, -1, 0)).toContain("Your loss");
 });

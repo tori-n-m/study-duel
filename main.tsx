@@ -1301,6 +1301,7 @@ function App() {
                         g.rating.before,
                         g.rating.opponent,
                         g.score - g.opponentScore,
+                        g.rating.after - g.rating.before,
                       )}
                     </p>
                   </details>

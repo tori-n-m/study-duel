@@ -81,6 +81,7 @@ export function duelRatingReason(
   before: number,
   rival: number,
   margin: number,
+  delta: number,
 ) {
   const gap = rival - before;
   const comparison =
@@ -90,6 +91,15 @@ export function duelRatingReason(
         Math.abs(gap) +
         (Math.abs(gap) === 1 ? " point" : " points") +
         (gap > 0 ? " higher." : " lower.");
+  if (delta === 0 && gap !== 0) {
+    const outcome = margin === 0 ? "draw" : margin > 0 ? "win" : "loss";
+    return (
+      comparison +
+      " Your " +
+      outcome +
+      " changed your rating by less than one point, which rounded to zero Elo."
+    );
+  }
   const reason =
     margin === 0
       ? gap === 0
@@ -99,14 +109,14 @@ export function duelRatingReason(
           : "A draw fell short of your expected result."
       : margin > 0
         ? gap > 0
-          ? "Beating a higher-rated player earns a larger reward."
+          ? "Beating a higher-rated player can earn a larger reward."
           : gap < 0
-            ? "Winning as the favorite earns a smaller reward."
+            ? "Winning as the favorite can earn a smaller reward."
             : "You won an evenly matched duel."
         : gap > 0
-          ? "Losing to a higher-rated player costs fewer points."
+          ? "Losing to a higher-rated player usually costs fewer points."
           : gap < 0
-            ? "Losing as the favorite costs more points."
+            ? "Losing as the favorite usually costs more points."
             : "You lost an evenly matched duel.";
   return comparison + " " + reason;
 }
