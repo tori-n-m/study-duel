@@ -1622,8 +1622,11 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(projectedPlayers.getByRole("listitem").last()).toContainText(
     /Sky#.*Ready/,
   );
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
+  await dialog.getByText("Waiting only (0)").click();
+  await expect(projectedPlayers.getByRole("listitem")).toHaveCount(0);
+  await expect(
+    dialog.getByText("No players waiting to confirm."),
+  ).toBeVisible();
   const cancellation: string[] = [];
   await phone.route("**/api/phone", async (route) => {
     const { action } = route.request().postDataJSON();
@@ -1636,6 +1639,14 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.getByText("Ready to play")).toBeVisible();
   expect(cancellation.slice(0, 2)).toEqual(["unready", "unready"]);
   await phone.unroute("**/api/phone");
+  await expect(projectedPlayers.getByRole("listitem")).toHaveCount(1);
+  await expect(projectedPlayers.getByRole("listitem")).toContainText(
+    /Sky#.*Waiting/,
+  );
+  await dialog.getByText("Show all players").click();
+  await expect(projectedPlayers.getByRole("listitem")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: /^Remove Sky#/ }).click();
   await page.getByRole("button", { name: "Confirm removal" }).click();
   await expect(phone.getByRole("alert")).toContainText(

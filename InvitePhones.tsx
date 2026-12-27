@@ -40,6 +40,10 @@ export function InvitePhones({
   api: (op: string, body: object) => Promise<unknown>;
 }) {
   const [hiddenCode, hideCode] = useState(false);
+  const [waitingOnly, filterWaiting] = useState(false);
+  const waitingPlayers = room.players
+    .slice(1)
+    .filter((player) => !player.ready);
   const [showNames, toggleNames] = useState(false);
   const [settings, update] = useState<Settings>();
   const secret = useRef<HTMLInputElement>(null);
@@ -226,6 +230,7 @@ export function InvitePhones({
             <dialog
               className="projectCode"
               onClose={() => {
+                filterWaiting(false);
                 toggleNames(false);
                 hideCode(false);
               }}
@@ -254,7 +259,10 @@ export function InvitePhones({
                   type="button"
                   className="projectToggle"
                   aria-pressed={showNames}
-                  onClick={() => toggleNames(!showNames)}
+                  onClick={() => {
+                    filterWaiting(false);
+                    toggleNames(!showNames);
+                  }}
                 >
                   {showNames ? "Hide player names" : "Show player names"}
                 </button>
@@ -301,23 +309,42 @@ export function InvitePhones({
                   </div>
                 </div>
                 {showNames && (
-                  <ul aria-label="Lobby players" className="projectPlayers">
-                    {room.players.map((player, index) => (
-                      <li
-                        key={player.name}
-                        data-ready={index === 0 || player.ready}
-                      >
-                        <span>{player.name}</span>
-                        <b>
-                          {index === 0
-                            ? "Host"
-                            : player.ready
-                              ? "Ready"
-                              : "Waiting"}
-                        </b>
-                      </li>
-                    ))}
-                  </ul>
+                  <div>
+                    <button
+                      type="button"
+                      className="projectToggle"
+                      aria-pressed={waitingOnly}
+                      onClick={() => filterWaiting(!waitingOnly)}
+                    >
+                      {waitingOnly
+                        ? "Show all players"
+                        : "Waiting only (" + waitingPlayers.length + ")"}
+                    </button>
+                    {waitingOnly && !waitingPlayers.length && (
+                      <div>No players waiting to confirm.</div>
+                    )}
+                    <ul aria-label="Lobby players" className="projectPlayers">
+                      {(waitingOnly ? waitingPlayers : room.players).map(
+                        (player) => (
+                          <li
+                            key={player.name}
+                            data-ready={
+                              player === room.players[0] || player.ready
+                            }
+                          >
+                            <span>{player.name}</span>
+                            <b>
+                              {player === room.players[0]
+                                ? "Host"
+                                : player.ready
+                                  ? "Ready"
+                                  : "Waiting"}
+                            </b>
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </div>
                 )}
               </div>
             </dialog>
