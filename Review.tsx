@@ -262,10 +262,32 @@ export function Review({
   );
 }
 
+function ReviewChoices({ item }: { item: ReviewItem }) {
+  if (!item.choices?.length) return null;
+  return (
+    <details className="reviewChoices" key={item.number}>
+      <summary className="cursor-pointer py-3 font-semibold">
+        Compare answer choices
+      </summary>
+      <ol className="space-y-2">
+        {item.choices.map((choice, index) => (
+          <li key={index} className="break-words">
+            {String.fromCharCode(65 + index)}. {choice}
+            {choice === item.answer && (
+              <strong className="block text-emerald-800">Correct</strong>
+            )}
+            {choice === item.selected && (
+              <strong className="block">Your pick</strong>
+            )}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
 function AnswerReview({ item }: { item: ReviewItem }) {
   return (
     <>
-      {" "}
       <b>
         {item.number}. {item.prompt}
       </b>
@@ -281,6 +303,7 @@ function AnswerReview({ item }: { item: ReviewItem }) {
       </div>
       {pairFeedback(item.prompt, item.answer, item.selected)}
       <div>{item.why}</div>
+      <ReviewChoices item={item} />
     </>
   );
 }
@@ -718,6 +741,7 @@ function RoundRecap({
             </p>
             {pairFeedback(detail.prompt, detail.answer, detail.selected)}
             <p>{detail.why}</p>
+            <ReviewChoices item={detail} />
             <button
               type="button"
               className="studyCards"

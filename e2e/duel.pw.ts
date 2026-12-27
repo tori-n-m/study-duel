@@ -375,6 +375,16 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(recap.nth(1)).toBeFocused();
   await expect(recap.nth(1)).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#recapDetail")).toContainText("Correct answer");
+  const comparison = page.locator("#recapDetail .reviewChoices");
+  await comparison.locator("summary").click();
+  await expect(comparison.locator("li")).toHaveCount(4);
+  await expect(
+    comparison.getByText("Your pick", { exact: true }),
+  ).toBeVisible();
+  await expect(comparison.getByText("Correct", { exact: true })).toBeVisible();
+  await recap.nth(1).press("ArrowRight");
+  await expect(comparison.locator("ol")).toBeHidden();
+  await recap.nth(2).press("ArrowLeft");
   await recap.nth(1).click();
   const launch = page.getByRole("button", { name: "Study flashcards (7)" });
   await launch.click();
