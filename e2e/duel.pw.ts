@@ -2027,8 +2027,17 @@ test("casual live duel invites a friend and online mode isolates the game server
     /Lobby closes at.*No Elo change.*15 seconds per question.*seven questions/,
   );
   const extra = await browser.newPage();
+  let firstVisitResumes = 0;
+  extra.on("request", (request) => {
+    if (
+      request.url().endsWith("/api/phone") &&
+      request.postDataJSON()?.action === "resume"
+    )
+      firstVisitResumes++;
+  });
   await extra.goto("http://127.0.0.1:5301/join?pin=" + pin);
   await extra.getByLabel("Nickname").fill("Lake");
+  expect(firstVisitResumes).toBe(0);
   await extra.getByText("Join game").click();
   await expect(extra.getByText("Leave lobby")).toBeVisible();
   await online.getByLabel("Nickname").fill("River");

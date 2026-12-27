@@ -70,6 +70,7 @@ function phoneRules(duel: boolean) {
 export function PhoneJoin() {
   const [previous] = useState(lastBattle);
   const [initial] = useState(() => linkInvitation(location.search));
+  const initialResume = useRef(initial.code);
   const pinInput = useRef<HTMLInputElement>(null);
   const [pin, change] = useState(initial.code);
   const [friendCandidate, suggestFriend] = useState("");
@@ -220,6 +221,7 @@ export function PhoneJoin() {
   const needsNickname = profileState === "ready" && !profile.name;
   const digitsLeft = 6 - pin.length;
   function updateCode(raw: string, pasted = false) {
+    initialResume.current = "";
     if (location.search) history.replaceState(null, "", "/join");
     const { code, conflict, friend } = parseInvitation(raw);
     suggestFriend(friend ? friendCodeInput(raw) : "");
@@ -419,8 +421,14 @@ export function PhoneJoin() {
     };
   }, [profileState, player, profileFailures]);
   useEffect(() => {
-    if (/^\d{6}$/.test(pin)) void enter("resume");
-  }, []);
+    // First-time QR visitors have no membership to resume. Avoid a failed
+    // request for each guest sharing the same classroom connection.
+    if (!initialResume.current || profileState !== "ready") return;
+    const original = initialResume.current;
+    initialResume.current = "";
+    if (profile.name && pin === original && !busy && !player)
+      void enter("resume");
+  }, [profileState, profile.name, pin, busy, player]);
   return (
     <main className={"phonePage" + (!player ? " phoneLanding" : "")}>
       <h1 className="phoneTitle">
