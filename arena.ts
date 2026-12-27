@@ -399,8 +399,12 @@ export function arena(
       }
       if (b.action === "leave" && waiting) {
         skipNextSearch(name);
-        if (me === r.players[0])
+        if (me === r.players[0]) {
           db.prepare("DELETE FROM invitations WHERE room=?").run(r.code);
+          // The departing host's heartbeat says nothing about the successor.
+          // Wait for their first view before offering this lobby to strangers.
+          if (r.queueUntil) r.queueUntil = -1;
+        }
         r.players = r.players.filter((p) => p !== me);
         if (r.players.length) save(r);
         else db.prepare("DELETE FROM rooms WHERE code=?").run(r.code);

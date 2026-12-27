@@ -599,3 +599,30 @@ it("preserves a reversed friend request when either player acts on an old list",
     [],
   );
 });
+
+it.each([true, false])(
+  "waits for the new host before filling a random lobby (paused=%s)",
+  (paused) => {
+    const { act, game } = setup();
+    act("a", "leave");
+    act("b", "leave");
+    const queue = request.parse({ action: "random", deck: "x" });
+    const { code } = game.play("a", queue, 1);
+    const play = (name: string, action: string, time: number) =>
+      game.play(name, request.parse({ action, code }), time);
+    expect(game.play("b", queue, 2).code).toBe(code);
+    if (paused) play("a", "pauseSearch", 3);
+    play("a", "leave", 4);
+    const other = game.play("c", queue, 5).code;
+    expect(other).toBeTruthy();
+    expect(other).not.toBe(code);
+    game.play("c", request.parse({ action: "leave", code: other }), 6);
+    expect(play("b", "view", 7)).toMatchObject({
+      host: "b",
+      searchPaused: paused,
+      searchIdle: false,
+    });
+    if (paused) play("b", "resumeSearch", 8);
+    expect(game.play("c", queue, 9).code).toBe(code);
+  },
+);
