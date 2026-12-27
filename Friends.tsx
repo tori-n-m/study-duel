@@ -499,7 +499,7 @@ export function Friends({
                   type="search"
                   ref={searchBox}
                   enterKeyHint="search"
-                  aria-description="Press Enter to focus the first match. Press Escape there to return to search."
+                  aria-description="Press Enter to focus the first match. Use Up and Down to move between matches or Escape to return to search."
                   onKeyDown={(e) => {
                     if (e.nativeEvent.isComposing) return;
                     if (e.key === "Enter") {
@@ -556,11 +556,31 @@ export function Friends({
                 data-friend-match={incoming(p) ? undefined : ""}
                 onKeyDown={(e) => {
                   if (
-                    e.key === "Escape" &&
-                    !e.nativeEvent.isComposing &&
-                    !incoming(p) &&
-                    searchBox.current
+                    e.nativeEvent.isComposing ||
+                    incoming(p) ||
+                    e.altKey ||
+                    e.ctrlKey ||
+                    e.metaKey ||
+                    e.shiftKey
+                  )
+                    return;
+                  if (
+                    e.target === e.currentTarget &&
+                    (e.key === "ArrowDown" || e.key === "ArrowUp")
                   ) {
+                    e.preventDefault();
+                    const rows = Array.from(
+                      panel.current?.querySelectorAll<HTMLElement>(
+                        "[data-friend-match]",
+                      ) ?? [],
+                    );
+                    const next =
+                      rows.indexOf(e.currentTarget) +
+                      (e.key === "ArrowDown" ? 1 : -1);
+                    if (next < 0) searchBox.current?.focus();
+                    else rows[next]?.focus();
+                  }
+                  if (e.key === "Escape" && searchBox.current) {
                     e.preventDefault();
                     e.stopPropagation();
                     searchBox.current.focus();

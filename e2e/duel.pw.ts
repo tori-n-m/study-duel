@@ -2284,7 +2284,14 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.getByText("1 matching player.")).toBeAttached();
   await search.press("Enter");
   await expect(friend).toBeFocused();
-  await friend.press("Escape");
+  const inviteButton = friend.getByRole("button", {
+    name: "Invite",
+    exact: true,
+  });
+  await expect(inviteButton).toBeEnabled();
+  await page.keyboard.press("Tab");
+  await expect(inviteButton).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("BUDDY");
   await expect(friend).toBeVisible();
@@ -2917,7 +2924,11 @@ test("mobile competitive history totals changes and distinguishes repeat games",
               ],
             }
           : {
-              people: [{ name: "Jordan", accepted: 0, incoming: 1 }],
+              people: [
+                { name: "Jordan", accepted: 0, incoming: 1 },
+                { name: "Mira", accepted: 1, incoming: 0 },
+                { name: "Miles", accepted: 1, incoming: 1 },
+              ],
               sent: [],
               invites: [
                 {
@@ -2950,6 +2961,17 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   const transferred = page.getByLabel("Friend code", { exact: true });
   await expect(transferred).toBeFocused();
   await expect(transferred).toHaveValue("AB123456CD");
+  const friendsSearch = page.getByRole("searchbox", { name: "Search friends" });
+  await friendsSearch.fill("mi");
+  await friendsSearch.press("Enter");
+  const miles = page.getByRole("group", { name: "Miles" });
+  await expect(miles).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("group", { name: "Mira" })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(miles).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(friendsSearch).toBeFocused();
   await expect(page.getByRole("button", { name: "Add friend" })).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "Accept", exact: true }),
