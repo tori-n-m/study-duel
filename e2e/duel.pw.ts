@@ -1084,6 +1084,21 @@ test("mobile course filters and distinct popularity", async ({
   expect(
     home.decks.find((d: { id: string }) => d.id === "Biology").players,
   ).toBe(1);
+  await page.reload();
+  const sort = page.getByLabel("Sort decks");
+  await sort.selectOption({ label: "Most players" });
+  const firstDeck = page.locator("#library .tile").first();
+  await expect(firstDeck).toContainText(/player/);
+  await sort.selectOption({ label: "Subject A–Z" });
+  await page.getByRole("button", { name: "Math", exact: true }).click();
+  await expect(firstDeck).toContainText("Calculus");
+  await firstDeck.click();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(sort).toHaveValue("Subject A–Z");
+  await expect(firstDeck).toBeFocused();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
 });
 
 test("live knockout joins by link, synchronizes and restores locked answers", async ({

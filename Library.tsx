@@ -201,6 +201,7 @@ export type LibraryPosition = {
   group: string;
   id: string;
   featured: boolean;
+  sort?: string;
 };
 export function Library<T extends Deck>({
   decks,
@@ -215,6 +216,7 @@ export function Library<T extends Deck>({
   choose: (d: T, position: LibraryPosition) => void;
   create: () => void;
 }) {
+  const [sort, setSort] = useState(position?.sort ?? "Default order");
   const hasFavorites = decks.some((d) => favorites.includes(d.id));
   const [query, Q] = useState(position?.query ?? ""),
     [group, G] = useState(
@@ -242,7 +244,7 @@ export function Library<T extends Deck>({
     target?.scrollIntoView({ block: "center" });
   }, [position]);
   function open(d: T, featured = false) {
-    choose(d, { query, group, id: d.id, featured });
+    choose(d, { query, group, id: d.id, featured, sort });
   }
   const popular = decks
     .filter((d) => (d.players ?? 0) >= 2)
@@ -262,6 +264,13 @@ export function Library<T extends Deck>({
         ? favorites.includes(d.id)
         : subjects[d.subject]?.[3] === group),
   );
+  if (sort === "Most players")
+    list.sort((a, b) => (b.players ?? 0) - (a.players ?? 0));
+  if (sort === "Subject A–Z")
+    list.sort(
+      (a, b) =>
+        a.subject.localeCompare(b.subject) || a.title.localeCompare(b.title),
+    );
   const searching = !!query.trim();
   const outside = searching && matching.length > list.length;
   const emptyPersonal = group === "My decks" && !searching && !list.length;
@@ -378,6 +387,16 @@ export function Library<T extends Deck>({
               {f}
             </button>
           ))}
+          <select
+            aria-label="Sort decks"
+            className="deckSort"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option>Default order</option>
+            <option>Most players</option>
+            <option>Subject A–Z</option>
+          </select>
         </div>
         {(searching || group !== "All" || !list.length) && (
           <div className="libraryMatches">

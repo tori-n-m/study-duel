@@ -493,6 +493,18 @@ main {
   margin: 0 0 18px;
   flex-wrap: wrap;
 }
+.filters .deckSort {
+  width: auto;
+  margin-left: auto;
+  min-height: 44px;
+  border: 1px solid #dfdfeb;
+  border-radius: 14px;
+  padding: 6px 12px;
+  background: white;
+  color: #4528a1;
+  font-size: 14px;
+  font-weight: 700;
+}
 .filters button {
   padding: 8px 15px;
   border-radius: 50px;
