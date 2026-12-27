@@ -6,3 +6,6 @@ export function livePollDelay(phase: string, remaining: number) {
   if (phase === "review") return Math.min(4525, boundary);
   return Math.min(900, boundary);
 }
+
+// Leave time for a newly matched guest to connect and confirm readiness.
+export const minimumLobbyTime = 30_000;

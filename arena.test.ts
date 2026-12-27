@@ -712,3 +712,18 @@ it.each([true, false])(
     }
   },
 );
+
+it("stops assigning random guests in the last 30 seconds but honors explicit joins", () => {
+  const { act, game } = setup();
+  act("a", "leave");
+  act("b", "leave");
+  const queue = request.parse({ action: "random", deck: "x" });
+  const { code } = game.play("a", queue, 0);
+  const view = request.parse({ action: "view", code });
+  expect(game.play("a", view, 1769999)).toMatchObject({ searchClosed: false });
+  expect(game.play("a", view, 1770000)).toMatchObject({ searchClosed: true });
+  expect(game.play("b", queue, 1770001).code).not.toBe(code);
+  expect(
+    game.play("c", request.parse({ action: "join", code }), 1770002),
+  ).toMatchObject({ host: "a", searchClosed: true });
+});

@@ -7,7 +7,7 @@ type Social = {
   people: { name: string; accepted: number; incoming: number }[];
   invites: {
     sender: string;
-    matchmaking?: "active" | "paused" | "idle" | null;
+    matchmaking?: "active" | "paused" | "idle" | "closed" | null;
     occupancy?: number;
     deadline?: number;
     room: string;
@@ -388,6 +388,7 @@ export function Friends({
                     active: "Random search active",
                     paused: "Random search paused",
                     idle: "Random search waiting for host",
+                    closed: "Random search ended · Lobby closing soon",
                   }[i.matchmaking]
                 : "";
               const capacityInfo = [

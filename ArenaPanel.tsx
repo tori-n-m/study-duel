@@ -31,6 +31,7 @@ type State = {
   duel?: boolean;
   casual?: boolean;
   random?: boolean;
+  searchClosed?: boolean;
   searchPaused?: boolean;
   searchIdle?: boolean;
   abandoned?: boolean;
@@ -645,21 +646,23 @@ export function Arena({
                 {!room.invite && room.random && (
                   <div className="searchControls">
                     <p role="status">
-                      {room.searchPaused
-                        ? room.players.length >= (room.duel ? 2 : 16)
-                          ? "Lobby full · Random search paused."
-                          : "Random search paused · Invitations still work."
-                        : room.searchIdle
-                          ? "Waiting for the host to reconnect. Random search will resume automatically."
-                          : room.players.length >= (room.duel ? 2 : 16)
-                            ? everyoneReady
-                              ? room.host === name
-                                ? "Lobby full · You can start the game."
-                                : "Lobby full · Waiting for the host to start."
-                              : "Lobby full · Waiting for everyone to confirm."
-                            : "Searching for players on this server…"}
+                      {room.searchClosed
+                        ? "Random search ended · The lobby closes soon."
+                        : room.searchPaused
+                          ? room.players.length >= (room.duel ? 2 : 16)
+                            ? "Lobby full · Random search paused."
+                            : "Random search paused · Invitations still work."
+                          : room.searchIdle
+                            ? "Waiting for the host to reconnect. Random search will resume automatically."
+                            : room.players.length >= (room.duel ? 2 : 16)
+                              ? everyoneReady
+                                ? room.host === name
+                                  ? "Lobby full · You can start the game."
+                                  : "Lobby full · Waiting for the host to start."
+                                : "Lobby full · Waiting for everyone to confirm."
+                              : "Searching for players on this server…"}
                     </p>
-                    {room.host === name && (
+                    {room.host === name && !room.searchClosed && (
                       <button
                         type="button"
                         className="localLink"

@@ -1,3 +1,4 @@
+import { minimumLobbyTime } from "./liveTiming";
 import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -125,6 +126,7 @@ export function friends(db: DatabaseSync) {
         `SELECT i.sender,i.room,json_extract(r.state,'$.title') AS title,json_extract(r.state,'$.duel') AS duel,json_extract(r.state,'$.casual') AS casual,json_extract(r.state,'$.level') AS level,
         json_extract(r.state,'$.until') AS deadline,
         CASE WHEN json_extract(r.state,'$.queueUntil') IS NULL THEN NULL
+             WHEN json_extract(r.state,'$.until')<=? THEN 'closed'
              WHEN json_extract(r.state,'$.queueUntil')=0 THEN 'paused'
              WHEN json_extract(r.state,'$.queueUntil')>? THEN 'active'
              ELSE 'idle' END AS matchmaking,
@@ -133,7 +135,7 @@ export function friends(db: DatabaseSync) {
         AND json_array_length(r.state,'$.players') < CASE WHEN json_extract(r.state,'$.duel') THEN 2 ELSE 16 END
         AND NOT EXISTS (SELECT 1 FROM json_each(r.state,'$.players') p WHERE json_extract(p.value,'$.name')=?) ORDER BY deadline, i.room`,
       )
-      .all(now, name, now, name);
+      .all(now + minimumLobbyTime, now, name, now, name);
     const sent = room
       ? db
           .prepare(

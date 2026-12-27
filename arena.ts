@@ -1,3 +1,4 @@
+import { minimumLobbyTime } from "./liveTiming";
 import { ensureInvitations } from "./social";
 import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
@@ -242,7 +243,7 @@ export function arena(
             .prepare(
               `SELECT state FROM rooms WHERE active=0 AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.queueUntil')>? AND json_extract(state,'$.until')>? AND json_extract(state,'$.deck')=? AND json_extract(state,'$.level')=?`,
             )
-            .all(now, now, b.deck!, b.level);
+            .all(now, now + minimumLobbyTime, b.deck!, b.level);
           const options = candidates
             .map((row) => JSON.parse(String(row.state)) as Room)
             .filter(
@@ -521,6 +522,10 @@ export function arena(
         duel: r.duel,
         casual: r.casual,
         random: r.queueUntil !== undefined,
+        searchClosed:
+          waiting &&
+          r.queueUntil !== undefined &&
+          r.until - now <= minimumLobbyTime,
         searchPaused: r.queueUntil === 0,
         searchIdle: waiting && !!r.queueUntil && r.queueUntil <= now,
         abandoned: review && finalQuestion(r) ? noSubmissions(r) : r.abandoned,
