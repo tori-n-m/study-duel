@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { Download, Share2 } from "lucide-react";
-import { downloadResult, shareResult, renderResult, scoreLine } from "./result";
+import {
+  downloadResult,
+  shareResult,
+  renderResult,
+  resultText,
+} from "./result";
 export function ResultDownload({
   name,
   game,
@@ -25,7 +30,7 @@ export function ResultDownload({
       return;
     }
   }, [preview, player, card]);
-  const line = scoreLine(card);
+  const summary = resultText(player, card);
   async function share() {
     lock(true);
     tell("");
@@ -67,13 +72,43 @@ export function ResultDownload({
             <Share2 size={18} aria-hidden="true" /> Share result card
           </button>
         )}
+      <button
+        type="button"
+        className="localLink min-h-11"
+        disabled={sharing}
+        onClick={async () => {
+          lock(true);
+          try {
+            await navigator.clipboard.writeText(summary);
+            tell("Result copied.");
+          } catch {
+            tell("Select and copy the result below.");
+          } finally {
+            lock(false);
+          }
+        }}
+      >
+        Copy result text
+      </button>
       <div role="status">{message}</div>
+      {message === "Select and copy the result below." && (
+        <textarea
+          className="w-full"
+          readOnly
+          aria-label="Result text"
+          value={summary}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
       <label className="flex justify-center items-center text-sm gap-2 min-h-11 cursor-pointer">
         <input
           type="checkbox"
           disabled={sharing}
           checked={hide}
-          onChange={(e) => setHide(e.target.checked)}
+          onChange={(e) => {
+            tell("");
+            setHide(e.target.checked);
+          }}
         />
         Hide player names on card
       </label>
@@ -88,17 +123,7 @@ export function ResultDownload({
               className="block w-full rounded-xl"
               width={1200}
               height={720}
-              alt={
-                card.title +
-                " · " +
-                player +
-                " " +
-                card.score +
-                " · " +
-                line.label +
-                " " +
-                line.value
-              }
+              alt={summary}
             />
           ) : (
             <p role="alert">Card preview unavailable.</p>

@@ -26,6 +26,64 @@ export function scoreLine(g: CardResult) {
   }
   return { label: "Questions", separator: "/", value: g.live?.questions ?? 7 };
 }
+function resultLabels(g: CardResult) {
+  const live = g.live;
+  const solo = !live && g.delta === undefined;
+  const outcome = live
+    ? live.duel
+      ? live.tied
+        ? "DRAW"
+        : live.place === 1
+          ? "VICTORY"
+          : "DEFEAT"
+      : (live.tied ? "TIED FOR #" : "PLACE #") +
+        live.place +
+        " OF " +
+        live.players
+    : "";
+  const elo =
+    g.delta !== undefined ? (g.delta > 0 ? "+" : "") + g.delta + " Elo" : "";
+
+  const format = live
+    ? (live.duel ? "LIVE DUEL" : "KNOCKOUT") +
+      "   •   " +
+      live.level.toUpperCase()
+    : "";
+  const result = live
+    ? outcome
+    : solo
+      ? "SOLO PRACTICE"
+      : g.score === g.opponentScore
+        ? "DRAW"
+        : g.score > g.opponentScore!
+          ? "VICTORY"
+          : "DEFEAT";
+  const details = live
+    ? live.casual
+      ? "Casual   •   No Elo change"
+      : "Competitive   •   " + elo
+    : solo
+      ? Math.round((100 * g.score) / 7) + "% correct"
+      : (g.delta! >= 0 ? "+" : "") +
+        g.delta +
+        " Elo" +
+        (g.streak === undefined ? "" : "   •   " + g.streak + " win streak");
+  return { format, result, details };
+}
+
+export function resultText(name: string, g: CardResult) {
+  const { format, result, details } = resultLabels(g);
+  const line = scoreLine(g);
+  const score =
+    line.separator === "/"
+      ? name + " " + g.score + " of " + line.value + " correct"
+      : name + " " + g.score + " – " + line.label + " " + line.value;
+  return ["Study Duel", g.title, format, result, score, details]
+    .filter(Boolean)
+    .join(" · ")
+    .replaceAll("   •   ", " · ");
+}
+
 export function renderResult(name: string, g: CardResult) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
@@ -58,71 +116,16 @@ export function renderResult(name: string, g: CardResult) {
   const lime = "#c7f976";
   label("STUDY DUEL", 76, 95, 38, lime);
   label(g.title, 76, 195, 64);
-  const live = g.live;
-  const solo = !live && g.delta === undefined;
-  const outcome = live
-    ? live.duel
-      ? live.tied
-        ? "DRAW"
-        : live.place === 1
-          ? "VICTORY"
-          : "DEFEAT"
-      : (live.tied ? "TIED FOR #" : "PLACE #") +
-        live.place +
-        " OF " +
-        live.players
-    : "";
-  const elo =
-    g.delta !== undefined ? (g.delta > 0 ? "+" : "") + g.delta + " Elo" : "";
-  label(
-    live
-      ? (live.duel ? "LIVE DUEL" : "KNOCKOUT") +
-          "   •   " +
-          live.level.toUpperCase()
-      : "",
-    650,
-    95,
-    32,
-    lime,
-    470,
-  );
-  label(
-    live
-      ? outcome
-      : solo
-        ? "SOLO PRACTICE"
-        : g.score === g.opponentScore
-          ? "DRAW"
-          : g.score > g.opponentScore!
-            ? "VICTORY"
-            : "DEFEAT",
-    76,
-    288,
-    34,
-    lime,
-  );
+  const { format, result, details } = resultLabels(g);
+  label(format, 650, 95, 32, lime, 470);
+  label(result, 76, 288, 34, lime);
   const line = scoreLine(g);
   label(name, 76, 377, 49, "white", 470);
   label(line.label, 660, 377, 49, "white", 460);
   label(String(g.score), 76, 544, 166);
   label(line.separator, 475, 534, 120, "#bcaafe");
   label(String(line.value), 660, 544, 166);
-  label(
-    live
-      ? live.casual
-        ? "Casual   •   No Elo change"
-        : "Competitive   •   " + elo
-      : solo
-        ? Math.round((100 * g.score) / 7) + "% correct"
-        : (g.delta! >= 0 ? "+" : "") +
-          g.delta +
-          " Elo" +
-          (g.streak === undefined ? "" : "   •   " + g.streak + " win streak"),
-    76,
-    645,
-    42,
-    lime,
-  );
+  label(details, 76, 645, 42, lime);
   return canvas;
 }
 

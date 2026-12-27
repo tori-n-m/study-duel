@@ -170,6 +170,18 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(previewCard).toHaveAccessibleName(/playertwo/i);
   await other.getByLabel("Hide player names on card").check();
   await expect(previewCard).toHaveCount(0);
+  await other.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  await other.getByRole("button", { name: "Copy result text" }).click();
+  const copied = await other
+    .getByLabel("Result text", { exact: true })
+    .inputValue();
+  expect(copied).toMatch(/You .*Opponent.*Elo/);
+  expect(copied).not.toMatch(/playerone|playertwo/i);
   await expect(
     other.getByRole("img", { name: /You .*Opponent/ }),
   ).toHaveJSProperty("naturalWidth", 1200);
