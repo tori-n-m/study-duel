@@ -348,6 +348,10 @@ function QuestionStats({
         (filter === "review" && flagged(q)) ||
         (filter === "new" && !q.attempts)),
   );
+  // Weight each submitted answer equally, even when some cards are newer.
+  const attempts = visible.reduce((total, q) => total + q.attempts, 0);
+  const correct = visible.reduce((total, q) => total + q.correct, 0);
+  const tried = visible.filter((q) => q.attempts > 0).length;
   if (order !== "deck")
     visible.sort((a, b) => {
       if (!a.attempts || !b.attempts)
@@ -427,7 +431,25 @@ function QuestionStats({
           </div>
           <div className="flex justify-between items-center gap-2 my-2">
             <small role="status">
-              Showing {visible.length} of {questions.length} questions
+              <span>
+                Showing {visible.length} of {questions.length} questions
+              </span>
+              {visible.length > 0 && (
+                <span className="block mt-1 font-semibold">
+                  {attempts
+                    ? correct +
+                      " of " +
+                      attempts +
+                      " answers correct (" +
+                      Math.round((100 * correct) / attempts) +
+                      "%) · " +
+                      tried +
+                      (tried === 1
+                        ? " question attempted"
+                        : " questions attempted")
+                    : "No answers recorded for these questions."}
+                </span>
+              )}
             </small>
             {(filter !== "all" || query || order !== "deck") && (
               <button

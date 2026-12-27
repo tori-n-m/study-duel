@@ -645,6 +645,8 @@ test("imports glossary text, edits a question and practices without rating chang
     "**/api/questions",
     async (route) => {
       const data = await (await route.fetch()).json();
+      for (const row of data)
+        Object.assign(row, { attempts: 1, correct: 1, difficulty: 1000 });
       Object.assign(data[0], { attempts: 0, correct: 0, difficulty: 1000 });
       Object.assign(data[5], { attempts: 10, correct: 5, difficulty: 1200 });
       Object.assign(data[4], { attempts: 4, correct: 0, difficulty: 1250 });
@@ -655,6 +657,18 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByText("Retry statistics").click();
   await expect(page.getByLabel("Sort questions")).toHaveValue("accuracy");
   await expect(page.getByText(/Difficulty 1250/)).toBeVisible();
+  await expect(
+    page.getByText("9 of 18 answers correct (50%) · 6 questions attempted"),
+  ).toBeVisible();
+  await page.getByLabel("Filter questions").selectOption("missed");
+  await expect(
+    page.getByText("5 of 14 answers correct (36%) · 2 questions attempted"),
+  ).toBeVisible();
+  await page.getByLabel("Filter questions").selectOption("new");
+  await expect(
+    page.getByText("No answers recorded for these questions."),
+  ).toBeVisible();
+  await page.getByLabel("Filter questions").selectOption("all");
   const sort = page.getByLabel("Sort questions");
   const editors = page.getByRole("button", { name: /Edit question / });
   await sort.selectOption("accuracy");
