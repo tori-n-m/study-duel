@@ -2004,6 +2004,14 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(guest.getByText("Join duel")).toBeVisible();
   await expect(guest.getByText("Leave lobby")).toHaveCount(0);
   await expect(guest.getByText("Ready to play")).toHaveCount(0);
+  await guest.route(
+    "**/api/home",
+    (route) =>
+      route.fulfill({
+        json: { user: { name: "duelbuddy" }, room: { code: "A123456789" } },
+      }),
+    { times: 1 },
+  );
   let joinRequests = 0;
   await guest.route("**/api/arena", (route) => {
     if (route.request().postDataJSON().action !== "join")
@@ -2013,9 +2021,14 @@ test("casual live duel invites a friend and online mode isolates the game server
   });
   await guest.getByText("Join duel").click();
   await expect(guest.getByRole("alert")).toContainText("Lobby expired.");
+  const otherRoom = guest.getByRole("link", {
+    name: "Resume current live game",
+  });
+  await expect(otherRoom).toHaveAttribute("href", "/?room=A123456789");
   await expect(guest.getByText("Join duel")).toHaveCount(0);
   await guest.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(guest.getByText("Join duel")).toBeVisible();
+  await expect(otherRoom).toHaveCount(0);
   expect(joinRequests).toBe(1);
   await guest.unroute("**/api/arena");
   await guest.getByText("Join duel").click();

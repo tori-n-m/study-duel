@@ -138,6 +138,7 @@ export function Arena({
       action = pendingCancellation.current;
     if (action !== "view") checkingActivation.current = null;
     const token = ++seq.current;
+    offerResume(undefined);
     if (action !== "view") {
       lock(true);
       notify("");
@@ -269,7 +270,6 @@ export function Arena({
         if (room?.phase === "finished" && action === "rematch") {
           // A lost reply or a room joined in another tab can leave this
           // player in a lobby. Check membership without replaying the write.
-          offerResume(undefined);
           const active = await currentGame().catch(() => undefined);
           if (seq.current !== token) return;
           const canResume = active && active !== code;
@@ -321,6 +321,11 @@ export function Arena({
             notify("");
             set(undefined);
             setDeadline(0);
+            if (action === "join") {
+              const active = await currentGame().catch(() => undefined);
+              if (seq.current === token && active && active !== code)
+                offerResume(active);
+            }
             return;
           }
           notify((e as Error).message);
@@ -418,6 +423,14 @@ export function Arena({
         question.current.scrollIntoView({ block: "start" });
     }
   }, [room?.index, room?.phase, done, failures]);
+  const resumeLink = error && resumeCode && (
+    <a
+      className="block py-3 font-bold underline"
+      href={(phone ? "/join?pin=" : "/?room=") + encodeURIComponent(resumeCode)}
+    >
+      Resume current live game
+    </a>
+  );
   return (
     <article
       className={
@@ -429,12 +442,17 @@ export function Arena({
       }
     >
       <div className="liveStrip">
-        <Radio size={18} /> {room?.duel ? "LIVE DUEL" : "LIVE KNOCKOUT"}{" "}
+        <Radio size={18} />{" "}
+        {!room ? "LIVE GAME" : room.duel ? "LIVE DUEL" : "LIVE KNOCKOUT"}{" "}
         <span>{room?.level}</span>
       </div>
       {error && !done && (
         <div role="alert">
-          {error} <button onClick={() => send("view")}>Retry</button>
+          {error}{" "}
+          <button disabled={busy} onClick={() => send("view")}>
+            Retry
+          </button>
+          {resumeLink}
         </div>
       )}
       {notice && !error && !done && (
@@ -679,17 +697,7 @@ export function Arena({
                     </details>
                   )}
                   {error && <p role="alert">{error}</p>}
-                  {error && resumeCode && (
-                    <a
-                      className="block py-3 font-bold underline"
-                      href={
-                        (phone ? "/join?pin=" : "/?room=") +
-                        encodeURIComponent(resumeCode)
-                      }
-                    >
-                      Resume current live game
-                    </a>
-                  )}
+                  {resumeLink}
                   <button
                     className="primary"
                     disabled={busy}
