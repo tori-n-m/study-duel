@@ -1,3 +1,4 @@
+import { friendCodeInput } from "./invitation";
 import { useEffect, useState, useRef } from "react";
 import { Users, Copy, Share2 } from "lucide-react";
 type Social = {
@@ -315,19 +316,7 @@ export function Friends({
                     if (canRequest) void run("request", target);
                   }
                 }}
-                onChange={(e) =>
-                  edit(
-                    e.target.value
-                      .trim()
-                      .replace(
-                        /^(?:study duel\s*[-·:]?\s*)?(?:your\s+)?friend code\s*:?\s*/i,
-                        "",
-                      )
-                      .toUpperCase()
-                      .replace(/[\s-]/g, "")
-                      .slice(0, 40),
-                  )
-                }
+                onChange={(e) => edit(friendCodeInput(e.target.value))}
               />
               <button
                 type="button"

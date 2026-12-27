@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { linkInvitation, parseInvitation } from "./invitation";
+import { friendCodeInput, linkInvitation, parseInvitation } from "./invitation";
 it.each([
   "００１‑２３４",
   "٠٠١ ٢٣٤",
@@ -63,4 +63,18 @@ it.each([
   "game codeword 001234",
 ])("does not extract an unrelated code from %s", (text) => {
   expect(parseInvitation(text).code).not.toMatch(/^\d{6}$/);
+});
+
+it.each([
+  "Study Duel · Friend code： Ａｂ１２３‑４５６ＣＤ",
+  "Your friend code: ab١٢٣–٤٥٦cd",
+  "ab123 456cd",
+])("recognizes a mobile friend code in %s", (raw) => {
+  expect(friendCodeInput(raw)).toBe("AB123456CD");
+  expect(parseInvitation(raw).friend).toBe(true);
+});
+it("keeps conflicting friend codes invalid", () => {
+  expect(friendCodeInput("AB123456CD AB987654CD")).not.toMatch(
+    /^[A-F0-9]{10}$/,
+  );
 });

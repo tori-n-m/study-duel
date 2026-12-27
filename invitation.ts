@@ -8,6 +8,21 @@ function normalizeDigits(raw: string) {
     .replace(/[\u2010-\u2013]/g, "-");
 }
 
+export function friendCodeInput(raw: string) {
+  return normalizeDigits(raw)
+    .trim()
+    .replace(
+      /^(?:study duel\s*[-·:]?\s*)?(?:your\s+)?friend code\s*[:：]?\s*/i,
+      "",
+    )
+    .replace(/[Ａ-Ｆａ-ｆ]/g, (letter) =>
+      String.fromCharCode(letter.charCodeAt(0) - 0xfee0),
+    )
+    .toUpperCase()
+    .replace(/[\s-]/g, "")
+    .slice(0, 40);
+}
+
 export function linkInvitation(search: string) {
   const values = new URLSearchParams(search).getAll("pin");
   const codes = new Set(
@@ -52,8 +67,6 @@ export function parseInvitation(raw: string) {
   return {
     code: codes.size === 1 ? [...codes][0] : digits,
     conflict: codes.size > 1,
-    friend: /^(?:(?:studyduel[·:]?)?(?:your)?friendcode:?)?[a-f0-9]{10}$/i.test(
-      digits,
-    ),
+    friend: /^[A-F0-9]{10}$/.test(friendCodeInput(text)),
   };
 }

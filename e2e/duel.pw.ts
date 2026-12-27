@@ -1995,7 +1995,12 @@ test("casual live duel invites a friend and online mode isolates the game server
   await field.fill(await page.locator(".friendBody p strong").innerText());
   await expect(field).toHaveAccessibleDescription(/your code/);
   await expect(addFriend).toBeDisabled();
-  await field.fill("Friend code: " + friendCode);
+  await field.fill(
+    "Study Duel · Friend code： " +
+      friendCode.slice(0, 5) +
+      "‑" +
+      friendCode.slice(5),
+  );
   await expect(field).toHaveValue(friendCode);
   await expect(addFriend).toBeEnabled();
   await field.fill(
