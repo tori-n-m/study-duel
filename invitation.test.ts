@@ -78,3 +78,21 @@ it("keeps conflicting friend codes invalid", () => {
     /^[A-F0-9]{10}$/,
   );
 });
+
+it.each(["००१२३४", "০০১২৩৪", "๐๐๑๒๓๔", "𝟢𝟢𝟣𝟤𝟥𝟦"])(
+  "normalizes mobile decimal digits across join and friend flows in %s",
+  (digits) => {
+    expect(parseInvitation("Game code： " + digits).code).toBe("001234");
+    expect(
+      linkInvitation("?pin=" + encodeURIComponent(digits) + "&pin=001234").code,
+    ).toBe("001234");
+    expect(friendCodeInput("AB" + digits + "CD")).toBe("AB001234CD");
+    expect(
+      parseInvitation("Game code: " + digits + " /join?pin=999999").conflict,
+    ).toBe(true);
+  },
+);
+it("does not treat superscripts or circled numbers as decimal game codes", () => {
+  expect(linkInvitation("?pin=①②③④⑤⑥").error).toContain("invalid");
+  expect(parseInvitation("Game code: ¹²³⁴⁵⁶").code).not.toMatch(/^[0-9]{6}$/);
+});

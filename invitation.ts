@@ -3,7 +3,16 @@
 function normalizeDigits(raw: string) {
   return raw
     .normalize("NFC")
-    .replace(/[０-９٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) % 16))
+    .replace(/\p{Decimal_Number}/gu, (digit) => {
+      if (digit <= "9") return digit;
+      // Unicode decimal digits come in ordered sets of ten. Several sets
+      // can be adjacent, including the mathematical digits outside the BMP.
+      const point = digit.codePointAt(0)!;
+      let start = point;
+      while (/\p{Decimal_Number}/u.test(String.fromCodePoint(start - 1)))
+        start--;
+      return String((point - start) % 10);
+    })
     .replace(/[\u00a0\u2007\u202f]/g, " ")
     .replace(/[\u2010-\u2013]/g, "-");
 }
@@ -48,7 +57,7 @@ export function parseInvitation(raw: string) {
   const codes = new Set(
     Array.from(
       text.matchAll(
-        /\bgame[ \t]+(?:code|pin)\b\*{0,2}\s*(?:is\b\s*)?(?:[:#-]\s*)?(?:\*{1,2}\s*)?(\d{3}[ -]?\d{3})(?![\w-])/gi,
+        /\bgame[ \t]+(?:code|pin)\b\*{0,2}\s*(?:is\b\s*)?(?:[:：#-]\s*)?(?:\*{1,2}\s*)?(\d{3}[ -]?\d{3})(?![\w-])/gi,
       ),
       (match) => match[1].replace(/[ -]/g, ""),
     ),
