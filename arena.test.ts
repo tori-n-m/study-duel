@@ -189,10 +189,16 @@ it("keeps rematches opt-in, idempotent and separate from the earlier result", ()
   expect(act("c", "rematch", 100002)).toHaveProperty("error");
   expect(act("b", "rematch", 100002)).toHaveProperty("error");
   const { nextRoom } = act("a", "rematch", 100003);
-  expect(nextRoom).toBeTruthy();
+  expect.assert(nextRoom);
   expect(act("a", "rematch", 100004)).toMatchObject({ nextRoom });
   expect(game.current("b", 100005)).toBeUndefined();
+  const invite = db.prepare("INSERT INTO invitations VALUES('a',?,?)");
+  invite.run("b", nextRoom);
+  invite.run("c", nextRoom);
   expect(act("b", "rematch", 100006)).toMatchObject({ nextRoom });
+  expect(
+    db.prepare("SELECT recipient FROM invitations WHERE room=?").all(nextRoom),
+  ).toEqual([{ recipient: "c" }]);
   const start = request.parse({ action: "start", code: nextRoom });
   expect(game.play("a", start, 100007)).toHaveProperty("error");
   game.play("b", request.parse({ action: "ready", code: nextRoom }), 100008);

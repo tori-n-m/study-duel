@@ -350,8 +350,7 @@ export function arena(
         }
         if (next.players.length >= (next.duel ? 2 : 16))
           return { error: "The rematch is full." };
-        next.players.push(player);
-        save(next);
+        joinLobby(next, player);
         return { nextRoom: next.code };
       }
       const waiting = r.phase === "waiting";
