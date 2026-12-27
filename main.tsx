@@ -1,3 +1,4 @@
+import { duelRatingReason } from "./roundSummary";
 import { useFavorites } from "./useFavorites";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
@@ -93,6 +94,7 @@ type Game = {
   delta?: number;
   streak?: number;
   opponentScore?: number;
+  rating?: { before: number; after: number; opponent: number };
 };
 const match = location.hash.slice(1);
 const shareToken = match.startsWith("deck/") ? match.slice(5) : null;
@@ -1287,6 +1289,21 @@ function App() {
                 <h1>{g.score} / 7</h1>
                 {(!g.ranked || g.delta !== undefined) && (
                   <ResultDownload name={user!.name} game={g} />
+                )}
+                {g.rating && g.opponentScore !== undefined && (
+                  <details className="ratingBreakdown">
+                    <summary>
+                      Your Elo · {g.rating.before} → {g.rating.after}
+                    </summary>
+                    <p>Opponent rating · {g.rating.opponent} Elo</p>
+                    <p>
+                      {duelRatingReason(
+                        g.rating.before,
+                        g.rating.opponent,
+                        g.score - g.opponentScore,
+                      )}
+                    </p>
+                  </details>
                 )}
                 {g.delta !== undefined ? (
                   <p>

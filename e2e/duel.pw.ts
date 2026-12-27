@@ -94,11 +94,13 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(other.getByText("Question 1 of 7")).toBeVisible();
   expect(joins).toBe(1);
   expect(await round(other, "Hard")).toEqual(prompts);
-  await expect(other.getByText(/Elo ·/)).toBeVisible();
+  await expect(other.getByText(/Elo · .*win streak/)).toBeVisible();
   expect(await other.evaluate(() => document.documentElement.scrollWidth)).toBe(
     375,
   );
-  await expect(page.getByText(/Elo ·/)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/Elo · .*win streak/)).toBeVisible({
+    timeout: 15000,
+  });
   await expect(page.getByText(/Results update automatically/)).toHaveCount(0);
   await expect(page.getByText("1 of 7 learned")).toBeVisible();
   await page.reload();
@@ -215,6 +217,11 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   expect(card).toContain("Opponent");
   expect(card).not.toMatch(/playerone|playertwo/);
   await other.reload();
+  await other.locator(".ratingBreakdown summary").click();
+  await expect(other.locator(".ratingBreakdown")).toContainText(
+    "Opponent rating · 1000 Elo",
+  );
+  await expect(other.getByText(/You had equal ratings/)).toBeVisible();
   const privacy = other.getByLabel("Hide player names on card");
   await expect(privacy).toBeChecked();
   await other.getByText("Preview result card").click();

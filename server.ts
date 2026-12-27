@@ -679,6 +679,14 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
     questionLevel: current?.level,
     untimed: !!state.untimed,
     rival,
+    rating:
+      r.delta !== undefined
+        ? get(
+            "SELECT before,after,rival_rating AS opponent FROM ratings WHERE player=? AND match_id=?",
+            name,
+            m.id,
+          )
+        : undefined,
     opponentScore: r.delta !== undefined ? other.score : undefined,
     prompt: current?.prompt,
     choices: current?.choices,
