@@ -1657,7 +1657,27 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(earlierVisit.getByLabel("Nickname")).toBeVisible();
   await earlierVisit.getByLabel("Game code").fill("001");
   await phone.getByLabel("Game code").fill(pin);
+  let joinAttempts = 0;
+  await phone.route("**/api/phone", async (route) => {
+    const { action } = route.request().postDataJSON();
+    if (action === "enter") {
+      joinAttempts++;
+      const response = await route.fetch();
+      return route.fulfill({ response, status: 504, json: {} });
+    }
+    if (action === "resume") return route.abort();
+    return route.continue();
+  });
   await phone.getByText("Join game").click();
+  await expect(
+    phone.getByRole("button", { name: "Resume game" }),
+  ).toBeEnabled();
+  await expect(
+    phone.getByText("Game server temporarily unavailable."),
+  ).toHaveCount(0);
+  expect(joinAttempts).toBe(1);
+  await phone.unroute("**/api/phone");
+  await phone.getByRole("button", { name: "Resume game" }).click();
   await phone.getByText("Ready to play").click();
   await earlierVisit.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),

@@ -292,6 +292,7 @@ export function PhoneJoin() {
     window.addEventListener("online", reconnect, { once: true });
     return () => window.removeEventListener("online", reconnect);
   }, [unconfirmed, busy, random, player]);
+  const uncertainJoin = useRef("");
   async function enter(action: "enter" | "resume", nickname?: string) {
     lock("join");
     warn("");
@@ -313,6 +314,13 @@ export function PhoneJoin() {
         history.replaceState(null, "", destination);
       set(data);
     } catch (e) {
+      // Both the join response and its resume check can be lost. A full
+      // lobby must still be resumable by the player who filled its last seat.
+      if (action === "enter" && e instanceof TypeError) {
+        uncertainJoin.current = pin;
+        countFailures(0);
+        profileStatus("loading");
+      }
       if (action === "enter" || resumeByCode || e instanceof TypeError)
         warn((e as Error).message);
       if (
@@ -392,6 +400,9 @@ export function PhoneJoin() {
       .then((data) => {
         if (!active) return;
         remember(data);
+        if (uncertainJoin.current && data.resume === uncertainJoin.current)
+          warn("");
+        uncertainJoin.current = "";
         profileStatus("ready");
       })
       .catch((error) => {
