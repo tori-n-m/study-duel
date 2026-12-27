@@ -858,7 +858,15 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await page.reload();
   const warning = page.locator(".answerWarning");
   await expect(warning).toHaveText("Five seconds or less to answer.");
-  await page.locator(".choice").first().click();
+  // Another tab submitted an answer while the original tab was hidden.
+  const elsewhere = await page.request.post("/api/answer", {
+    data: { id, index: game.index, choice: 0 },
+  });
+  expect(elsewhere.ok()).toBe(true);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.locator(".choice").first()).toHaveClass(/wrong|right/);
   await expect(warning).toBeEmpty();
   await page.goto("/");
   await page

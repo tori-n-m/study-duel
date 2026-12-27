@@ -744,6 +744,49 @@ function App() {
     }, 100);
     return () => clearInterval(timer);
   }, [game]);
+  // Another tab can answer or advance while this one is hidden.
+  // Leave the local timer and focus alone if the question hasn't changed.
+  useEffect(() => {
+    if (!match || !game || game.invite || game.index >= 7 || busy || error)
+      return;
+    let disposed = false;
+    let reading = false;
+    const syncRound = async () => {
+      if (document.hidden || !navigator.onLine || pending.current || reading)
+        return;
+      reading = true;
+      try {
+        const latest: Game = await api("view", { id: match });
+        if (
+          disposed ||
+          pending.current ||
+          latest.invite ||
+          latest.rival === user?.name
+        )
+          return;
+        if (
+          latest.index > game.index ||
+          (latest.index === game.index && !game.feedback && latest.feedback)
+        ) {
+          T(Math.max(0, Math.ceil(latest.remaining / 1000)));
+          G(latest);
+          if (latest.delta !== undefined) {
+            const updated = await api("home");
+            if (updated?.user?.name === user?.name && updated) H(updated);
+          }
+        }
+      } catch {
+        // A background refresh failure must not interrupt play.
+      } finally {
+        reading = false;
+      }
+    };
+    document.addEventListener("visibilitychange", syncRound);
+    return () => {
+      disposed = true;
+      document.removeEventListener("visibilitychange", syncRound);
+    };
+  }, [game, busy, error, user?.name]);
   const waitingForRival =
     game?.ranked && game.index === 7 && game.delta === undefined;
   const [resultStatus, reportResult] = useState("");
