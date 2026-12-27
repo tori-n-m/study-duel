@@ -577,7 +577,14 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
         state.deckId,
         current.prompt,
       );
-    if (op === "answer" && state.deckId && r.feedback) {
+    // A timeout still costs the point but gives no evidence about which
+    // choice the player believed was correct.
+    if (
+      op === "answer" &&
+      state.deckId &&
+      r.feedback &&
+      r.feedback.choice >= 0
+    ) {
       // Pre-shuffle matches already use the deck ordering.
       const key = state.sourceKeys?.[r.index] ?? fingerprint(q);
       const previous = get(

@@ -372,9 +372,9 @@ function QuestionStats({
         Question statistics
       </summary>
       <p>
-        Practice and ranked answers across all players. Difficulty starts at
-        1000 and rises after misses. Questions below 25% accuracy after five
-        attempts are marked for review.
+        Practice and ranked answers across all players. New timeouts don’t count
+        as attempts. Difficulty starts at 1000 and rises after misses. Questions
+        below 25% accuracy after five attempts are marked for review.
       </p>
       <button
         type="button"

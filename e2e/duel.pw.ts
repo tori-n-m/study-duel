@@ -755,6 +755,29 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   const id = home.decks.find(
     (d: { title: string }) => d.title === "Shared glossary",
   ).id;
+  const play = async (op: string, data: object) => {
+    const response = await page.request.post("/api/" + op, { data });
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  };
+  const practice = await play("start", { deck: id, ranked: false });
+  const match = { id: practice.id };
+  await play("view", match);
+  const timeout = await play("answer", { ...match, index: 0, choice: -1 });
+  expect(timeout.score).toBe(0);
+  expect(timeout.feedback.correct).toBe(false);
+  await play("next", { ...match, index: 0 });
+  await play("answer", { ...match, index: 1, choice: 0 });
+  const stats = await play("questions", { id });
+  expect(
+    stats.filter((q: { attempts: number }) => q.attempts === 1),
+  ).toHaveLength(1);
+  expect(
+    stats.filter(
+      (q: { attempts: number; difficulty: number }) =>
+        q.attempts === 0 && q.difficulty === 1000,
+    ),
+  ).toHaveLength(6);
   for (const op of ["edit", "share", "revoke", "questions"]) {
     expect(
       (await guest.request.post("/api/" + op, { data: { id } })).status(),
