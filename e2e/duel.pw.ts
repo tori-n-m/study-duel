@@ -1755,6 +1755,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(dialog.getByRole("status")).toContainText(
     "2 / 16 joined · Everyone ready",
   );
+  const readySegments = dialog.locator('.projectReadiness [data-ready="true"]');
+  await expect(readySegments).toHaveCount(2);
   const projectedPlayers = dialog.getByRole("list", { name: "Lobby players" });
   await expect(projectedPlayers).toHaveCount(0);
   await dialog.getByText("Hide join details").click();
@@ -1786,6 +1788,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   expect(cancellation.slice(0, 2)).toEqual(["unready", "unready"]);
   await phone.unroute("**/api/phone");
   await expect(projectedPlayers.getByRole("listitem")).toHaveCount(1);
+  await expect(readySegments).toHaveCount(1);
+  await expect(dialog.getByRole("status")).toContainText("1 ready · 1 waiting");
   await expect(projectedPlayers.getByRole("listitem")).toContainText(
     /Sky#.*Waiting/,
   );

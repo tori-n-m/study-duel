@@ -50,6 +50,7 @@ export function InvitePhones({
   const waitingPlayers = room.players
     .slice(1)
     .filter((player) => !player.ready);
+  const readyCount = room.players.length - waitingPlayers.length;
   const [showNames, toggleNames] = useState(false);
   const [settings, update] = useState<Settings>();
   const secret = useRef<HTMLInputElement>(null);
@@ -316,11 +317,19 @@ export function InvitePhones({
                     {room.players.length} / {room.duel ? 2 : 16} joined ·{" "}
                     {room.players.length === 1
                       ? "Waiting for players"
-                      : room.players.slice(1).every((p) => p.ready)
+                      : !waitingPlayers.length
                         ? "Everyone ready"
-                        : 1 +
-                          room.players.slice(1).filter((p) => p.ready).length +
-                          " ready"}
+                        : readyCount +
+                          " ready · " +
+                          waitingPlayers.length +
+                          " waiting"}
+                    {room.players.length > 1 && (
+                      <div className="projectReadiness" aria-hidden="true">
+                        {room.players.map((_, index) => (
+                          <span key={index} data-ready={index < readyCount} />
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
                 {showNames && (
