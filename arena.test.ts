@@ -575,3 +575,27 @@ it.each(["b", "g"])(
     ).toMatchObject({ after: 1016, rival_rating: 989 });
   },
 );
+
+it("preserves a reversed friend request when either player acts on an old list", () => {
+  const { db } = setup();
+  const social = friends(db);
+  const a = social("a", { action: "list" }).code;
+  const b = social("b", { action: "list" }).code;
+  social("a", { action: "request", target: b });
+  social("b", { action: "accept", target: "a" });
+  social("a", { action: "remove", target: "b" });
+  social("b", { action: "request", target: a });
+  expect(social("b", { action: "remove", target: "a" }).error).toBeTruthy();
+  expect(
+    social("a", { action: "cancelRequest", target: "b" }).error,
+  ).toBeTruthy();
+  expect(
+    social("b", { action: "declineRequest", target: "a" }).error,
+  ).toBeTruthy();
+  expect(social("a", { action: "list" }).people).toMatchObject([
+    { name: "b", incoming: 1, accepted: 0 },
+  ]);
+  expect(social("a", { action: "declineRequest", target: "b" }).people).toEqual(
+    [],
+  );
+});

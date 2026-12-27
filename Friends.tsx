@@ -151,7 +151,8 @@ export function Friends({
               accept: "Friend added",
               dismiss: "Invite dismissed",
               remove: "Friend removed",
-              cancelRequest: "Request closed",
+              cancelRequest: "Request canceled",
+              declineRequest: "Request declined",
             } as Record<string, string>
           )[action],
         );
@@ -546,7 +547,11 @@ export function Friends({
                   aria-description={p.name}
                   disabled={busy}
                   onClick={() => {
-                    if (!p.accepted) return void run("cancelRequest", p.name);
+                    if (!p.accepted)
+                      return void run(
+                        p.incoming ? "declineRequest" : "cancelRequest",
+                        p.name,
+                      );
                     if (
                       window.confirm(
                         "Remove " +
