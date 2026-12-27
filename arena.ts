@@ -585,7 +585,8 @@ export function arena(
     return db
       .prepare(
         `SELECT ${finishColumns}, a.code AS internalCode, json_extract(a.state,'$.title') AS title,
-      json_extract(a.state,'$.duel') AS duel, r.before, r.after, r.finished
+      json_extract(a.state,'$.duel') AS duel, json_extract(a.state,'$.level') AS level,
+      r.rival_rating AS rivalRating, r.before, r.after, r.finished
       FROM ratings r JOIN rooms a ON a.code=r.match_id
       WHERE r.player=? ORDER BY r.rowid DESC LIMIT 5`,
       )

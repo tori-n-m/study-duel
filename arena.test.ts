@@ -507,6 +507,8 @@ it("shows only the signed-in player's live Elo history, newest five first", () =
       tied: 0,
       title: "Test",
       duel: null,
+      level: "Mixed",
+      rivalRating: 1000,
       before: 1000,
       after: 1016,
       finished: 16000,

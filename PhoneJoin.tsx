@@ -114,6 +114,8 @@ export function PhoneJoin() {
     recent?: string;
     history?: {
       reviewPin?: string;
+      level?: string;
+      rivalRating?: number;
       place?: number;
       entrants?: number;
       tied?: number;
@@ -546,6 +548,23 @@ export function PhoneJoin() {
                             : ""}{" "}
                           · {game.before} → {game.after} Elo
                         </small>
+                        {(game.level || game.rivalRating != null) && (
+                          <small>
+                            {[
+                              game.level,
+                              game.rivalRating == null
+                                ? ""
+                                : (game.duel
+                                    ? "Opponent"
+                                    : "Opponent average") +
+                                  " · " +
+                                  game.rivalRating +
+                                  " Elo",
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </small>
+                        )}
                         {game.reviewPin && (
                           <a
                             className="inline-block py-2 font-bold underline"

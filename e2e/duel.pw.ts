@@ -2753,6 +2753,8 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                   before: 992,
                   after: 1004,
                   finished: 1700000600000,
+                  level: "Hard",
+                  rivalRating: 1330,
                   reviewPin: "234567",
                   place: 1,
                   entrants: 2,
@@ -2764,6 +2766,8 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                   before: 1000,
                   after: 992,
                   finished: 1700000000000,
+                  level: "Mixed",
+                  rivalRating: 1090,
                 },
               ],
             }
@@ -2817,6 +2821,10 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   const history = page.locator(".phoneRatings");
   await history.getByText("Recent competitive games").click();
   await expect(history.locator("summary")).toContainText("+4 Elo");
+  await expect(history.locator("li")).toContainText([
+    "Hard · Opponent · 1330 Elo",
+    "Mixed · Opponent average · 1090 Elo",
+  ]);
   await expect(history.getByRole("link")).toHaveCount(1);
   await expect(
     history.getByRole("link", { name: /Review Algebra duel/ }),
