@@ -328,14 +328,7 @@ export function PhoneJoin() {
     }
   }
   useEffect(() => {
-    if (
-      player ||
-      busy ||
-      unconfirmed ||
-      !profile.name ||
-      profileState !== "ready"
-    )
-      return;
+    if (player || busy || unconfirmed || profileState !== "ready") return;
     // A different tab may have joined or finished a game while this one slept.
     let active = true;
     let pending = false;
@@ -344,7 +337,14 @@ export function PhoneJoin() {
       pending = true;
       try {
         const latest = await post("phone", { action: "profile" });
-        if (!active || latest.name !== profile.name) return;
+        // A first visit in another tab can establish the shared guest cookie.
+        // Keep a known identity intact if a background response is incomplete.
+        if (
+          !active ||
+          !latest.name ||
+          (profile.name && latest.name !== profile.name)
+        )
+          return;
         remember(latest);
         if (latest.resume) {
           chooseRandom(false);

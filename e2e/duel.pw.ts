@@ -1513,9 +1513,10 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(projectedStart).toBeDisabled();
   await expect(dialog.getByRole("status")).toContainText("1 / 16 joined");
   const url = "http://127.0.0.1:5300/join";
-  const phone = await browser.newPage({
+  const phoneContext = await browser.newContext({
     viewport: { width: 360, height: 740 },
   });
+  const phone = await phoneContext.newPage();
   await phone.goto(url + "?pin=123456&pin=654321");
   await expect(phone.getByRole("alert")).toContainText("different game codes");
   await expect(phone.getByLabel("Game code")).toHaveValue("");
@@ -1610,9 +1611,24 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(nickname).toHaveAttribute("aria-invalid", "false");
   await phone.getByText("Join game").click();
   await expect(phone.getByRole("alert")).toContainText("Check");
+  const earlierVisit = await phone.context().newPage();
+  await earlierVisit.goto(url);
+  await expect(earlierVisit.getByLabel("Nickname")).toBeVisible();
+  await earlierVisit.getByLabel("Game code").fill("001");
   await phone.getByLabel("Game code").fill(pin);
   await phone.getByText("Join game").click();
   await phone.getByText("Ready to play").click();
+  await earlierVisit.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(earlierVisit.getByText(/Playing as Sky/)).toBeVisible();
+  await expect(earlierVisit.getByLabel("Nickname")).toHaveCount(0);
+  await expect(earlierVisit.getByLabel("Game code")).toHaveValue("001");
+  await expect(earlierVisit.locator(".resumeKnockout")).toHaveAttribute(
+    "href",
+    "/join?pin=" + pin,
+  );
+  await earlierVisit.close();
   await expect(phone.getByText("Ready · Cancel")).toBeVisible();
   await expect(dialog.getByRole("status")).toContainText(
     "2 / 16 joined · Everyone ready",
@@ -1797,7 +1813,7 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.locator(".choice").first().click();
   await expect(phone.locator(".answerProgress")).toHaveCount(0);
   await expect(phone.locator("[data-correct=true]")).toHaveCount(1);
-  await phone.close();
+  await phoneContext.close();
   await second.close();
 });
 
