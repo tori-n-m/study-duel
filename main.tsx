@@ -6,7 +6,7 @@ import { PhoneJoin } from "./PhoneJoin";
 import { Review, type ReviewItem } from "./Review";
 import { Arena, MatchHelp } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
-import { RatingHistory } from "./RatingHistory";
+import { DuelEstimate, RatingHistory } from "./RatingHistory";
 import { Library, DeckBanner, type LibraryPosition } from "./Library";
 import { ResultDownload } from "./ResultDownload";
 import { createRoot } from "react-dom/client";
@@ -53,7 +53,7 @@ type Home = {
     title: string;
     active: number;
   };
-  user?: { name: string; rating: number; streak: number };
+  user?: { name: string; rating: number; streak: number; games: number };
   ai: boolean;
   decks: Listing[];
   matches: {
@@ -1523,6 +1523,11 @@ function App() {
                           <ArrowRight />
                         </button>
                       ))}
+                  {user && duel && !casual && !unconfirmed && (
+                    <div className="col-span-full text-sm">
+                      <DuelEstimate user={user} />
+                    </div>
+                  )}
                   <MatchHelp casual={casual} />
                 </section>
               )}

@@ -1723,7 +1723,18 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.locator(".liveSetup")).toBeInViewport();
   await expect(page.locator(".ownPace")).toBeInViewport();
   await page.getByRole("button", { name: "Live duel", exact: true }).click();
+  const liveSetup = page.locator(".liveSetup");
+  const eloPreview = liveSetup.getByText("Preview your next duel’s Elo");
+  await eloPreview.click();
+  await expect(
+    liveSetup.getByText("Win +16 · Draw 0 · Loss -16 Elo"),
+  ).toBeVisible();
+  await liveSetup.getByLabel("Example opponent").selectOption("-200");
+  await expect(
+    liveSetup.getByText("Win +8 · Draw -8 · Loss -24 Elo"),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Casual", exact: true }).click();
+  await expect(eloPreview).toHaveCount(0);
   await expect(page.locator(".liveMode.random")).toContainText(
     "Casual · Duel · Mixed",
   );
