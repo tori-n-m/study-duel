@@ -1762,6 +1762,7 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(dialog).not.toContainText(pin);
   await expect(dialog).not.toContainText(url);
   await expect(dialog.getByRole("status")).toContainText("Everyone ready");
+  await expect(dialog.getByRole("timer")).toHaveText(/Lobby closes in \d+ min/);
   await dialog.getByText("Show player names").click();
   await expect(projectedPlayers.getByRole("listitem")).toHaveCount(2);
   await expect(projectedPlayers.getByRole("listitem").last()).toContainText(

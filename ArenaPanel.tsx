@@ -414,6 +414,8 @@ export function Arena({
     remaining <= 60000
       ? Math.ceil(remaining / 1000) + "s"
       : Math.ceil(remaining / 60000) + " min";
+  const lobbyCountdown =
+    remaining > 0 ? "Lobby closes in " + lobbyTime : "Checking lobby status…";
   const pendingPlayers = waiting
     ? room.players.slice(1).filter((p) => !p.ready)
     : [];
@@ -716,6 +718,8 @@ export function Arena({
                         <InvitePhones
                           start={startGame}
                           canStart={canStart}
+                          countdown={lobbyCountdown}
+                          urgent={remaining <= 60000}
                           room={room}
                           api={api}
                           code={code}
@@ -723,6 +727,8 @@ export function Arena({
                         <InvitePhones
                           start={startGame}
                           canStart={canStart}
+                          countdown={lobbyCountdown}
+                          urgent={remaining <= 60000}
                           room={room}
                           online
                           api={api}
@@ -1143,9 +1149,7 @@ export function Arena({
                       data-urgent={remaining <= 60000}
                     >
                       <Timer size={15} aria-hidden="true" />
-                      {remaining > 0
-                        ? "Lobby closes in " + lobbyTime
-                        : "Checking lobby status…"}
+                      {lobbyCountdown}
                     </p>
                     <span role="status" className="sr-only">
                       {!remaining

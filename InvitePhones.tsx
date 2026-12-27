@@ -27,6 +27,8 @@ type Settings = { configured: boolean; canSave: boolean };
 export function InvitePhones({
   start,
   canStart,
+  countdown,
+  urgent,
   code,
   online = false,
   room,
@@ -35,6 +37,8 @@ export function InvitePhones({
   code: string;
   start: () => void;
   canStart: boolean;
+  countdown: string;
+  urgent: boolean;
   online?: boolean;
   room: LobbyInfo & {
     players: { name: string; ready: boolean; readyExpired?: boolean }[];
@@ -280,7 +284,16 @@ export function InvitePhones({
               <div className="projectRules">
                 {room.casual ? "Casual" : "Competitive"}{" "}
                 {room.duel ? "duel" : "Knockout"} · {room.level} ·{" "}
-                {online ? "Any network" : "Same Wi-Fi"}
+                {online ? "Any network" : "Same Wi-Fi"} ·{" "}
+                <span
+                  role="timer"
+                  className={urgent ? "text-rose-700" : undefined}
+                >
+                  {countdown}
+                </span>
+                <span className="sr-only" aria-live="polite">
+                  {urgent ? "One minute or less to start the game." : ""}
+                </span>
               </div>
               <div className={showNames ? "projectSplit" : undefined}>
                 <div>
