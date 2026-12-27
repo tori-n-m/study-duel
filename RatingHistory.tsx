@@ -55,6 +55,7 @@ type Report = {
     entrants?: number;
     roomCode?: string;
     duel?: number;
+    level?: string;
     rivalRating: number;
     rival: string;
     score: number;
@@ -62,6 +63,23 @@ type Report = {
     finished: number;
   }[];
 };
+export function MatchContext({
+  game,
+}: {
+  game: { level?: string; duel?: number; rivalRating?: number };
+}) {
+  const { level, duel, rivalRating } = game;
+  const opponent =
+    rivalRating == null
+      ? ""
+      : (duel ? "Opponent" : "Opponent average") + " · " + rivalRating + " Elo";
+  if (!level && !opponent) return null;
+  return (
+    <small className="block">
+      {[level, opponent].filter(Boolean).join(" · ")}
+    </small>
+  );
+}
 export function DuelEstimate({
   user,
 }: {
@@ -248,6 +266,13 @@ export function RatingHistory({
                               </>
                             )}
                           </div>
+                          {row.place ? (
+                            <MatchContext game={row} />
+                          ) : (
+                            row.level && (
+                              <small className="block">{row.level}</small>
+                            )
+                          )}
                           <time dateTime={new Date(row.finished).toISOString()}>
                             {new Date(row.finished).toLocaleString(undefined, {
                               dateStyle: "medium",

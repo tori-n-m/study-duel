@@ -1,5 +1,5 @@
 import { useFavorites } from "./useFavorites";
-import { DuelEstimate, useHistorySubject } from "./RatingHistory";
+import { DuelEstimate, MatchContext, useHistorySubject } from "./RatingHistory";
 import { friendCodeInput, linkInvitation, parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
@@ -548,23 +548,7 @@ export function PhoneJoin() {
                             : ""}{" "}
                           · {game.before} → {game.after} Elo
                         </small>
-                        {(game.level || game.rivalRating != null) && (
-                          <small>
-                            {[
-                              game.level,
-                              game.rivalRating == null
-                                ? ""
-                                : (game.duel
-                                    ? "Opponent"
-                                    : "Opponent average") +
-                                  " · " +
-                                  game.rivalRating +
-                                  " Elo",
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </small>
-                        )}
+                        <MatchContext game={game} />
                         {game.reviewPin && (
                           <a
                             className="inline-block py-2 font-bold underline"

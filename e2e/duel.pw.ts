@@ -275,6 +275,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
       {
         ...report.history[0],
         title: "Calculus",
+        level: "Hard",
+        rivalRating: 1100,
         place: 1,
         entrants: 2,
         duel: 1,
@@ -294,6 +296,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await route.fulfill({ json: report });
   });
   await page.getByRole("button", { name: /Rating history/ }).click();
+  await expect(ratings.getByText("Hard · Opponent · 1100 Elo")).toBeVisible();
   const formats = ratings.getByLabel("Filter competitive results");
   const subjectFilter = ratings.getByLabel("Filter results by subject");
   await subjectFilter.selectOption("Physics");
@@ -1329,6 +1332,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   const resultURL = guest.url();
   await guest.goto("/");
   await guest.getByRole("button", { name: /Rating history/ }).click();
+  await expect(guest.locator(".rankEntry")).toContainText(
+    /(Mixed|Easy|Medium|Hard) · Opponent average · 1000 Elo/,
+  );
   await guest.getByRole("link", { name: "Review Knockout" }).click();
   await expect(guest).toHaveURL(resultURL);
   const answers = await guest.request.post("/api/arena", {
