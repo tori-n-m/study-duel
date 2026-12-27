@@ -1069,6 +1069,16 @@ test("mobile course filters and distinct popularity", async ({
     password: "example-only",
     register: true,
   });
+  const inactive = await post("start", { deck: "Biology", ranked: false });
+  await post("view", { id: inactive.id });
+  for (let index = 0; index < 7; index++) {
+    await post("answer", { id: inactive.id, index, choice: -1 });
+    await post("next", { id: inactive.id, index });
+  }
+  const afterTimeouts = await post("home", {});
+  expect(
+    afterTimeouts.decks.find((d: { id: string }) => d.id === "Biology").players,
+  ).toBe(0);
   const prompts = new Set<string>();
   for (let attempt = 0; attempt < 3; attempt++) {
     const { id } = await post("start", { deck: "Biology", ranked: false });

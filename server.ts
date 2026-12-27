@@ -194,6 +194,9 @@ SELECT deck, count(*) AS players FROM (
   SELECT json_extract(m.state,'$.deckId') AS deck,r.key AS player
   FROM matches m,json_each(m.state,'$.rounds') r
   WHERE json_extract(r.value,'$.index')=7
+  -- Older rounds predate saved choices. Keep their existing participation.
+  AND (json_extract(r.value,'$.picks') IS NULL OR
+       EXISTS(SELECT 1 FROM json_each(r.value,'$.picks') pick WHERE pick.value>=0))
   UNION
   SELECT json_extract(a.state,'$.deck'),json_extract(p.value,'$.name')
   FROM rooms a,json_each(a.state,'$.players') p
