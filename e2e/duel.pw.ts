@@ -2738,6 +2738,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                   title: "Algebra",
                   level: "Easy",
                   room: "654321",
+                  matchmaking: "paused",
                   duel: 1,
                   casual: 1,
                 },
@@ -2769,7 +2770,10 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(page.getByText(/Leave your current lobby/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Dismiss invitation from Sam" }),
-  ).toHaveAccessibleDescription("Algebra · Easy · Casual duel · No Elo change");
+  ).toHaveAccessibleDescription(
+    "Algebra · Easy · Casual duel · No Elo change · Random search paused",
+  );
+  await expect(page.getByText("Random search paused")).toBeVisible();
   await expect(page.getByRole("link", { name: /Casual duel/ })).toHaveCount(0);
   await expect(page.locator('a[href="/join?pin=123456"]')).toBeVisible();
   const history = page.locator(".phoneRatings");

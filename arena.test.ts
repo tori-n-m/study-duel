@@ -627,3 +627,28 @@ it.each([true, false])(
     expect(game.play("c", queue, 9).code).toBe(code);
   },
 );
+
+it("reports matchmaking changes on pending friend invitations", () => {
+  const { game, db, act } = setup();
+  act("a", "leave");
+  act("b", "leave");
+  const social = friends(db);
+  social("a", {
+    action: "request",
+    target: social("b", { action: "list" }).code,
+  });
+  social("b", { action: "accept", target: "a" });
+  const { code } = game.play(
+    "a",
+    request.parse({ action: "random", deck: "x" }),
+    Date.now() - 20000,
+  );
+  social("a", { action: "invite", target: "b", room: code });
+  const status = () =>
+    social("b", { action: "list" }).invites?.[0]?.matchmaking;
+  expect(status()).toBe("idle");
+  game.play("a", request.parse({ action: "view", code }));
+  expect(status()).toBe("active");
+  game.play("a", request.parse({ action: "pauseSearch", code }));
+  expect(status()).toBe("paused");
+});

@@ -7,6 +7,7 @@ type Social = {
   people: { name: string; accepted: number; incoming: number }[];
   invites: {
     sender: string;
+    matchmaking?: "active" | "paused" | "idle" | null;
     occupancy?: number;
     deadline?: number;
     room: string;
@@ -382,6 +383,13 @@ export function Friends({
                 (i.casual ? "Casual" : "Competitive") +
                 (i.duel ? " duel" : " Knockout");
               const stakes = i.casual ? "No Elo change" : "Elo at stake";
+              const searchStatus = i.matchmaking
+                ? {
+                    active: "Random search active",
+                    paused: "Random search paused",
+                    idle: "Random search waiting for host",
+                  }[i.matchmaking]
+                : "";
               const capacityInfo = [
                 i.occupancy
                   ? spots + (spots === 1 ? " spot left" : " spots left")
@@ -404,6 +412,9 @@ export function Friends({
                   <span className="block font-semibold">
                     {format} · {stakes}
                   </span>
+                  {searchStatus && (
+                    <small className="block">{searchStatus}</small>
+                  )}
                   {capacityInfo && (
                     <small className="block">{capacityInfo}</small>
                   )}
@@ -424,9 +435,15 @@ export function Friends({
                   <button
                     type="button"
                     aria-label={"Dismiss invitation from " + i.sender}
-                    aria-description={[i.title, i.level, format, stakes].join(
-                      " · ",
-                    )}
+                    aria-description={[
+                      i.title,
+                      i.level,
+                      format,
+                      stakes,
+                      searchStatus,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                     disabled={busy}
                     onClick={() => run("dismiss", "", i.room)}
                   >
