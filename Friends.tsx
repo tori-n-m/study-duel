@@ -353,12 +353,11 @@ export function Friends({
             )}
             {data.invites.map((i) => {
               const spots = (i.duel ? 2 : 16) - (i.occupancy ?? 0);
-              const label = [
-                i.sender,
-                i.title,
-                i.level,
+              const format =
                 (i.casual ? "Casual" : "Competitive") +
-                  (i.duel ? " duel" : " Knockout"),
+                (i.duel ? " duel" : " Knockout");
+              const stakes = i.casual ? "No Elo change" : "Elo at stake";
+              const capacityInfo = [
                 i.occupancy
                   ? spots + (spots === 1 ? " spot left" : " spots left")
                   : "",
@@ -372,13 +371,26 @@ export function Friends({
               ]
                 .filter(Boolean)
                 .join(" · ");
+              const label = (
+                <>
+                  <b className="block">
+                    {i.sender} · {i.title} · {i.level}
+                  </b>
+                  <span className="block font-semibold">
+                    {format} · {stakes}
+                  </span>
+                  {capacityInfo && (
+                    <small className="block">{capacityInfo}</small>
+                  )}
+                </>
+              );
               return (
                 <div className="friendLine" key={i.room}>
                   {inLobby ? (
-                    <span>{label}</span>
+                    <span className="flex-1 min-w-32 break-words">{label}</span>
                   ) : (
                     <a
-                      className="underline"
+                      className="break-words underline"
                       href={(phone ? "/join?pin=" : "/?room=") + i.room}
                     >
                       {label}
@@ -387,6 +399,9 @@ export function Friends({
                   <button
                     type="button"
                     aria-label={"Dismiss invitation from " + i.sender}
+                    aria-description={[i.title, i.level, format, stakes].join(
+                      " · ",
+                    )}
                     disabled={busy}
                     onClick={() => run("dismiss", "", i.room)}
                   >

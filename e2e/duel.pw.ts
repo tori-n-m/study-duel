@@ -1959,6 +1959,7 @@ test("casual live duel invites a friend and online mode isolates the game server
   await page.unroute("**/api/friends");
   const inviteLink = guest.getByRole("link", { name: /Casual duel/ });
   await expect(inviteLink).toContainText("1 spot left · Closes at");
+  await expect(inviteLink).toContainText("Casual duel · No Elo change");
   await inviteLink.click();
   await expect(guest.getByText("Join duel")).toBeVisible();
   await expect(guest.getByText("Join duel")).toHaveAccessibleDescription(
@@ -2513,7 +2514,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(page.getByText(/Leave your current lobby/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Dismiss invitation from Sam" }),
-  ).toBeVisible();
+  ).toHaveAccessibleDescription("Algebra · Easy · Casual duel · No Elo change");
   await expect(page.getByRole("link", { name: /Casual duel/ })).toHaveCount(0);
   await expect(page.locator('a[href="/join?pin=123456"]')).toBeVisible();
   const history = page.locator(".phoneRatings");
