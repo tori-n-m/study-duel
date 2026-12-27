@@ -1372,7 +1372,16 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   const order = await options.allTextContents();
   expect(order).not.toEqual(batch[0].choices);
   expect([...order].sort()).toEqual([...batch[0].choices].sort());
-  await guest.keyboard.press(order[0] === batch[0].answer ? "2" : "1");
+  await expect(options.first()).toHaveAccessibleDescription("Press A or 1");
+  const wrongIndex = order[0] === batch[0].answer ? 1 : 0;
+  await guest.keyboard.press(String(wrongIndex + 1));
+  await expect(panel.locator(".choice[aria-keyshortcuts]")).toHaveCount(0);
+  await expect(options.nth(wrongIndex)).toHaveAccessibleDescription(
+    "Your answer was incorrect",
+  );
+  await expect(panel.getByRole("status")).toContainText(
+    "You chose " + "AB"[wrongIndex] + " · " + order[wrongIndex],
+  );
   await expect(panel.locator('[data-wrong="true"]')).toHaveCount(1);
   await expect(panel.locator('[data-correct="true"]')).toHaveText(
     batch[0].answer,

@@ -371,7 +371,7 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
           <h3 tabIndex={-1} key={index} ref={focusQuestion}>
             Practice {index + 1} of {batch.length} · {card.prompt}
           </h3>
-          <small>Choose with A–D or 1–4</small>
+          {pick === undefined && <small>Choose with A–D or 1–4</small>}
           {card.choices.map((choice, i) => (
             <button
               key={choice}
@@ -379,7 +379,18 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
               disabled={pick !== undefined}
               aria-pressed={pick === choice}
               aria-label={choice}
-              aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
+              aria-keyshortcuts={
+                pick === undefined ? "ABCD"[i] + " " + (i + 1) : undefined
+              }
+              aria-description={
+                pick === undefined
+                  ? "Press " + "ABCD"[i] + " or " + (i + 1)
+                  : choice === card.answer
+                    ? "Correct answer"
+                    : choice === pick
+                      ? "Your answer was incorrect"
+                      : undefined
+              }
               data-letter={"ABCD"[i]}
               data-correct={pick !== undefined && choice === card.answer}
               data-wrong={pick === choice && choice !== card.answer}
@@ -388,9 +399,14 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
               {choice}
             </button>
           ))}
-          <div role="status">
+          <div role="status" aria-atomic="true">
             {pick !== undefined && (
               <>
+                {pick !== card.answer && (
+                  <span className="block">
+                    You chose {"ABCD"[card.choices.indexOf(pick)]} · {pick}
+                  </span>
+                )}
                 <strong>
                   {pick === card.answer
                     ? "Correct"
