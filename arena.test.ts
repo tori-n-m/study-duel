@@ -746,3 +746,23 @@ it.each([true, false])(
     expect(game.play("e", queue, 7).code).toBe(first);
   },
 );
+
+it.each([false, true])(
+  "uses individual rating gaps to break average ties only in competitive Knockout (casual=%s)",
+  (casual) => {
+    const { game, act, db } = setup();
+    act("a", "leave");
+    act("b", "leave");
+    db.exec(
+      "UPDATE users SET rating=600 WHERE name='a'; UPDATE users SET rating=1400 WHERE name='b'; INSERT INTO users VALUES('d',1000,0,0),('e',1000,0,0)",
+    );
+    const queue = request.parse({ action: "random", deck: "x", casual });
+    const first = game.play("a", queue, 1).code;
+    game.play("b", queue, 2);
+    game.play("a", request.parse({ action: "pauseSearch", code: first }), 3);
+    const second = game.play("c", queue, 4).code;
+    game.play("d", queue, 5);
+    game.play("a", request.parse({ action: "resumeSearch", code: first }), 6);
+    expect(game.play("e", queue, 7).code).toBe(casual ? first : second);
+  },
+);

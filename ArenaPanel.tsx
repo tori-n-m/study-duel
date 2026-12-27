@@ -65,7 +65,7 @@ export function MatchHelp({ casual }: { casual: boolean }) {
         format and stakes.{" "}
         {casual
           ? "Casual games ignore ratings and leave your Elo unchanged."
-          : "If several competitive lobbies match, we favor the one closest to your Elo on average."}
+          : "If several competitive lobbies match, we favor the one closest to your Elo on average. If averages are equally close, we favor opponents whose individual ratings are closer to yours."}
       </p>
       <p>
         Among equally good matches, we prioritize solo hosts, then older

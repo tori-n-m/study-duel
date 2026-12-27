@@ -283,18 +283,31 @@ export function arena(
                   .map((row) => [String(row.name), Number(row.rating)]),
               );
               const target = ratings.get(name) ?? 1000;
-              const gap = (room: Room) =>
-                Math.abs(
-                  target -
-                    room.players.reduce(
-                      (sum, p) => sum + (ratings.get(p.name) ?? 1000),
-                      0,
-                    ) /
-                      room.players.length,
-                );
-              match = candidates.reduce((best, room) =>
-                gap(room) < gap(best) ? room : best,
-              );
+              // An even average can hide a room of very mismatched opponents.
+              // Compare individual distances only when the average gaps tie.
+              const fit = (room: Room) => {
+                let sum = 0,
+                  distance = 0;
+                for (const player of room.players) {
+                  const difference =
+                    (ratings.get(player.name) ?? 1000) - target;
+                  sum += difference;
+                  distance += Math.abs(difference);
+                }
+                return {
+                  room,
+                  gap: Math.abs(sum) / room.players.length,
+                  distance: distance / room.players.length,
+                };
+              };
+              match = candidates
+                .map(fit)
+                .reduce((best, next) =>
+                  next.gap < best.gap ||
+                  (next.gap === best.gap && next.distance < best.distance)
+                    ? next
+                    : best,
+                ).room;
             }
             joinLobby(match, player);
             return { code: match.code };
