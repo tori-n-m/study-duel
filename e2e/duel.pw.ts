@@ -1329,6 +1329,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   expect(png.suggestedFilename()).toBe("study-duel.png");
   expect(await png.failure()).toBeNull();
   await guest.locator(".ratingBreakdown summary").click();
+  await expect(guest.locator(".ratingBreakdown")).toContainText(
+    /Win streak after this game · [01]/,
+  );
   await expect(guest.locator(".relativeFinish")).toContainText(
     /1 ahead · 0 tied with you · 0 behind|0 ahead · 1 tied with you · 0 behind|0 ahead · 0 tied with you · 1 behind/,
   );

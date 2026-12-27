@@ -22,6 +22,7 @@ type Player = {
   picks?: Record<number, number>;
   readyUntil?: number;
   delta?: number;
+  streak?: number;
   place?: number;
 };
 type Room = {
@@ -155,13 +156,16 @@ export function arena(
         Math.round(totalRating / count),
         now,
       );
-      db.prepare(
-        "UPDATE users SET rating=rating+?,games=games+1,streak=CASE WHEN ? THEN streak+1 ELSE 0 END WHERE name=?",
-      ).run(
-        p.delta,
-        Number(p.place === 1 && rivals.every((q) => rank(q) < rank(p))),
-        p.name,
-      );
+      const updated = db
+        .prepare(
+          "UPDATE users SET rating=rating+?,games=games+1,streak=CASE WHEN ? THEN streak+1 ELSE 0 END WHERE name=? RETURNING streak",
+        )
+        .get(
+          p.delta,
+          Number(p.place === 1 && rivals.every((q) => rank(q) < rank(p))),
+          p.name,
+        );
+      p.streak = Number(updated!.streak);
     });
   }
   function ask(r: Room, time: number) {
@@ -531,7 +535,8 @@ export function arena(
         index: r.index,
         remaining: r.until - now,
         host: r.players[0].name,
-        players: r.players.map(({ pick, picks, readyUntil, ...p }) => ({
+        streak: me.streak,
+        players: r.players.map(({ pick, picks, readyUntil, streak, ...p }) => ({
           ready: (readyUntil ?? 0) > now,
           ...p,
           locked: pick !== undefined,

@@ -32,6 +32,7 @@ type State = {
   searchPaused?: boolean;
   searchIdle?: boolean;
   abandoned?: boolean;
+  streak?: number;
   rating?: { before: number; after: number; average: number };
   title: string;
   level: string;
@@ -795,6 +796,12 @@ export function Arena({
                       <summary>
                         Your Elo · {room.rating.before} → {room.rating.after}
                       </summary>
+                      {room.streak !== undefined && (
+                        <p>
+                          Win streak after this game · {room.streak}. Only an
+                          outright competitive win extends your streak.
+                        </p>
+                      )}
                       {!room.duel && me.place && (
                         <p className="relativeFinish">
                           Opponents · {me.place - 1} ahead · {draws} tied with

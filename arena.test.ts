@@ -46,6 +46,13 @@ it("locks one answer, hides keys, eliminates after three misses and settles just
     phase: "finished",
     players: [{ delta: 16 }, { lives: 0, delta: -16 }],
   });
+  db.exec("UPDATE users SET streak=8 WHERE name='a'");
+  const replay = act("a", "view", 17000);
+  expect(replay).toMatchObject({ streak: 1 });
+  expect(act("b", "view", 17000)).toMatchObject({ streak: 0 });
+  if ("players" in replay)
+    for (const player of replay.players ?? [])
+      expect(player).not.toHaveProperty("streak");
   arena(db).tick(999999);
   expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(2);
 });
