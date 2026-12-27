@@ -429,6 +429,10 @@ test("imports glossary text, edits a question and practices without rating chang
       await page.keyboard.press("Shift+2");
       await expect(panel.locator(".cardAnswer")).toBeFocused();
       await page.keyboard.press("1");
+      await panel.getByText("Undo last card (1)").click();
+      await expect(panel.getByText("Undo last card")).toHaveCount(0);
+      await expect(panel.locator("h3")).toHaveText(first);
+      await page.keyboard.press("1");
       continue;
     }
     if (i === 1) {
@@ -450,7 +454,12 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(panel.locator("h3")).toHaveText(first);
   await expect(panel.locator(".cardAnswer")).toBeFocused();
   await expect(panel.getByRole("progressbar")).toHaveAttribute("value", "6");
-  await expect(panel.getByText("Undo last card")).toHaveCount(0);
+  await panel.getByText("Undo last card (7)").click();
+  await expect(panel.getByRole("progressbar")).toHaveAttribute("value", "5");
+  await expect(panel.locator(".cardAnswer")).toBeFocused();
+  await panel.getByText("Got it").click();
+  await expect(panel.locator("h3")).toHaveText(first);
+  await panel.getByText("Show answer").click();
   await panel.getByText("Got it").click();
   await expect(panel.getByText("All 7 cards learned")).toBeFocused();
   await panel.getByText("Quiz repeated cards (1)").click();

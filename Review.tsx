@@ -492,10 +492,10 @@ function Flashcards({
   const [shown, reveal] = useState(false);
   const [turn, advance] = useState(0);
   const [difficult, flag] = useState<number[]>([]);
-  const [previous, remember] = useState<{
-    queue: ReviewItem[];
-    difficult: number[];
-  }>();
+  const [history, remember] = useState<
+    { queue: ReviewItem[]; difficult: number[] }[]
+  >([]);
+  const previous = history.at(-1);
   const [quiz, beginQuiz] = useState<ReviewItem[]>();
   const flagged = items.filter((item) => difficult.includes(item.number));
   const check = flagged.length ? flagged : items;
@@ -509,7 +509,8 @@ function Flashcards({
         card.prompt,
       ));
   function mark(again: boolean) {
-    remember({ queue, difficult });
+    // Repeated cards can cycle indefinitely. Retain the last 20 decisions.
+    remember((past) => [...past.slice(-19), { queue, difficult }]);
     if (again && !difficult.includes(card.number))
       flag([...difficult, card.number]);
     setQueue(again ? [...queue.slice(1), card] : queue.slice(1));
@@ -638,12 +639,12 @@ function Flashcards({
             onClick={() => {
               setQueue(previous.queue);
               flag(previous.difficult);
-              remember(undefined);
+              remember((past) => past.slice(0, -1));
               reveal(true);
               advance(turn + 1);
             }}
           >
-            Undo last card
+            Undo last card ({history.length})
           </button>
         )}
       </div>
