@@ -383,6 +383,10 @@ export function Arena({
   const gap = me && opponent ? me.score - opponent.score : 0;
   const left = room ? 7 - room.index - Number(review) : 0;
   const outlook = opponent ? duelOutlook(gap, left) : "";
+  const lobbyTime =
+    remaining <= 60000
+      ? Math.ceil(remaining / 1000) + "s"
+      : Math.ceil(remaining / 60000) + " min";
   const pendingPlayers = waiting
     ? room.players.slice(1).filter((p) => !p.ready)
     : [];
@@ -467,6 +471,29 @@ export function Arena({
             Retry
           </button>
           {resumeLink}
+        </div>
+      )}
+      {failures > 0 && waiting && me && (
+        <div className="reconnectState break-words">
+          <strong>Last lobby update · {room.title}</strong>
+          <p>
+            {room.casual
+              ? "Casual · No Elo change"
+              : "Competitive · Elo at stake"}{" "}
+            · {room.players.length} of {room.duel ? 2 : 16} joined
+          </p>
+          <p>
+            {room.host === name
+              ? "You were hosting. Check the roster before starting."
+              : me.ready
+                ? "You were ready. You may need to confirm again."
+                : "You hadn’t confirmed readiness yet."}
+          </p>
+          <span role="timer">
+            {remaining > 0
+              ? "Estimated lobby time left · " + lobbyTime
+              : "Checking lobby status…"}
+          </span>
         </div>
       )}
       {failures > 0 && room && me && (room.phase === "question" || review) && (
@@ -1047,10 +1074,7 @@ export function Arena({
                     >
                       <Timer size={15} aria-hidden="true" />
                       {remaining > 0
-                        ? "Lobby closes in " +
-                          (remaining <= 60000
-                            ? Math.ceil(remaining / 1000) + "s"
-                            : Math.ceil(remaining / 60000) + " min")
+                        ? "Lobby closes in " + lobbyTime
                         : "Checking lobby status…"}
                     </p>
                     <span role="status" className="sr-only">

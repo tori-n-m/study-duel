@@ -2264,7 +2264,15 @@ test("casual live duel invites a friend and online mode isolates the game server
     { times: 1 },
   );
   await expect(guest.getByText(/Reconnecting to the lobby/)).toBeVisible();
+  const lobbySnapshot = guest.locator(".reconnectState");
+  await expect(lobbySnapshot).toContainText(
+    "Casual · No Elo change · 2 of 2 joined",
+  );
+  await expect(lobbySnapshot.getByRole("timer")).toContainText(
+    "Estimated lobby time left",
+  );
   await expect(guest.getByText("Ready to play")).toBeVisible();
+  await expect(lobbySnapshot).toHaveCount(0);
   await guest.route("**/api/arena", (route) =>
     route.fulfill({ status: 400, json: { error: "Lobby expired." } }),
   );
