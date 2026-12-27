@@ -1929,7 +1929,12 @@ test("casual live duel invites a friend and online mode isolates the game server
   await extra.close();
   await online.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(online.getByLabel("Nickname")).toHaveValue("River");
-  await expect(online.locator(".lobbyPreview")).toContainText("1 of 2 players");
+  await expect(online.locator(".lobbyPreview")).toContainText(
+    "1 of 2 players · 1 spot left",
+  );
+  await expect(online.getByText("Join game")).toHaveAccessibleDescription(
+    /A spot opened/,
+  );
   await expect(online.getByText("Join game")).toBeEnabled();
   await online.getByText("Clear code").click();
   await expect(online.locator(".lobbyPreview")).toHaveCount(0);

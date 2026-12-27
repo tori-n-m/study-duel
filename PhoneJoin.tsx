@@ -88,6 +88,7 @@ export function PhoneJoin() {
   const [preview, showPreview] = useState<{
     pin: string;
     occupancy: number;
+    opened?: boolean;
     deadline?: number;
     capacity: number;
     title: string;
@@ -176,7 +177,14 @@ export function PhoneJoin() {
           if (!active) return;
           explainPreview("");
           setStalePin("");
-          showPreview({ ...data, pin });
+          showPreview((previous) => ({
+            ...data,
+            pin,
+            opened:
+              previous?.pin === pin &&
+              previous.occupancy >= previous.capacity &&
+              data.occupancy < data.capacity,
+          }));
           if (!document.hidden) timer = window.setTimeout(refresh, 10000);
         })
         .catch((error) => {
@@ -716,8 +724,21 @@ export function PhoneJoin() {
               <strong>{preview.title}</strong>
               <span>
                 {preview.occupancy} of {preview.capacity} players
-                {full ? " · Lobby full" : ""}
+                {full
+                  ? " · Lobby full"
+                  : !resumeByCode &&
+                      stalePin !== pin &&
+                      preview.occupancy < preview.capacity
+                    ? " · " +
+                      (preview.capacity - preview.occupancy) +
+                      (preview.capacity - preview.occupancy === 1
+                        ? " spot left"
+                        : " spots left")
+                    : ""}
               </span>
+              {preview.opened && !resumeByCode && stalePin !== pin && (
+                <strong>A spot opened. You can join now.</strong>
+              )}
               {preview.deadline && (
                 <small>
                   Lobby closes at{" "}
