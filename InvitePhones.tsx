@@ -14,6 +14,7 @@ function invitationText(room: LobbyInfo, url: string, pin: string) {
       (room.duel ? "duel" : "Knockout") +
       " · " +
       room.level,
+    room.casual ? "No Elo change" : "Elo at stake",
     url.startsWith("https://")
       ? "Join from anywhere"
       : "Join on the same Wi-Fi",
@@ -480,6 +481,13 @@ export function InviteCopy({
       <button
         type="button"
         className="block underline"
+        onClick={() => copyText(pin, "Game code copied")}
+      >
+        Copy game code
+      </button>
+      <button
+        type="button"
+        className="block underline"
         onClick={() => copyText(message, "Invitation copied")}
       >
         Copy address and code
@@ -493,7 +501,7 @@ export function InviteCopy({
       {manual && (
         <textarea
           className="w-full"
-          rows={manual === url ? 2 : 6}
+          rows={manual === pin ? 1 : manual === url ? 2 : 6}
           ref={fallback}
           aria-label="Invitation text"
           readOnly

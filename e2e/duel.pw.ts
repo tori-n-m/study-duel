@@ -1488,11 +1488,15 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await page.getByText("Copy join address").click();
   const fallback = page.getByLabel("Invitation text");
   await expect(fallback).toHaveValue("http://127.0.0.1:5300/join");
+  await page.getByRole("button", { name: "Copy game code" }).click();
+  await expect(fallback).toHaveValue(pin);
+  await expect(fallback).toHaveJSProperty("selectionEnd", 6);
   await page.getByText("Copy address and code").click();
   await expect(fallback).toBeFocused();
   const invitation = await fallback.inputValue();
   expect(invitation).toContain("Game code: " + pin);
   expect(invitation).toContain("Join on the same Wi-Fi");
+  expect(invitation).toContain("Elo at stake");
   await expect(fallback).toHaveJSProperty("selectionEnd", invitation.length);
   await page.getByText("Show large code").click();
   const dialog = page.getByRole("dialog", { name: "Join Study Duel" });
@@ -1856,6 +1860,7 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.getByText("Invitation copied")).toBeVisible();
   const message = await page.locator("body").getAttribute("data-invite");
   expect(message).toContain("Casual duel");
+  expect(message).toContain("No Elo change");
   expect(message).toContain("http://127.0.0.1:5301/join");
   expect(message).toContain("Game code: " + pin);
   const online = await browser.newPage();
