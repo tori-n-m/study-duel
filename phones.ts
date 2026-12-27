@@ -119,8 +119,9 @@ export function phoneRooms(
         const resume = active && availablePin(String(active.code));
         return res.json({
           name,
-          rating: db.prepare("SELECT rating FROM users WHERE name=?").get(name)
-            ?.rating,
+          ...db
+            .prepare("SELECT rating, games FROM users WHERE name=?")
+            .get(name),
           resume,
           recent,
           history: live.recentRatings(name, availablePin),

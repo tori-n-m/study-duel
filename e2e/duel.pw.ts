@@ -2201,11 +2201,18 @@ test("one shared join address routes two different live codes", async ({
       await expect(
         visitor.getByRole("button", { name: "Find competitive duel" }),
       ).toHaveAccessibleDescription(/Elo at stake/);
+      const estimate = visitor.getByText("Preview your next duel’s Elo");
+      await estimate.click();
+      await visitor.getByLabel("Example opponent").selectOption("200");
+      await expect(
+        visitor.getByText("Win +24 · Draw +8 · Loss -8 Elo"),
+      ).toBeVisible();
       await visitor.getByRole("button", { name: "Enter code" }).click();
       await visitor.getByRole("button", { name: "Random battle" }).click();
       await expect(
         visitor.getByRole("button", { name: "Find casual duel" }),
       ).toHaveAccessibleDescription(/No Elo change/);
+      await expect(estimate).toHaveCount(0);
       await visitor.getByRole("button", { name: "Enter code" }).click();
       await visitor.route("**/api/phone", async (route) => {
         if (route.request().postDataJSON()?.action !== "enter")

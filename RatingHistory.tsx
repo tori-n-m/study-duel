@@ -59,7 +59,11 @@ type Report = {
     finished: number;
   }[];
 };
-function DuelEstimate({ user }: { user: Report["user"] }) {
+export function DuelEstimate({
+  user,
+}: {
+  user: Pick<Report["user"], "rating" | "games">;
+}) {
   const [offset, setOffset] = useState(0);
   const opponent = user.rating + offset;
   const remaining = Math.max(0, initialGames - user.games);

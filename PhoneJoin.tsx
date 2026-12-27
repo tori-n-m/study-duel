@@ -1,5 +1,5 @@
 import { useFavorites } from "./useFavorites";
-import { useHistorySubject } from "./RatingHistory";
+import { DuelEstimate, useHistorySubject } from "./RatingHistory";
 import { linkInvitation, parseInvitation } from "./invitation";
 import { matchesDeck } from "./deckSearch";
 import {
@@ -100,6 +100,7 @@ export function PhoneJoin() {
     decks?: { id: string; title: string }[];
     name?: string;
     rating?: number;
+    games?: number;
     duel?: number;
     resume?: string;
     casual?: number;
@@ -1070,6 +1071,15 @@ export function PhoneJoin() {
                       (casual ? "casual" : "competitive") +
                       (duel ? " duel" : " Knockout")}
               </button>
+              {!unconfirmed &&
+                !casual &&
+                duel &&
+                profile.rating !== undefined &&
+                profile.games !== undefined && (
+                  <DuelEstimate
+                    user={{ rating: profile.rating, games: profile.games }}
+                  />
+                )}
               {!unconfirmed && <MatchHelp casual={casual} />}
               {queueError && <p role="alert">{queueError}</p>}
             </form>
