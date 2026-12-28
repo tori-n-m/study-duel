@@ -124,13 +124,14 @@ async function api(op: string, body = {}) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  if (op === "arena" && (res.status === 408 || res.status >= 500))
+  const gameRequest = ["arena", "join", "answer", "next", "view"].includes(op);
+  if (gameRequest && (res.status === 408 || res.status >= 500))
     throw new TypeError("Game server temporarily unavailable.");
   if (res.status === 429)
     throw Error("Too many requests. Try again in a minute.");
   const data = await res.json().catch((error) => {
     // A truncated response does not tell us whether a live action committed.
-    if (op === "arena") throw new TypeError("Incomplete game response.");
+    if (gameRequest) throw new TypeError("Incomplete game response.");
     throw error;
   });
   if (!res.ok) throw Error(data.error);

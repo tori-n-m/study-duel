@@ -914,6 +914,23 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   );
   await expect(page.locator(".choice:enabled")).toHaveCount(4);
   await page.locator("article h2").focus();
+  // A gateway timeout or truncated reply can leave the question unanswered.
+  for (const [key, status, body] of [
+    ["B", 504, "Gateway timeout"],
+    ["C", 200, "{"],
+  ] as const) {
+    await page.route(
+      "**/api/answer",
+      (route) => route.fulfill({ status, body }),
+      { times: 1 },
+    );
+    await page.locator("article h2").focus();
+    await page.keyboard.press(key.toLowerCase());
+    await expect(page.getByRole("alert")).toContainText("You tried " + key);
+    await expect(page.locator(".choice:enabled")).toHaveCount(4);
+    await expect(page.locator(".choice[data-unconfirmed=true]")).toHaveCount(1);
+  }
+  await page.locator("article h2").focus();
   // Drop both replies after the server commits each action.
   for (const action of ["answer", "next"]) {
     await page.route(
