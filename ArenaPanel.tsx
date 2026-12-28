@@ -28,7 +28,7 @@ type Player = {
   delta?: number;
 };
 type State = {
-  questionStats?: { total: number; correct: number; timedOut: number };
+  questionStats?: ReviewItem["questionStats"];
   duel?: boolean;
   casual?: boolean;
   random?: boolean;

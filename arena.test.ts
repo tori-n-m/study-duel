@@ -89,6 +89,16 @@ it("plays seven questions and removes eliminated players from play", () => {
   game.tick(36000);
   const out = act("c", "view", 37000);
   expect(out).toHaveProperty("review.length", 3);
+  expect(out).toHaveProperty("review.2.questionStats", {
+    total: 3,
+    correct: 2,
+    timedOut: 0,
+  });
+  expect(act("a", "view", 37000)).toHaveProperty("review.3.questionStats", {
+    total: 2,
+    correct: 2,
+    timedOut: 0,
+  });
   expect(out).not.toHaveProperty("players.0.picks");
   expect(act("a", "view", 37000)).toHaveProperty("review.length", 7);
   expect(act("a", "view", 37000)).toMatchObject({

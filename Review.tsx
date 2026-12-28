@@ -4,6 +4,7 @@ import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
+  questionStats?: { total: number; correct: number; timedOut: number };
   number: number;
   prompt: string;
   choices: string[];
@@ -285,6 +286,14 @@ function ReviewChoices({ item }: { item: ReviewItem }) {
     </details>
   );
 }
+function GroupResult({ questionStats: stats }: ReviewItem) {
+  return stats ? (
+    <div>
+      Group &middot; {stats.correct} of {stats.total} correct
+      {stats.timedOut > 0 && <> &middot; {stats.timedOut} timed out</>}
+    </div>
+  ) : null;
+}
 function AnswerReview({ item }: { item: ReviewItem }) {
   return (
     <>
@@ -302,6 +311,7 @@ function AnswerReview({ item }: { item: ReviewItem }) {
         Correct answer · {answerText(item.prompt, item.answer)}
       </div>
       {pairFeedback(item.prompt, item.answer, item.selected)}
+      <GroupResult {...item} />
       <div>{item.why}</div>
       <ReviewChoices item={item} />
     </>
@@ -757,6 +767,7 @@ function RoundRecap({
               <b>Correct answer · {answerText(detail.prompt, detail.answer)}</b>
             </p>
             {pairFeedback(detail.prompt, detail.answer, detail.selected)}
+            <GroupResult {...detail} />
             <p>{detail.why}</p>
             <ReviewChoices item={detail} />
             <button

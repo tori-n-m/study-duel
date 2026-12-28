@@ -183,6 +183,19 @@ export function arena(
         );
     }
   }
+  function questionStats(r: Room, index: number) {
+    if (r.duel) return;
+    const picks = r.players
+      .map((p) => p.picks?.[index])
+      .filter((choice) => choice !== undefined);
+    if (!picks.length) return;
+    return {
+      total: picks.length,
+      correct: picks.filter((choice) => choice === r.cards[index].answer)
+        .length,
+      timedOut: picks.filter((choice) => choice === -1).length,
+    };
+  }
   function advance(r: Room, now: number) {
     while (r.phase === "question" || r.phase === "review") {
       const alive = r.players.filter((p) => p.lives);
@@ -539,20 +552,8 @@ export function arena(
       const card = r.cards[r.index],
         review = r.phase === "review",
         done = r.phase === "finished";
-      const picks =
-        review && !r.duel
-          ? r.players
-              .map((p) => p.picks?.[r.index])
-              .filter((choice) => choice !== undefined)
-          : [];
       return {
-        questionStats: picks.length
-          ? {
-              total: picks.length,
-              correct: picks.filter((choice) => choice === card.answer).length,
-              timedOut: picks.filter((choice) => choice === -1).length,
-            }
-          : undefined,
+        questionStats: review ? questionStats(r, r.index) : undefined,
         title: r.title,
         level: r.level,
         phase: r.phase,
@@ -596,6 +597,7 @@ export function arena(
                   c = r.cards[i];
                 return {
                   number: i + 1,
+                  questionStats: questionStats(r, i),
                   choices: c.choices,
                   prompt: c.prompt,
                   selected: c.choices[choice] ?? null,

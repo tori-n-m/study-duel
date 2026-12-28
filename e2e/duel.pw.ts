@@ -1417,6 +1417,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   );
   await guest.getByText(/Review answers/).click();
   await expect(guest.locator(".answer-review").first()).toBeVisible();
+  await expect(guest.locator(".answer-review").first()).toContainText(
+    /Group . [01] of 2 correct/,
+  );
   const response = await guest.request.post("/api/ratings", { data: {} });
   expect((await response.json()).history).toMatchObject([
     { entrants: 2, place: expect.any(Number) },
