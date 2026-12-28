@@ -2,6 +2,7 @@ import { friendCodeInput, parseInvitation } from "./invitation";
 import { useEffect, useState, useRef } from "react";
 import { Users, Copy, Share2 } from "lucide-react";
 type Social = {
+  receivedAt: number;
   code: string;
   sent: string[];
   people: { name: string; accepted: number; incoming: number }[];
@@ -10,6 +11,7 @@ type Social = {
     matchmaking?: "active" | "paused" | "idle" | "closed" | null;
     occupancy?: number;
     deadline?: number;
+    remaining?: number;
     room: string;
     title: string;
     level: string;
@@ -17,6 +19,35 @@ type Social = {
     duel: number;
   }[];
 };
+function InviteTimer({ end }: { end: number }) {
+  const [seconds, setSeconds] = useState(() =>
+    Math.ceil((end - performance.now()) / 1000),
+  );
+  useEffect(() => {
+    function tick() {
+      const left = Math.ceil((end - performance.now()) / 1000);
+      setSeconds(Math.max(0, left));
+      if (left <= 0) window.clearInterval(timer);
+    }
+    const timer = window.setInterval(tick, 1000);
+    tick();
+    return () => window.clearInterval(timer);
+  }, [end]);
+  return (
+    <small
+      role="timer"
+      className={seconds <= 30 ? "block font-bold text-rose-800" : "block"}
+    >
+      {seconds > 0
+        ? "Time left to join " +
+          Math.floor(seconds / 60) +
+          "m " +
+          (seconds % 60) +
+          "s"
+        : "Lobby time elapsed"}
+    </small>
+  );
+}
 export function Friends({
   room,
   phone = false,
@@ -133,7 +164,7 @@ export function Friends({
         tell(result.error || "Check your friend code and try again.");
         return;
       }
-      set(result);
+      set({ ...result, receivedAt: performance.now() });
       if (action === "request") {
         edit("");
         focusName.current = result.requested ?? "";
@@ -464,6 +495,9 @@ export function Friends({
                   </span>
                   {searchStatus && (
                     <small className="block">{searchStatus}</small>
+                  )}
+                  {open && i.remaining !== undefined && (
+                    <InviteTimer end={data.receivedAt + i.remaining} />
                   )}
                   {capacityInfo && (
                     <small className="block">{capacityInfo}</small>
