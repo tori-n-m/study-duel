@@ -1,3 +1,4 @@
+import { InviteTimer } from "./InviteTimer";
 import { searchPreview } from "./liveTiming";
 import { useFavorites } from "./useFavorites";
 import { DuelEstimate, MatchContext, useHistorySubject } from "./RatingHistory";
@@ -89,6 +90,7 @@ export function PhoneJoin() {
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
     pin: string;
+    closesAt?: number;
     random?: boolean;
     searchPaused?: boolean;
     searchClosed?: boolean;
@@ -186,7 +188,12 @@ export function PhoneJoin() {
           if (!active) return;
           explainPreview("");
           setStalePin("");
+          const closesAt =
+            typeof data.remaining === "number"
+              ? performance.now() + data.remaining
+              : undefined;
           showPreview((previous) => ({
+            closesAt,
             ...data,
             pin,
             opened:
@@ -801,6 +808,9 @@ export function PhoneJoin() {
                     minute: "2-digit",
                   })}
                 </small>
+              )}
+              {preview.closesAt !== undefined && (
+                <InviteTimer end={preview.closesAt} />
               )}
               {full && stalePin !== pin && (
                 <>

@@ -2390,7 +2390,7 @@ test("casual live duel invites a friend and online mode isolates the game server
   await page.unroute("**/api/friends");
   const inviteLink = guest.getByRole("link", { name: /Casual duel/ });
   await expect(inviteLink.getByRole("timer")).toContainText(
-    /Time left to join [0-9]+m [0-9]+s/,
+    /Lobby closes in [0-9]+m [0-9]+s/,
   );
   await expect(inviteLink).toContainText("1 spot left · Closes at");
   await expect(inviteLink).toContainText("Casual duel · No Elo change");
@@ -2405,6 +2405,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.evaluate(() => window.dispatchEvent(new Event("online")));
   await inviteLink.click();
   await expect(guest.getByText("Join duel")).toBeVisible();
+  await expect(guest.locator(".inviteHub").getByRole("timer")).toContainText(
+    "Lobby closes in",
+  );
   await expect(guest.getByText("Join duel")).toHaveAccessibleDescription(
     /1 of 2 players.*Lobby closes at.*No Elo change/,
   );
@@ -2832,6 +2835,9 @@ test("one shared join address routes two different live codes", async ({
   );
   await expect(guest.locator(".lobbyPreview")).toContainText(
     "matchmaking paused",
+  );
+  await expect(guest.locator("#joinDetails").getByRole("timer")).toContainText(
+    "Lobby closes in",
   );
   await guest.getByLabel("Nickname").fill("Oak");
   await guest.getByText("Join game").click();

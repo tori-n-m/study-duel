@@ -1,3 +1,4 @@
+import { InviteTimer } from "./InviteTimer";
 import { friendCodeInput, parseInvitation } from "./invitation";
 import { useEffect, useState, useRef } from "react";
 import { Users, Copy, Share2 } from "lucide-react";
@@ -19,35 +20,6 @@ type Social = {
     duel: number;
   }[];
 };
-function InviteTimer({ end }: { end: number }) {
-  const [seconds, setSeconds] = useState(() =>
-    Math.ceil((end - performance.now()) / 1000),
-  );
-  useEffect(() => {
-    function tick() {
-      const left = Math.ceil((end - performance.now()) / 1000);
-      setSeconds(Math.max(0, left));
-      if (left <= 0) window.clearInterval(timer);
-    }
-    const timer = window.setInterval(tick, 1000);
-    tick();
-    return () => window.clearInterval(timer);
-  }, [end]);
-  return (
-    <small
-      role="timer"
-      className={seconds <= 30 ? "block font-bold text-rose-800" : "block"}
-    >
-      {seconds > 0
-        ? "Time left to join " +
-          Math.floor(seconds / 60) +
-          "m " +
-          (seconds % 60) +
-          "s"
-        : "Lobby time elapsed"}
-    </small>
-  );
-}
 export function Friends({
   room,
   phone = false,

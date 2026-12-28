@@ -1,3 +1,4 @@
+import { InviteTimer } from "./InviteTimer";
 import { searchPreview, livePollDelay, liveRetryDelay } from "./liveTiming";
 import {
   duelRatingReason,
@@ -42,6 +43,7 @@ type State = {
   title: string;
   level: string;
   invite?: boolean;
+  closesAt?: number;
   occupancy?: number;
   deadline?: number;
   review?: ReviewItem[];
@@ -284,6 +286,8 @@ export function Arena({
               )
             : 0,
       );
+      if (next.invite && typeof next.remaining === "number")
+        next.closesAt = now + next.remaining;
       set(next);
       warn("");
     } catch (e) {
@@ -645,6 +649,9 @@ export function Arena({
                       minute: "2-digit",
                     })}
                   </p>
+                )}
+                {room.invite && room.closesAt !== undefined && (
+                  <InviteTimer end={room.closesAt} />
                 )}
                 <p className="rules" id="inviteRules">
                   {room.invite && room.random && searchPreview(room) + " "}

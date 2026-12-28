@@ -409,6 +409,7 @@ export function arena(
             ...searchStatus(r.queueUntil, r.until, now),
             occupancy: r.players.length,
             deadline: r.until,
+            remaining: r.until - now,
             title: r.title,
             level: r.level,
             host: r.players[0].name,

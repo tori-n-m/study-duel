@@ -193,6 +193,7 @@ export function phoneRooms(
           ),
           occupancy: lobby.occupancy,
           deadline: lobby.deadline,
+          remaining: Math.max(0, Number(lobby.deadline) - Date.now()),
           capacity: lobby.duel ? 2 : 16,
         });
       }
