@@ -198,6 +198,26 @@ export function selectRound(
   for (const [index, item] of selected.entries()) {
     if (uses(item.card) > 1) replaceTemplate(index, new Set());
   }
+  // If no new family fits, spread unavoidable repeats. Each swap reduces
+  // the gap by two without changing the level or using an exposed card.
+  for (const [index, item] of selected.entries()) {
+    const family = item.card.family;
+    const count = uses(item.card);
+    if (!family || count < 3) continue;
+    let best = -1,
+      limit = count - 1;
+    for (const [i, { card }] of fresh.entries()) {
+      if (card.level !== item.card.level || uses(card) >= limit) continue;
+      best = i;
+      limit = uses(card);
+    }
+    if (best < 0) continue;
+    const [replacement] = fresh.splice(best, 1, item);
+    selected[index] = replacement;
+    families.set(family, count - 1);
+    if (replacement.card.family)
+      families.set(replacement.card.family, limit + 1);
+  }
   // Cards shown together can share a timestamp. Break those ties by
   // template usage, without passing over older cards in the same tier.
   function reuse(level?: string) {
