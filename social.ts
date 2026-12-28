@@ -52,9 +52,7 @@ export function friends(db: DatabaseSync) {
     const relation = db
       .prepare("SELECT * FROM friendships WHERE " + pair)
       .get(...args);
-    if (action === "request") {
-      if (relation)
-        return { error: "Already friends or a request is pending." };
+    if (action === "request" && !relation) {
       db.prepare("INSERT INTO friendships VALUES(?,?,0)").run(name, peer);
     }
     if (action === "accept") {
@@ -146,6 +144,17 @@ export function friends(db: DatabaseSync) {
           .all(name, room, now)
           .map((row) => String(row.recipient))
       : [];
-    return { code, people, invites, sent };
+    const existing =
+      action === "request" && relation
+        ? {
+            name: peer,
+            status: relation.accepted
+              ? "friends"
+              : relation.recipient === name
+                ? "incoming"
+                : "sent",
+          }
+        : undefined;
+    return { code, people, invites, sent, existing };
   };
 }

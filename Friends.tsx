@@ -141,6 +141,19 @@ export function Friends({
         search("");
         filterSent(false);
       }
+      if (action === "request" && result.existing) {
+        const { name: peer, status } = result.existing;
+        focusName.current = peer;
+        tell(
+          status === "friends"
+            ? "You’re already friends with " + peer + "."
+            : status === "incoming"
+              ? peer +
+                " already sent you a request. Choose Accept to become friends."
+              : "Your request to " + peer + " is still pending.",
+        );
+        return;
+      }
       if (action === "withdraw" && !result.sent?.length) filterSent(false);
       if (["accept", "invite", "withdraw"].includes(action)) {
         focusName.current = name;

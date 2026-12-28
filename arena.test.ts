@@ -806,3 +806,24 @@ it("hides expired lobby invitations from both sides", () => {
   expect(social("a", { action: "list", room }).sent).toEqual([]);
   expect(social("c", { action: "list" }).invites).toEqual([]);
 });
+
+it("resolves repeated friend codes without duplicating or auto-accepting requests", () => {
+  const { db } = setup();
+  const social = friends(db);
+  const requestFrom = (name: string, peer: string) =>
+    social(name, {
+      action: "request",
+      target: social(peer, { action: "list" }).code,
+    });
+  requestFrom("a", "b");
+  expect(requestFrom("a", "b").existing).toEqual({ name: "b", status: "sent" });
+  expect(requestFrom("b", "a")).toMatchObject({
+    existing: { name: "a", status: "incoming" },
+    people: [{ accepted: 0 }],
+  });
+  social("b", { action: "accept", target: "a" });
+  expect(requestFrom("a", "b")).toMatchObject({
+    existing: { name: "b", status: "friends" },
+    people: [{ accepted: 1 }],
+  });
+});

@@ -2265,6 +2265,15 @@ test("casual live duel invites a friend and online mode isolates the game server
   await guest.keyboard.press("Escape");
   await expect(guest.getByLabel("Friend code", { exact: true })).toBeHidden();
   await guest.locator(".friendsPanel summary").click();
+  const incomingField = guest.getByLabel("Friend code", { exact: true });
+  await incomingField.fill(ownCode);
+  await incomingField.press("Enter");
+  await expect(
+    guest.getByText(/duelcreator already sent you a request/),
+  ).toBeVisible();
+  await expect(
+    guest.getByRole("group", { name: "duelcreator", exact: true }),
+  ).toBeFocused();
   await guest.getByRole("button", { name: "Accept" }).click();
   await expect(
     guest.getByRole("group", { name: "duelcreator", exact: true }),
