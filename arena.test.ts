@@ -219,6 +219,9 @@ it("keeps rematches opt-in, idempotent and separate from the earlier result", ()
   ).toEqual([{ recipient: "c" }]);
   const start = request.parse({ action: "start", code: nextRoom });
   expect(game.play("a", start, 100007)).toHaveProperty("error");
+  const pending = () =>
+    db.prepare("SELECT recipient FROM invitations WHERE room=?").all(nextRoom);
+  expect(pending()).toHaveLength(1);
   game.play("b", request.parse({ action: "ready", code: nextRoom }), 100008);
   expect(game.play("a", start, 100009)).toMatchObject({
     index: 0,
@@ -227,6 +230,7 @@ it("keeps rematches opt-in, idempotent and separate from the earlier result", ()
       { lives: 3, score: 0 },
     ],
   });
+  expect(pending()).toHaveLength(0);
   expect(act("a", "view", 100001)).toEqual(previous);
   expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(2);
   expect(act("b", "rematch", 100010)).toHaveProperty("error");
@@ -792,4 +796,13 @@ it("keeps the latest result for both players when an older game gets a rematch",
     expect(game.latest(name)).toMatchObject({ code, casual: 1 });
     expect(game.current(name, 200003)).toMatchObject({ code: nextRoom });
   }
+});
+
+it("hides expired lobby invitations from both sides", () => {
+  const { db, game } = setup();
+  const social = friends(db);
+  const room = game.current("a", 1)!.code;
+  db.prepare("INSERT INTO invitations VALUES('a','c',?)").run(room!);
+  expect(social("a", { action: "list", room }).sent).toEqual([]);
+  expect(social("c", { action: "list" }).invites).toEqual([]);
 });

@@ -139,9 +139,11 @@ export function friends(db: DatabaseSync) {
     const sent = room
       ? db
           .prepare(
-            "SELECT recipient FROM invitations WHERE sender=? AND room=?",
+            `SELECT i.recipient FROM invitations i JOIN rooms r ON r.code=i.room
+             WHERE i.sender=? AND i.room=? AND json_extract(r.state,'$.phase')='waiting'
+             AND json_extract(r.state,'$.until')>? AND json_extract(r.state,'$.players[0].name')=i.sender`,
           )
-          .all(name, room)
+          .all(name, room, now)
           .map((row) => String(row.recipient))
       : [];
     return { code, people, invites, sent };

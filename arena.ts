@@ -517,6 +517,8 @@ export function arena(
           })),
           1000,
         ).map((card) => shuffleChoices(card, orderChoices));
+        // No new guest can accept an invitation after the roster locks.
+        db.prepare("DELETE FROM invitations WHERE room=?").run(r.code);
         delete r.skipSearch;
         ask(r, now);
         save(r);
