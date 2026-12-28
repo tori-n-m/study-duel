@@ -9,3 +9,9 @@ export function livePollDelay(phase: string, remaining: number) {
 
 // Leave time for a newly matched guest to connect and confirm readiness.
 export const minimumLobbyTime = 30_000;
+
+// A long lobby backoff could cost half a live question on a flaky connection.
+export function liveRetryDelay(phase: string | undefined, failures: number) {
+  const cap = phase === "question" || phase === "review" ? 2000 : 8000;
+  return Math.min(cap, 750 * 2 ** Math.min(4, failures - 1));
+}

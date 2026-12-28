@@ -1934,6 +1934,8 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(projectedPlayers).toHaveCount(0);
   await projectedStart.click();
   await expect(dialog).toBeHidden();
+  const lastPrompt = await phone.locator("#livePrompt").innerText();
+  const lockedText = await phone.locator(".choiceText").first().innerText();
   await phone.locator(".choice").first().click();
   await expect(phone.getByText(/Answer locked/)).toBeVisible();
   await expect(phone.locator(".answerProgress")).toContainText(
@@ -1958,6 +1960,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(phone.locator(".choice")).toHaveCount(0);
   const lastUpdate = phone.locator(".reconnectState");
   await expect(lastUpdate).toContainText("Question 1 of 7");
+  await expect(lastUpdate).toContainText(lastPrompt);
+  await expect(lastUpdate).toContainText(lockedText);
+  await expect(lastUpdate).not.toContainText("Correct answer");
   await expect(lastUpdate).toContainText("Answer confirmed · A");
   await expect(lastUpdate).toContainText("0 correct · 3 lives");
   await expect(lastUpdate.getByRole("timer")).toContainText(

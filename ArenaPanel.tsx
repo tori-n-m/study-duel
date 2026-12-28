@@ -1,4 +1,4 @@
-import { livePollDelay } from "./liveTiming";
+import { livePollDelay, liveRetryDelay } from "./liveTiming";
 import {
   duelRatingReason,
   duelOutlook,
@@ -393,7 +393,7 @@ export function Arena({
       timer = window.setTimeout(
         refresh,
         failures
-          ? Math.min(8000, 750 * 2 ** Math.min(4, failures - 1))
+          ? liveRetryDelay(room?.phase, failures)
           : room?.invite
             ? 10000
             : pollDelay,
@@ -529,7 +529,7 @@ export function Arena({
         </div>
       )}
       {failures > 0 && room && me && (room.phase === "question" || review) && (
-        <div className="reconnectState">
+        <div className="reconnectState break-words">
           <strong>Last update · Question {room.index + 1} of 7</strong>
           <p>
             {room.duel && opponent
@@ -562,6 +562,17 @@ export function Arena({
                 "s"
               : "Waiting for the latest game state."}
           </span>
+          {room.prompt && (
+            <div className="mt-3 border-t pt-2">
+              <strong>{room.prompt}</strong>
+              {room.pick !== undefined && room.choices?.[room.pick] && (
+                <p>Your answer &middot; {room.choices[room.pick]}</p>
+              )}
+              {review && room.answer !== undefined && (
+                <p>Correct answer &middot; {room.choices?.[room.answer]}</p>
+              )}
+            </div>
+          )}
         </div>
       )}
       {notice && !error && !done && (
