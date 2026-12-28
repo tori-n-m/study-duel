@@ -105,7 +105,13 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await route.fetch();
     await route.abort();
   });
+  await other.route("**/api/view", (route) => route.abort(), { times: 1 });
   await accept.click();
+  await expect(other.getByRole("alert")).toContainText(
+    "The timer may be running",
+  );
+  await expect(accept).toBeDisabled();
+  await other.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(other.getByText("Question 1 of 7")).toBeVisible();
   expect(joins).toBe(1);
   expect(await round(other, "Hard")).toEqual(prompts);

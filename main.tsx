@@ -698,6 +698,7 @@ function App() {
     choice: number;
   }>();
   const needsRoundRead = useRef(false);
+  const [checkingJoin, setCheckingJoin] = useState(false);
   async function play(op: string, choice?: number, expectedName = user?.name) {
     const g = await api(op, {
       expectedName,
@@ -734,10 +735,18 @@ function App() {
       if (
         !latest &&
         (error instanceof TypeError || error.name === "TimeoutError")
-      )
+      ) {
+        if (op === "join") {
+          setCheckingJoin(true);
+          throw Error(
+            "Could not confirm duel acceptance. The timer may be running. Check the round to resume.",
+          );
+        }
         throw Error("Connection lost. Check the round to see what was saved.");
+      }
       throw error;
     });
+    setCheckingJoin(false);
     needsRoundRead.current = false;
     T(Math.max(0, Math.ceil(g.remaining / 1000)));
     G(g);
@@ -758,8 +767,7 @@ function App() {
     match &&
     user &&
     game &&
-    game.index < 7 &&
-    !game.invite
+    (checkingJoin || (game.index < 7 && !game.invite))
   );
   function checkRound() {
     void run(() => play("view"));
@@ -1317,7 +1325,7 @@ function App() {
                 </p>
                 <button
                   className="primary"
-                  disabled={busy}
+                  disabled={busy || checkingJoin}
                   aria-describedby="challengeRules"
                   onClick={() => run(() => play("join"))}
                 >
