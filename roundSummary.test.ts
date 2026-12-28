@@ -1,5 +1,6 @@
 import { it, expect } from "vitest";
 import {
+  duelTurningPoint,
   duelRatingReason,
   duelOutlook,
   roundSummary,
@@ -94,4 +95,28 @@ it("explains zero-point results even when duel ratings differ", () => {
   expect(duelRatingReason(1000, 999, 0, 0)).toContain("rounded to zero Elo");
   expect(duelRatingReason(1800, 1000, 1, 0)).toContain("Your win");
   expect(duelRatingReason(1000, 1800, -1, 0)).toContain("Your loss");
+});
+
+it("finds the last lasting lead or equalizer in a duel recap", () => {
+  const gain = { correct: true, rivalScored: false },
+    loss = { correct: false, rivalScored: true },
+    even = { correct: true, rivalScored: true };
+  expect(duelTurningPoint([loss, gain, even, gain, gain, loss, even])).toEqual({
+    index: 3,
+    label: "You took the lead for good",
+  });
+  expect(duelTurningPoint([gain, loss, even, loss])).toEqual({
+    index: 3,
+    label: "Opponent took the lead for good",
+  });
+  expect(duelTurningPoint([gain, loss, even])).toEqual({
+    index: 1,
+    label: "Opponent tied the game",
+  });
+  expect(duelTurningPoint([loss, gain])).toEqual({
+    index: 1,
+    label: "You tied the game",
+  });
+  expect(duelTurningPoint([even, even])).toBeUndefined();
+  expect(duelTurningPoint([gain, miss])).toBeUndefined();
 });

@@ -120,3 +120,30 @@ export function duelRatingReason(
             : "You lost an evenly matched duel.";
   return comparison + " " + reason;
 }
+
+// A one-point swing can only change the leader by passing through a tie.
+export function duelTurningPoint(
+  items: readonly { correct: boolean; rivalScored?: boolean }[],
+) {
+  let gap = 0,
+    index = -1,
+    label = "";
+  for (const [i, item] of items.entries()) {
+    if (item.rivalScored === undefined) return;
+    const swing = Number(item.correct) - Number(item.rivalScored);
+    if (!swing) continue;
+    if (!gap) {
+      index = i;
+      label =
+        swing > 0
+          ? "You took the lead for good"
+          : "Opponent took the lead for good";
+    }
+    gap += swing;
+    if (!gap) {
+      index = i;
+      label = swing > 0 ? "You tied the game" : "Opponent tied the game";
+    }
+  }
+  if (index >= 0) return { index, label };
+}
