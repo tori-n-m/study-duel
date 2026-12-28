@@ -348,18 +348,25 @@ export function PhoneJoin() {
     lock("join");
     warn("");
     try {
-      const data = await post("phone", { action, code: pin, nickname }).catch(
-        async (error) => {
-          if (!(error instanceof TypeError)) throw error;
-          // Retry only the read. A lost join response may already have created a guest.
-          try {
-            return await post("phone", { action: "resume", code: pin });
-          } catch (retryError) {
-            if (action === "resume") throw retryError;
-            throw error;
-          }
-        },
-      );
+      const data = await post("phone", {
+        action,
+        code: pin,
+        nickname,
+        expectedName: profile.name ?? null,
+      }).catch(async (error) => {
+        if (!(error instanceof TypeError)) throw error;
+        // Retry only the read. A lost join response may already have created a guest.
+        try {
+          return await post("phone", {
+            action: "resume",
+            code: pin,
+            expectedName: profile.name,
+          });
+        } catch (retryError) {
+          if (action === "resume") throw retryError;
+          throw error;
+        }
+      });
       const destination = "/join?pin=" + pin;
       if (location.pathname + location.search !== destination)
         history.replaceState(null, "", destination);
@@ -681,12 +688,17 @@ export function PhoneJoin() {
               if ("action" in body && body.action === "join") {
                 const joined = await post("phone", {
                   action: "enter",
+                  expectedName: player.name,
                   code: pin,
                 });
                 set(joined);
-                return post("phone", { action: "view", code: pin });
+                return post("phone", {
+                  action: "view",
+                  code: pin,
+                  expectedName: player.name,
+                });
               }
-              return post("phone", body);
+              return post("phone", { ...body, expectedName: player.name });
             }}
           />
         </>
@@ -981,6 +993,7 @@ export function PhoneJoin() {
                   try {
                     const result = await post("phone", {
                       action: "random",
+                      expectedName: profile.name,
                       deck: d.get("deck"),
                       level: d.get("level"),
                       duel,

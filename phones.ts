@@ -108,6 +108,12 @@ export function phoneRooms(
       let name = db
         .prepare("SELECT name FROM phone_players WHERE token=? AND expires>?")
         .get(digest(token), Date.now())?.name as string | undefined;
+      // The cookie identifies the player. A stale tab must not act for a
+      // different player after another tab changes the shared session.
+      if (b.expectedName !== undefined && b.expectedName !== (name ?? null))
+        return fail(
+          "Player session changed. Reload this page before continuing.",
+        );
       if (b.action === "profile") {
         if (!name) return res.json({});
         const active = live.current(name);

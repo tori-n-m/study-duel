@@ -2604,6 +2604,20 @@ test("one shared join address routes two different live codes", async ({
     await visitor.goto("http://127.0.0.1:5301/join");
     if (host === second) {
       await visitor.getByRole("button", { name: "Random battle" }).click();
+      const stale = await visitor.request.post(
+        "http://127.0.0.1:5301/api/phone",
+        {
+          headers: { Origin: "http://127.0.0.1:5301" },
+          data: {
+            action: "random",
+            expectedName: "another-player",
+            deck: "x",
+            casual: false,
+          },
+        },
+      );
+      expect(stale.status()).toBe(400);
+      expect((await stale.json()).error).toContain("Player session changed");
       await visitor.route("**/api/phone", (route) =>
         route.request().postDataJSON().action === "random"
           ? route.abort()
