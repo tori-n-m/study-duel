@@ -2934,8 +2934,11 @@ test("mobile competitive history totals changes and distinguishes repeat games",
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   let inLobby = true;
-  await page.route("**/api/phone", (route) =>
-    route.fulfill({
+  let dismissed = false;
+  await page.route("**/api/phone", (route) => {
+    if (route.request().postDataJSON().operation === "dismiss")
+      dismissed = true;
+    return route.fulfill({
       json:
         route.request().postDataJSON().action === "profile"
           ? {
@@ -2977,21 +2980,23 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                 { name: "Miles", accepted: 1, incoming: 1 },
               ],
               sent: [],
-              invites: [
-                {
-                  sender: "Sam",
-                  title: "Algebra",
-                  level: "Easy",
-                  room: "654321",
-                  matchmaking: "paused",
-                  duel: 1,
-                  casual: 1,
-                },
-              ],
+              invites: dismissed
+                ? []
+                : [
+                    {
+                      sender: "Sam",
+                      title: "Algebra",
+                      level: "Easy",
+                      room: "654321",
+                      matchmaking: "paused",
+                      duel: 1,
+                      casual: 1,
+                    },
+                  ],
               code: "TESTPLAYER",
             },
-    }),
-  );
+    });
+  });
   await page.route("**/join", async (route) =>
     route.fulfill({ response: await page.request.get("/") }),
   );
@@ -3088,6 +3093,11 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   );
   await expect(page.locator(".resumeKnockout")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Casual duel/ })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Dismiss invitation from Sam" })
+    .click();
+  await expect(friendsSearch).toBeFocused();
+  await expect(summary).toHaveAccessibleName("Friends \u00b7 1 friend request");
   await expect(page.getByLabel("Game code")).toHaveValue("001");
   await transferred.fill("001-234");
   await expect(transferred).toHaveValue("001234");

@@ -80,6 +80,25 @@ export function Friends({
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
   const searchBox = useRef<HTMLInputElement>(null);
+  const dismissIndex = useRef<number | null>(null);
+  useEffect(() => {
+    const index = dismissIndex.current;
+    dismissIndex.current = null;
+    if (
+      index === null ||
+      !panel.current?.open ||
+      document.activeElement !== document.body
+    )
+      return;
+    const rows =
+      panel.current.querySelectorAll<HTMLElement>("[data-invitation]");
+    const row = rows[Math.min(index, rows.length - 1)];
+    (
+      row?.querySelector<HTMLElement>("a,button") ??
+      searchBox.current ??
+      friendInput.current
+    )?.focus();
+  }, [data]);
   const focusName = useRef("");
   const focusRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -164,6 +183,11 @@ export function Friends({
         tell(result.error || "Check your friend code and try again.");
         return;
       }
+      if (action === "dismiss")
+        dismissIndex.current = Math.max(
+          0,
+          data?.invites.findIndex((i) => i.room === code) ?? 0,
+        );
       set({ ...result, receivedAt: performance.now() });
       if (action === "request") {
         edit("");
@@ -505,7 +529,7 @@ export function Friends({
                 </>
               );
               return (
-                <div className="friendLine" key={i.room}>
+                <div className="friendLine" data-invitation="" key={i.room}>
                   {inLobby ? (
                     <span className="flex-1 min-w-32 break-words">{label}</span>
                   ) : (
