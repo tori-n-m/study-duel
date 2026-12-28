@@ -21,6 +21,21 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.locator("#library").getByText("Our solar system").click();
   await page.getByText("Start ranked duel").click();
   await register(page, "playerone");
+  for (const op of [
+    "start",
+    "join",
+    "answer",
+    "next",
+    "view",
+    "ratings",
+    "logout",
+  ]) {
+    const response = await page.request.post("/api/" + op, {
+      data: { expectedName: "different-player" },
+    });
+    expect(response.status()).toBe(400);
+    expect((await response.json()).error).toContain("Player session changed");
+  }
   await expect(
     page.getByRole("heading", { name: "Our solar system" }),
   ).toBeVisible();

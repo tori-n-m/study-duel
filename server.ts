@@ -246,6 +246,8 @@ app.post("/api/:op", async (req, res) => {
       })
       .json({});
   }
+  if (b?.expectedName !== undefined && b.expectedName !== name)
+    return fail("Player session changed. Reload this page before continuing.");
   if (op === "logout") {
     run("DELETE FROM sessions WHERE token=?", token);
     return res.clearCookie("duel").json({});
@@ -280,12 +282,6 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
-  if (
-    (op === "friends" || op === "arena") &&
-    b.expectedName !== undefined &&
-    b.expectedName !== name
-  )
-    return fail("Player session changed. Reload this page before continuing.");
   if (op === "friends") {
     const result = social(name, b);
     return result.error ? fail(result.error) : res.json(result);

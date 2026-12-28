@@ -697,47 +697,50 @@ function App() {
     choice: number;
   }>();
   const needsRoundRead = useRef(false);
-  async function play(op: string, choice?: number) {
-    const g = await api(op, { id: match, index: game?.index, choice }).catch(
-      async (error) => {
-        if (!game || !["join", "answer", "next"].includes(op)) throw error;
-        const interruptedPick =
-          op === "answer" &&
-          choice !== undefined &&
-          choice >= 0 &&
-          (error instanceof TypeError || error.name === "TimeoutError");
-        if (interruptedPick) rememberAttempt({ index: game.index, choice });
-        needsRoundRead.current = true;
-        // A lost response or another tab may have advanced the round. Never repeat a write.
-        const latest = await api("view", { id: match }).catch(() => undefined);
-        if (
-          latest &&
-          ((interruptedPick &&
-            latest.index === game.index &&
-            latest.choices &&
-            !latest.invite) ||
-            (op === "join" &&
-              !latest.invite &&
-              latest.ranked &&
-              Number.isInteger(latest.index)) ||
-            latest.index > game.index ||
-            (op === "answer" && latest.index === game.index && latest.feedback))
-        )
-          return latest;
-        if (
-          !latest &&
-          (error instanceof TypeError || error.name === "TimeoutError")
-        )
-          throw Error(
-            "Connection lost. Check the round to see what was saved.",
-          );
-        throw error;
-      },
-    );
+  async function play(op: string, choice?: number, expectedName = user?.name) {
+    const g = await api(op, {
+      expectedName,
+      id: match,
+      index: game?.index,
+      choice,
+    }).catch(async (error) => {
+      if (!game || !["join", "answer", "next"].includes(op)) throw error;
+      const interruptedPick =
+        op === "answer" &&
+        choice !== undefined &&
+        choice >= 0 &&
+        (error instanceof TypeError || error.name === "TimeoutError");
+      if (interruptedPick) rememberAttempt({ index: game.index, choice });
+      needsRoundRead.current = true;
+      // A lost response or another tab may have advanced the round. Never repeat a write.
+      const latest = await api("view", { expectedName, id: match }).catch(
+        () => undefined,
+      );
+      if (
+        latest &&
+        ((interruptedPick &&
+          latest.index === game.index &&
+          latest.choices &&
+          !latest.invite) ||
+          (op === "join" &&
+            !latest.invite &&
+            latest.ranked &&
+            Number.isInteger(latest.index)) ||
+          latest.index > game.index ||
+          (op === "answer" && latest.index === game.index && latest.feedback))
+      )
+        return latest;
+      if (
+        !latest &&
+        (error instanceof TypeError || error.name === "TimeoutError")
+      )
+        throw Error("Connection lost. Check the round to see what was saved.");
+      throw error;
+    });
     needsRoundRead.current = false;
     T(Math.max(0, Math.ceil(g.remaining / 1000)));
     G(g);
-    if (g.delta !== undefined) H(await api("home"));
+    if (g.delta !== undefined) H(await api("home", { expectedName }));
   }
   function loadHome() {
     void run(async () => {
@@ -745,7 +748,7 @@ function App() {
       H(h);
       if (h.user && shareToken)
         preview(await api("previewShare", { token: shareToken }));
-      else if (match && h.user) await play("view");
+      else if (match && h.user) await play("view", undefined, h.user.name);
     });
   }
   useEffect(loadHome, []);
@@ -804,7 +807,10 @@ function App() {
         return;
       reading = true;
       try {
-        const latest: Game = await api("view", { id: match });
+        const latest: Game = await api("view", {
+          expectedName: user?.name,
+          id: match,
+        });
         if (
           disposed ||
           pending.current ||
@@ -819,7 +825,7 @@ function App() {
           T(Math.max(0, Math.ceil(latest.remaining / 1000)));
           G(latest);
           if (latest.delta !== undefined) {
-            const updated = await api("home");
+            const updated = await api("home", { expectedName: user?.name });
             if (updated?.user?.name === user?.name && updated) H(updated);
           }
         }
@@ -848,7 +854,7 @@ function App() {
       reportResult("");
     }
     try {
-      const latest = await api("view", { id: match });
+      const latest = await api("view", { expectedName: user?.name, id: match });
       if (latest.index !== 7 || !latest.ranked) throw Error();
       G(latest);
       if (latest.delta === undefined) {
@@ -859,7 +865,9 @@ function App() {
         );
       } else {
         reportResult("Duel complete.");
-        const updated = await api("home").catch(() => undefined);
+        const updated = await api("home", { expectedName: user?.name }).catch(
+          () => undefined,
+        );
         if (updated?.user?.name === user?.name && updated) H(updated);
       }
     } catch {
@@ -1111,6 +1119,7 @@ function App() {
       go(
         (
           await api("start", {
+            expectedName: user.name,
             deck: d.id,
             ranked,
             untimed,
@@ -1154,7 +1163,9 @@ function App() {
               <RatingHistory
                 rating={user.rating}
                 refresh={async () => {
-                  const latest = await api("ratings");
+                  const latest = await api("ratings", {
+                    expectedName: user.name,
+                  });
                   H((current) =>
                     current === home &&
                     current?.user?.name === latest.user.name &&
@@ -1174,7 +1185,7 @@ function App() {
                 aria-label="Sign out"
                 onClick={() =>
                   run(async () => {
-                    await api("logout");
+                    await api("logout", { expectedName: user.name });
                     go();
                   })
                 }
