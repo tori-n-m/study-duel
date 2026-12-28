@@ -147,3 +147,27 @@ export function duelTurningPoint(
   }
   if (index >= 0) return { index, label };
 }
+
+// Knockout groups shrink, so compare accuracy rather than raw miss counts.
+export function knockoutReviewFocus(
+  items: readonly {
+    correct: boolean;
+    questionStats?: { total: number; correct: number };
+  }[],
+) {
+  let best = 1,
+    index = -1;
+  for (const [i, item] of items.entries()) {
+    const stats = item.questionStats;
+    if (!stats || stats.total < 2 || stats.correct === stats.total) continue;
+    const accuracy = stats.correct / stats.total;
+    if (
+      accuracy < best ||
+      (accuracy === best && !item.correct && items[index]?.correct)
+    ) {
+      best = accuracy;
+      index = i;
+    }
+  }
+  if (index >= 0) return { index, label: "Lowest group accuracy" };
+}

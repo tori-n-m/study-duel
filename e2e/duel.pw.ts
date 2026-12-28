@@ -1403,6 +1403,14 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".finishState").last()).toContainText(
     /Out on Q[3-7]/,
   );
+  const focusLink = guest.getByRole("button", {
+    name: /Lowest group accuracy/,
+  });
+  await focusLink.click();
+  await expect(guest.locator("#recapDetail")).toContainText(
+    /Group . [01] of 2 correct/,
+  );
+  await expect(guest.locator(".roundRecap ol button:focus")).toHaveCount(1);
   const resultFile = guest.waitForEvent("download");
   await guest.getByRole("button", { name: "Download result card" }).click();
   const png = await resultFile;

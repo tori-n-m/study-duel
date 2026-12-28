@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   duelTurningPoint,
+  knockoutReviewFocus,
   duelRatingReason,
   duelOutlook,
   roundSummary,
@@ -119,4 +120,23 @@ it("finds the last lasting lead or equalizer in a duel recap", () => {
   });
   expect(duelTurningPoint([even, even])).toBeUndefined();
   expect(duelTurningPoint([gain, miss])).toBeUndefined();
+});
+
+it("compares Knockout accuracy across changing group sizes and favors personal misses on ties", () => {
+  const wide = { correct: false, questionStats: { correct: 3, total: 8 } };
+  const narrow = { correct: true, questionStats: { correct: 1, total: 3 } };
+  expect(knockoutReviewFocus([wide, narrow])?.index).toBe(1);
+  expect(
+    knockoutReviewFocus([
+      narrow,
+      { correct: false, questionStats: { correct: 2, total: 6 } },
+      narrow,
+    ])?.index,
+  ).toBe(1);
+  expect(
+    knockoutReviewFocus([
+      hit,
+      { correct: true, questionStats: { correct: 3, total: 3 } },
+    ]),
+  ).toBeUndefined();
 });

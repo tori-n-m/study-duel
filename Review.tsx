@@ -1,4 +1,8 @@
-import { roundSummary, duelTurningPoint } from "./roundSummary";
+import {
+  roundSummary,
+  duelTurningPoint,
+  knockoutReviewFocus,
+} from "./roundSummary";
 import { Bookmark } from "lucide-react";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
@@ -685,7 +689,8 @@ function RoundRecap({
   );
   const nextMiss =
     missed.find((item) => item.number > (expanded ?? 0)) ?? missed[0];
-  const turningPoint = duelTurningPoint(items);
+  const focusQuestionLink =
+    duelTurningPoint(items) ?? knockoutReviewFocus(items);
   const strip = useRef<HTMLOListElement>(null);
   function openQuestion(index: number) {
     strip.current?.querySelectorAll("button")[index]?.focus();
@@ -756,15 +761,15 @@ function RoundRecap({
       {items.some((item) => item.selected === null) && (
         <small>– Time expired</small>
       )}
-      {turningPoint && (
+      {focusQuestionLink && (
         <button
           className="studyCards"
           type="button"
           aria-controls="recapDetail"
-          onClick={() => openQuestion(turningPoint.index)}
+          onClick={() => openQuestion(focusQuestionLink.index)}
         >
-          Review Q{items[turningPoint.index].number} &middot;{" "}
-          {turningPoint.label}
+          Review Q{items[focusQuestionLink.index].number} &middot;{" "}
+          {focusQuestionLink.label}
         </button>
       )}
       <div id="recapDetail" aria-live="polite">
