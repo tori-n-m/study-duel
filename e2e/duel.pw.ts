@@ -2321,6 +2321,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("");
   await expect(friend).toBeVisible();
+  await search.press("ArrowDown");
+  await expect(friend).toBeFocused();
+  await page.keyboard.press("Escape");
   await search.fill("BUDDY");
   await expect(page.getByText("1 matching player.")).toBeAttached();
   await search.press("Enter");
@@ -3015,6 +3018,15 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(transferred).toHaveValue("AB123456CD");
   const friendsSearch = page.getByRole("searchbox", { name: "Search friends" });
   await friendsSearch.fill("mi");
+  const lastMatch = page.getByRole("group", { name: "Mira" });
+  await friendsSearch.press("ArrowUp");
+  await expect(lastMatch).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("group", { name: "Miles" })).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(lastMatch).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(friendsSearch).toBeFocused();
   await friendsSearch.press("Enter");
   const miles = page.getByRole("group", { name: "Miles" });
   await expect(miles).toBeFocused();

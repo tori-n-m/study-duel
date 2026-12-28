@@ -304,7 +304,17 @@ export function Friends({
     if (!pendingCount || !open) filterSent(false);
   }, [pendingCount, open, room]);
   const rank = (p: Social["people"][number]) =>
-    incoming(p) ? 0 : p.accepted ? 1 : 2;
+    incoming(p)
+      ? 0
+      : !p.accepted
+        ? 4
+        : !room
+          ? 1
+          : roster.includes(p.name)
+            ? 3
+            : pendingInvites.has(p.name)
+              ? 2
+              : 1;
   const people = (data?.people ?? [])
     .filter(
       (p) =>
@@ -583,14 +593,23 @@ export function Friends({
                   type="search"
                   ref={searchBox}
                   enterKeyHint="search"
-                  aria-description="Press Enter to focus the first match. Use Up and Down to move between matches or Escape to return to search."
+                  aria-description="Press Enter or Down for the first match, Up for the last. In the list, use arrow keys, Home or End to navigate and Escape to return to search."
                   onKeyDown={(e) => {
-                    if (e.nativeEvent.isComposing) return;
-                    if (e.key === "Enter") {
+                    if (
+                      e.nativeEvent.isComposing ||
+                      e.ctrlKey ||
+                      e.metaKey ||
+                      e.altKey ||
+                      e.shiftKey
+                    )
+                      return;
+                    if (["Enter", "ArrowDown", "ArrowUp"].includes(e.key)) {
                       e.preventDefault();
-                      panel.current
-                        ?.querySelector<HTMLElement>("[data-friend-match]")
-                        ?.focus();
+                      const rows = panel.current?.querySelectorAll<HTMLElement>(
+                        "[data-friend-match]",
+                      );
+                      if (rows?.length)
+                        rows[e.key === "ArrowUp" ? rows.length - 1 : 0].focus();
                       return;
                     }
                     if (e.key === "Escape" && query) {
@@ -650,7 +669,7 @@ export function Friends({
                     return;
                   if (
                     e.target === e.currentTarget &&
-                    (e.key === "ArrowDown" || e.key === "ArrowUp")
+                    ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)
                   ) {
                     e.preventDefault();
                     const rows = Array.from(
@@ -659,8 +678,12 @@ export function Friends({
                       ) ?? [],
                     );
                     const next =
-                      rows.indexOf(e.currentTarget) +
-                      (e.key === "ArrowDown" ? 1 : -1);
+                      e.key === "Home"
+                        ? 0
+                        : e.key === "End"
+                          ? rows.length - 1
+                          : rows.indexOf(e.currentTarget) +
+                            (e.key === "ArrowDown" ? 1 : -1);
                     if (next < 0) searchBox.current?.focus();
                     else rows[next]?.focus();
                   }
