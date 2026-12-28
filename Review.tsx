@@ -4,6 +4,7 @@ import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
+  rivalScored?: boolean;
   questionStats?: { total: number; correct: number; timedOut: number };
   number: number;
   prompt: string;
@@ -286,7 +287,11 @@ function ReviewChoices({ item }: { item: ReviewItem }) {
     </details>
   );
 }
-function GroupResult({ questionStats: stats }: ReviewItem) {
+function GroupResult({ questionStats: stats, rivalScored }: ReviewItem) {
+  if (rivalScored !== undefined)
+    return (
+      <div>{rivalScored ? "Opponent scored" : "No point for opponent"}</div>
+    );
   return stats ? (
     <div>
       Group &middot; {stats.correct} of {stats.total} correct

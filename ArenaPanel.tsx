@@ -28,6 +28,7 @@ type Player = {
   delta?: number;
 };
 type State = {
+  rivalScored?: boolean;
   questionStats?: ReviewItem["questionStats"];
   duel?: boolean;
   casual?: boolean;
@@ -1267,6 +1268,14 @@ export function Arena({
                       : left === 1
                         ? "Last question"
                         : left + " questions left"}
+                    {review && room.rivalScored !== undefined && (
+                      <span className="block">
+                        Q{room.index + 1} &middot;{" "}
+                        {room.rivalScored
+                          ? "Opponent scored"
+                          : "No point for opponent"}
+                      </span>
+                    )}
                     {outlook && (
                       <span className="block font-semibold">{outlook}</span>
                     )}

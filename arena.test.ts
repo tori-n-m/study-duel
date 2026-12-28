@@ -272,8 +272,14 @@ it.each([true, false])(
     play("a", "start", 5);
     const n = duel ? 7 : 3;
     for (let i = 0; i < n; i++) {
-      play("a", "answer", 10 + 5000 * i, i);
-      play("b", "answer", 10 + 5000 * i, i, 1);
+      expect(play("a", "answer", 10 + 5000 * i, i)).toHaveProperty(
+        "rivalScored",
+        undefined,
+      );
+      expect(play("b", "answer", 10 + 5000 * i, i, 1)).toHaveProperty(
+        "rivalScored",
+        duel ? true : undefined,
+      );
     }
     expect(game.latest("a")).toBeUndefined();
     game.tick(50000);
@@ -282,6 +288,10 @@ it.each([true, false])(
       casual: 1,
       duel: Number(duel),
     });
+    expect(play("a", "view", 50000)).toHaveProperty(
+      "review.0.rivalScored",
+      duel ? false : undefined,
+    );
     expect(game.latest("b")?.code).toBe(code);
     expect(game.latest("c")).toBeUndefined();
     expect(play("a", "view", 50001)).toMatchObject({

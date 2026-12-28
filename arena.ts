@@ -552,7 +552,13 @@ export function arena(
       const card = r.cards[r.index],
         review = r.phase === "review",
         done = r.phase === "finished";
+      const rival = r.duel ? r.players.find((p) => p.name !== name) : undefined;
+      function rivalScored(index: number) {
+        const pick = rival?.picks?.[index];
+        return pick === undefined ? undefined : pick === r.cards[index].answer;
+      }
       return {
+        rivalScored: review ? rivalScored(r.index) : undefined,
         questionStats: review ? questionStats(r, r.index) : undefined,
         title: r.title,
         level: r.level,
@@ -597,6 +603,7 @@ export function arena(
                   c = r.cards[i];
                 return {
                   number: i + 1,
+                  rivalScored: rivalScored(i),
                   questionStats: questionStats(r, i),
                   choices: c.choices,
                   prompt: c.prompt,
