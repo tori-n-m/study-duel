@@ -28,6 +28,7 @@ type Player = {
   delta?: number;
 };
 type State = {
+  questionStats?: { total: number; correct: number; timedOut: number };
   duel?: boolean;
   casual?: boolean;
   random?: boolean;
@@ -1277,6 +1278,15 @@ export function Arena({
                         {me?.out ? "Your placement" : "Your live rank"} ·{" "}
                         {standing.tied ? "Tied for " : ""}#{standing.place} of{" "}
                         {room.players.length}
+                      </span>
+                    )}
+                    {room.questionStats && (
+                      <span className="block">
+                        Q{room.index + 1} &middot; {room.questionStats.correct}{" "}
+                        of {room.questionStats.total} correct
+                        {room.questionStats.timedOut > 0 && (
+                          <> &middot; {room.questionStats.timedOut} timed out</>
+                        )}
                       </span>
                     )}
                     {eliminated.length > 0 && (

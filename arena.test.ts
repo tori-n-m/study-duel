@@ -827,3 +827,27 @@ it("resolves repeated friend codes without duplicating or auto-accepting request
     people: [{ accepted: 1 }],
   });
 });
+
+it("counts timeouts and excludes prior eliminations in Knockout reveals", () => {
+  const { act } = setup();
+  act("c", "join");
+  act("c", "ready");
+  act("a", "start");
+  for (let i = 0; i < 3; i++) {
+    const t = i * 5000 + 1;
+    act("a", "answer", t, i);
+    act("b", "answer", t, i, 1);
+    expect(act("c", "answer", t, i)).toMatchObject({
+      questionStats: { total: 3, correct: 2, timedOut: 0 },
+    });
+  }
+  expect(act("a", "answer", 15001, 3)).toHaveProperty(
+    "questionStats",
+    undefined,
+  );
+  const spectator = act("b", "view", 30001);
+  expect(spectator).toMatchObject({
+    questionStats: { total: 2, correct: 1, timedOut: 1 },
+  });
+  expect(spectator).not.toHaveProperty("prompt");
+});

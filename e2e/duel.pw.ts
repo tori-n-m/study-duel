@@ -1303,6 +1303,9 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(guest.locator(".knockoutUpdate")).toContainText(
     "2 of 2 still in",
   );
+  await expect(guest.locator(".knockoutUpdate")).toContainText(
+    /Q1 . [01] of 2 correct/,
+  );
   const letter = await guest.locator("[data-correct=true] b").innerText();
   for (const [player, choice] of [
     [guest, "A"],

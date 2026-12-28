@@ -539,7 +539,20 @@ export function arena(
       const card = r.cards[r.index],
         review = r.phase === "review",
         done = r.phase === "finished";
+      const picks =
+        review && !r.duel
+          ? r.players
+              .map((p) => p.picks?.[r.index])
+              .filter((choice) => choice !== undefined)
+          : [];
       return {
+        questionStats: picks.length
+          ? {
+              total: picks.length,
+              correct: picks.filter((choice) => choice === card.answer).length,
+              timedOut: picks.filter((choice) => choice === -1).length,
+            }
+          : undefined,
         title: r.title,
         level: r.level,
         phase: r.phase,
