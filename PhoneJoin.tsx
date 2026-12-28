@@ -87,6 +87,9 @@ export function PhoneJoin() {
         ? "Add at least one more character."
         : "";
   const [stalePin, setStalePin] = useState("");
+  const previewControl = useRef<HTMLButtonElement>(null);
+  const restorePreviewFocus = useRef(false);
+  const joinControl = useRef<HTMLButtonElement>(null);
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
     pin: string;
@@ -186,6 +189,8 @@ export function PhoneJoin() {
       void post("phone", { action: "preview", code: pin })
         .then((data) => {
           if (!active) return;
+          restorePreviewFocus.current =
+            document.activeElement === previewControl.current;
           explainPreview("");
           setStalePin("");
           const closesAt =
@@ -198,13 +203,15 @@ export function PhoneJoin() {
             pin,
             opened:
               previous?.pin === pin &&
-              previous.occupancy >= previous.capacity &&
+              (previous.opened || previous.occupancy >= previous.capacity) &&
               data.occupancy < data.capacity,
           }));
           if (!document.hidden) timer = window.setTimeout(refresh, 10000);
         })
         .catch((error) => {
           if (!active) return;
+          restorePreviewFocus.current =
+            document.activeElement === previewControl.current;
           if (error instanceof TypeError) {
             explainPreview("");
             setStalePin(pin);
@@ -279,6 +286,23 @@ export function PhoneJoin() {
     preview?.pin === pin &&
     preview.occupancy >= preview.capacity &&
     pin !== profile.resume;
+  useEffect(() => {
+    if (!restorePreviewFocus.current) return;
+    restorePreviewFocus.current = false;
+    if (document.activeElement !== document.body || random || player || busy)
+      return;
+    const form = pinInput.current?.form;
+    const nicknameField = form?.querySelector<HTMLInputElement>(
+      'input[name="nickname"]',
+    );
+    const next =
+      previewControl.current ??
+      (nicknameField && !nicknameField.validity.valid
+        ? nicknameField
+        : joinControl.current);
+    if (next && !next.disabled) next.focus();
+    else pinInput.current?.focus();
+  }, [preview, stalePin, previewError, random, player, busy]);
   function subjectLabel(deck: { id: string; title: string }) {
     return deck.title.toLowerCase().includes(deck.id.toLowerCase())
       ? deck.title
@@ -752,11 +776,11 @@ export function PhoneJoin() {
             <div id="codeNotice" role="status" className="lobbyPreview">
               {previewError}
               <button
+                ref={previewControl}
                 type="button"
                 className="underline"
                 disabled={!!busy}
                 onClick={() => {
-                  explainPreview("");
                   refreshPreview((n) => n + 1);
                 }}
               >
@@ -771,6 +795,7 @@ export function PhoneJoin() {
                 : "Couldn’t check the lobby."}{" "}
               Retrying in 10 seconds.
               <button
+                ref={previewControl}
                 className="underline"
                 type="button"
                 disabled={!!busy}
@@ -817,6 +842,7 @@ export function PhoneJoin() {
                   {" "}
                   <small>Checking for openings every 10 seconds.</small>
                   <button
+                    ref={previewControl}
                     className="underline"
                     type="button"
                     disabled={!!busy}
@@ -888,6 +914,7 @@ export function PhoneJoin() {
             </small>
           )}
           <button
+            ref={joinControl}
             aria-describedby={
               [
                 pin && stalePin === pin ? "staleLobby" : "",

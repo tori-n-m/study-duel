@@ -2162,11 +2162,13 @@ test("casual live duel invites a friend and online mode isolates the game server
     online.getByRole("button", { name: "Lobby full" }),
   ).toBeDisabled();
   await online.unroute("**/api/phone");
+  await expect(online.getByText("Retry lobby check")).toBeFocused();
   await online.getByText("Retry lobby check").click();
   await expect(online.getByText(/Checking for openings/)).toBeVisible();
   await expect(
     online.getByRole("button", { name: "Lobby full" }),
   ).toBeDisabled();
+  await expect(online.getByText("Check for a spot")).toBeFocused();
   await extra.getByText("Leave lobby").click();
   await expect(extra.getByText(/Playing as Lake/)).toBeVisible();
   await extra.close();
@@ -2178,7 +2180,7 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(online.getByText("Join game")).toHaveAccessibleDescription(
     /A spot opened/,
   );
-  await expect(online.getByText("Join game")).toBeEnabled();
+  await expect(online.getByText("Join game")).toBeFocused();
   await online.getByText("Clear code").click();
   await expect(online.locator(".lobbyPreview")).toHaveCount(0);
   await online.route(
