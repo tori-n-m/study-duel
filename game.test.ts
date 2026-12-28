@@ -171,3 +171,41 @@ it("trades an easy template when a later difficulty forces the same family", () 
   expect(round).toContain(pool[3].card);
   expect(round).not.toContain(pool[0].card);
 });
+
+it("chains level-preserving swaps to avoid repeats across three difficulties", () => {
+  const pool = Array.from("ABCCDEFAG", (family, i) => ({
+    card: {
+      prompt: String(i),
+      choices: ["a", "b", "c", "d"],
+      answer: 0,
+      why: "Example",
+      family,
+      level: (
+        [
+          "Easy",
+          "Easy",
+          "Easy",
+          "Medium",
+          "Medium",
+          "Medium",
+          "Medium",
+          "Hard",
+          "Hard",
+        ] as const
+      )[i],
+    },
+    difficulty: 1000 + i,
+  }));
+  for (let pass = 0; pass < 12; pass++) {
+    const round = selectRound(pool, 1000);
+    expect(
+      round
+        .map((q) => q.family)
+        .sort()
+        .join(""),
+    ).toBe("ABCDEFG");
+    expect(round.filter((q) => q.level === "Easy")).toHaveLength(2);
+    expect(round.filter((q) => q.level === "Medium")).toHaveLength(3);
+    expect(new Set(round)).toHaveProperty("size", 7);
+  }
+});

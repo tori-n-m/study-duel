@@ -171,19 +171,32 @@ export function selectRound(
     selected.push(item);
     if (item.card.family) families.set(item.card.family, fewest + 1);
   }
-  // A later difficulty can force a repeat of an earlier template. Trade
-  // the earlier pick for a fresh alternative at the same level if possible.
-  for (const [index, item] of selected.entries()) {
-    const family = item.card.family;
-    if (!family || uses(item.card) < 2) continue;
-    const at = fresh.findIndex(
-      ({ card }) => card.level === item.card.level && !uses(card),
+  // A forced repeat can require several swaps across levels. Move the
+  // current owner of a template first, committing only complete paths.
+  function replaceTemplate(index: number, visited: Set<number>): boolean {
+    if (visited.has(index)) return false;
+    visited.add(index);
+    const item = selected[index];
+    const alternatives = fresh.filter(
+      ({ card }) => card.level === item.card.level,
     );
-    if (at < 0) continue;
-    const [replacement] = fresh.splice(at, 1);
+    let replacement = alternatives.find(({ card }) => !uses(card));
+    if (!replacement) {
+      replacement = alternatives.find(({ card }) => {
+        if (uses(card) !== 1) return false;
+        const owner = selected.findIndex((q) => q.card.family === card.family);
+        return owner >= 0 && replaceTemplate(owner, visited);
+      });
+    }
+    if (!replacement) return false;
+    fresh.splice(fresh.indexOf(replacement), 1);
     selected[index] = replacement;
-    families.set(family, uses(item.card) - 1);
+    if (item.card.family) families.set(item.card.family, uses(item.card) - 1);
     if (replacement.card.family) families.set(replacement.card.family, 1);
+    return true;
+  }
+  for (const [index, item] of selected.entries()) {
+    if (uses(item.card) > 1) replaceTemplate(index, new Set());
   }
   // Cards shown together can share a timestamp. Break those ties by
   // template usage, without passing over older cards in the same tier.
