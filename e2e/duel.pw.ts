@@ -976,16 +976,25 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   ).json();
   expect(game.untimed).toBe(false);
   expect(game.remaining).toBe(15000);
-  await page.route(
-    "**/api/view",
-    (route) => route.fulfill({ json: { ...game, remaining: 5900 } }),
-    { times: 1 },
-  );
+
   await page.goto("/");
   await page.goto("/#" + id);
   await page.reload();
   const warning = page.locator(".answerWarning");
+  const firstChoice = page.locator(".choice").first();
+  await firstChoice.focus();
+  await page.route(
+    "**/api/view",
+    (route) => route.fulfill({ json: { ...game, remaining: 4900 } }),
+    { times: 1 },
+  );
+  await page.evaluate(() => {
+    const now = Date.now;
+    Date.now = () => now() - 3600000;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   await expect(warning).toHaveText("Five seconds or less to answer.");
+  await expect(firstChoice).toBeFocused();
   // Another tab submitted an answer while the original tab was hidden.
   const elsewhere = await page.request.post("/api/answer", {
     data: { id, index: game.index, choice: 0 },

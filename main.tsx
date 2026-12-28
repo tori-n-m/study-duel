@@ -781,13 +781,16 @@ function App() {
     window.addEventListener("online", loadHome);
     return () => window.removeEventListener("online", loadHome);
   }, [home, error]);
+  const roundDeadline = useRef(0);
   useEffect(() => {
     // A failed write may already be saved. Wait for a fresh server view
     // before submitting another answer, including the timeout sentinel.
     if (!game?.choices || game.feedback || game.untimed) return;
-    const end = Date.now() + game.remaining;
+    roundDeadline.current = performance.now() + game.remaining;
     const timer = setInterval(() => {
-      const left = Math.ceil((end - Date.now()) / 1000);
+      const left = Math.ceil(
+        (roundDeadline.current - performance.now()) / 1000,
+      );
       T(Math.max(0, left));
       if (left <= 0 && !pending.current) {
         clearInterval(timer);
@@ -797,7 +800,7 @@ function App() {
     return () => clearInterval(timer);
   }, [game]);
   // Another tab can answer or advance while this one is hidden.
-  // Leave the local timer and focus alone if the question hasn't changed.
+  // On wake, shorten a stale countdown without disturbing answer focus.
   useEffect(() => {
     if (!match || !game || game.invite || game.index >= 7 || busy || error)
       return;
@@ -819,6 +822,18 @@ function App() {
           latest.rival === user?.name
         )
           return;
+        if (
+          latest.index === game.index &&
+          !latest.feedback &&
+          !game.feedback &&
+          !game.untimed &&
+          Number.isFinite(latest.remaining)
+        ) {
+          roundDeadline.current = Math.min(
+            roundDeadline.current,
+            performance.now() + latest.remaining,
+          );
+        }
         if (
           latest.index > game.index ||
           (latest.index === game.index && !game.feedback && latest.feedback)
