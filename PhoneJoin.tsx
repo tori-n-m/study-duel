@@ -320,6 +320,12 @@ export function PhoneJoin() {
     const latest = await post("phone", {
       action: "profile",
     }).catch(() => undefined);
+    if (latest && latest.name !== profile.name) {
+      setUnconfirmed(true);
+      queueWarn("Player session changed. Reload this page before continuing.");
+      lock(undefined);
+      return;
+    }
     setUnconfirmed(!latest);
     if (!latest) {
       queueWarn(
@@ -336,13 +342,20 @@ export function PhoneJoin() {
   }
   useEffect(() => {
     if (!unconfirmed || busy || !random || player) return;
+    let pending = false;
     const reconnect = () => {
+      if (document.hidden || !navigator.onLine || pending) return;
+      pending = true;
       lock("queue");
       void checkMembership();
     };
-    window.addEventListener("online", reconnect, { once: true });
-    return () => window.removeEventListener("online", reconnect);
-  }, [unconfirmed, busy, random, player]);
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, [unconfirmed, busy, random, player, profile.name]);
   const uncertainJoin = useRef("");
   async function enter(action: "enter" | "resume", nickname?: string) {
     lock("join");

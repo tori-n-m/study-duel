@@ -942,9 +942,15 @@ function App() {
   const [unconfirmed, checkLobby] = useState(false);
   useEffect(() => {
     if (!unconfirmed || page !== "home" || !user || busy) return;
-    const reconnect = () => void run(() => recoverLobby());
+    const reconnect = () => {
+      if (!document.hidden && navigator.onLine) void run(() => recoverLobby());
+    };
     window.addEventListener("online", reconnect);
-    return () => window.removeEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
   }, [unconfirmed, page, user?.name, busy]);
   const lobbyCheck = (
     <div>
@@ -964,7 +970,13 @@ function App() {
   );
   async function recoverLobby(original?: unknown) {
     const latest = await api("home").catch(() => undefined);
-    if (!latest || latest.user?.name !== user?.name) {
+    if (latest && latest.user?.name !== user?.name) {
+      checkLobby(true);
+      throw Error(
+        "Player session changed. Reload this page before continuing.",
+      );
+    }
+    if (!latest) {
       checkLobby(true);
       throw Error(
         "Couldn’t confirm your lobby. Check for an existing game before trying again.",

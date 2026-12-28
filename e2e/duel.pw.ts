@@ -2144,7 +2144,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(checkLobby).toHaveAccessibleDescription(/won’t create a lobby/);
   await page.getByRole("button", { name: "Deck library" }).click();
   await expect(checkLobby).toBeVisible();
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
   await expect(page.getByRole("alert")).toContainText("Resume it below");
   await expect(checkLobby).toHaveCount(0);
   expect(creations).toBe(1);
@@ -2996,13 +2998,17 @@ test("one shared join address routes two different live codes", async ({
     visitor.getByRole("button", { name: "Check existing lobby" }),
   ).toHaveAccessibleDescription(/won’t start another search/);
   await expect(visitor.getByRole("combobox", { name: "Subject" })).toBeHidden();
-  await visitor.evaluate(() => window.dispatchEvent(new Event("online")));
+  await visitor.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("online"));
+  });
   const recovered = visitor.getByRole("link", { name: /Resume Knockout/ });
   await expect(recovered).toBeVisible();
   await expect(recovered).toContainText(
     "Hard · Casual · No Elo change · Waiting in lobby",
   );
   expect(searches).toBe(1);
+  expect(checks).toBe(2);
   await visitor.unroute("**/api/phone");
   await recovered.click();
   await expect(visitor.locator(".mobileHostCode output")).toHaveText(/^\d{6}$/);
