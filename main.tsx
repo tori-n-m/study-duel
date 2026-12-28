@@ -1148,7 +1148,9 @@ function App() {
           <div className="grow" />
           {user ? (
             <>
-              {!roomCode && !match && <Friends compact />}
+              {!roomCode && !match && (
+                <Friends compact key={user.name} expectedName={user.name} />
+              )}
               <RatingHistory
                 rating={user.rating}
                 refresh={async () => {
@@ -1623,6 +1625,7 @@ function App() {
                             run(async () => {
                               try {
                                 const { code } = await api("arena", {
+                                  expectedName: user.name,
                                   action,
                                   deck: selected.id,
                                   level,

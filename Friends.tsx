@@ -21,6 +21,7 @@ type Social = {
   }[];
 };
 export function Friends({
+  expectedName,
   room,
   phone = false,
   compact = false,
@@ -31,6 +32,7 @@ export function Friends({
   onCodeLoaded,
   onGameCode,
 }: {
+  expectedName: string;
   onGameCode?: (pin: string) => void;
   incomingCode?: string;
   onCodeLoaded?: () => void;
@@ -134,6 +136,7 @@ export function Friends({
         body: JSON.stringify({
           action: phone ? "friends" : action,
           operation: action,
+          expectedName,
           target: name,
           room: code,
         }),
@@ -257,7 +260,7 @@ export function Friends({
         current.current = null;
       }
     };
-  }, [open, room]);
+  }, [open, room, expectedName]);
   const spaces = capacity ? Math.max(0, capacity - roster.length) : 0;
   const lobbyLabel = !room
     ? ""

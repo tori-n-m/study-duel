@@ -170,6 +170,7 @@ export function Arena({
     }
     try {
       const next = await api("arena", {
+        expectedName: name,
         action,
         target,
         choice,
@@ -701,6 +702,8 @@ export function Arena({
                 )}
                 {waiting && (
                   <Friends
+                    key={name}
+                    expectedName={name}
                     capacity={room.duel ? 2 : 16}
                     inLobby={!room.invite}
                     phone={phone}

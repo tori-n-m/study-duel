@@ -2051,6 +2051,16 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.locator(".liveSetup")).toBeInViewport();
   await expect(page.locator(".ownPace")).toBeInViewport();
   await page.getByRole("button", { name: "Live duel", exact: true }).click();
+  for (const [op, action] of [
+    ["arena", "create"],
+    ["friends", "list"],
+  ]) {
+    const stale = await page.request.post("/api/" + op, {
+      data: { action, expectedName: "different-player" },
+    });
+    expect(stale.status()).toBe(400);
+    expect((await stale.json()).error).toContain("Player session changed");
+  }
   const liveSetup = page.locator(".liveSetup");
   const eloPreview = liveSetup.getByText("Preview your next duel’s Elo");
   await eloPreview.click();

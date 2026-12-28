@@ -653,6 +653,8 @@ export function PhoneJoin() {
             </details>
           )}
           <Friends
+            key={profile.name}
+            expectedName={profile.name}
             phone
             inLobby={!!profile.resume}
             incomingCode={incomingCode}
