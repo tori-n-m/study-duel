@@ -155,6 +155,13 @@ export function friends(db: DatabaseSync) {
                 : "sent",
           }
         : undefined;
-    return { code, people, invites, sent, existing };
+    return {
+      code,
+      people,
+      invites,
+      sent,
+      existing,
+      requested: action === "request" && !relation ? peer : undefined,
+    };
   };
 }

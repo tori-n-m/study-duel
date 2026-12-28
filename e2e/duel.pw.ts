@@ -2242,6 +2242,19 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(field).toHaveValue(friendCode);
   await field.press("Enter");
   await expect(page.getByText("Friend request sent")).toBeVisible();
+  const pendingFriend = page.getByRole("group", {
+    name: "duelbuddy",
+    exact: true,
+  });
+  await expect(pendingFriend).toBeFocused();
+  await pendingFriend
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
+  await expect(page.getByText("Request canceled")).toBeVisible();
+  await expect(field).toBeFocused();
+  await field.fill(friendCode);
+  await field.press("Enter");
+  await expect(pendingFriend).toBeFocused();
   await guest.goto("/");
   await guest.setViewportSize({ width: 360, height: 780 });
   await guest.evaluate(() =>

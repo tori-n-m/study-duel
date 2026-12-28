@@ -134,7 +134,10 @@ export function Friends({
         return;
       }
       set(result);
-      if (action === "request") edit("");
+      if (action === "request") {
+        edit("");
+        focusName.current = result.requested ?? "";
+      }
       // Incoming requests bypass filters. Keep the new friendship visible
       // when it moves into the searchable list.
       if (action === "accept" || action === "request") {
@@ -155,7 +158,17 @@ export function Friends({
         return;
       }
       if (action === "withdraw" && !result.sent?.length) filterSent(false);
-      if (["accept", "invite", "withdraw"].includes(action)) {
+      // A removed row falls back to the search box or friend code field.
+      if (
+        [
+          "accept",
+          "invite",
+          "withdraw",
+          "cancelRequest",
+          "declineRequest",
+          "remove",
+        ].includes(action)
+      ) {
         focusName.current = name;
       }
       if (action !== "list")
