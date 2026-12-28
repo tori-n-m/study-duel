@@ -1,3 +1,4 @@
+import { searchPreview } from "./liveTiming";
 import { useFavorites } from "./useFavorites";
 import { DuelEstimate, MatchContext, useHistorySubject } from "./RatingHistory";
 import {
@@ -89,6 +90,9 @@ export function PhoneJoin() {
   const [preview, showPreview] = useState<{
     pin: string;
     random?: boolean;
+    searchPaused?: boolean;
+    searchClosed?: boolean;
+    searchIdle?: boolean;
     occupancy: number;
     opened?: boolean;
     deadline?: number;
@@ -822,11 +826,7 @@ export function PhoneJoin() {
                   ? "Casual · No Elo change"
                   : "Competitive · Elo at stake"}
               </span>
-              {preview.random && (
-                <small>
-                  Random battle · Other players may join through matchmaking.
-                </small>
-              )}
+              {preview.random && <small>{searchPreview(preview)}</small>}
               <small>{phoneRules(preview.duel)}</small>
             </div>
           )}

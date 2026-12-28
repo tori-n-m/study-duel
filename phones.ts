@@ -1,3 +1,4 @@
+import { searchStatus } from "./liveTiming";
 import { configured, fixedTunnel } from "./fixedTunnel";
 import { friends } from "./social";
 import { openTunnel } from "./tunnel";
@@ -173,7 +174,7 @@ export function phoneRooms(
           json_extract(state,'$.level') AS level,
           json_extract(state,'$.casual') AS casual,
           json_extract(state,'$.duel') AS duel,
-          json_extract(state,'$.queueUntil') IS NOT NULL AS random,
+          json_extract(state,'$.queueUntil') AS queueUntil,
           json_array_length(state,'$.players') AS occupancy, json_extract(state,'$.until') AS deadline
           FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting'
           AND json_extract(state,'$.until')>?`,
@@ -185,7 +186,11 @@ export function phoneRooms(
           level: lobby.level,
           casual: !!lobby.casual,
           duel: !!lobby.duel,
-          random: !!lobby.random,
+          ...searchStatus(
+            lobby.queueUntil == null ? null : Number(lobby.queueUntil),
+            Number(lobby.deadline),
+            Date.now(),
+          ),
           occupancy: lobby.occupancy,
           deadline: lobby.deadline,
           capacity: lobby.duel ? 2 : 16,

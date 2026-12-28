@@ -1,4 +1,4 @@
-import { minimumLobbyTime } from "./liveTiming";
+import { minimumLobbyTime, searchStatus } from "./liveTiming";
 import { ensureInvitations } from "./social";
 import type { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
@@ -406,7 +406,7 @@ export function arena(
         if (b.action === "view")
           return {
             invite: true,
-            random: r.queueUntil !== undefined,
+            ...searchStatus(r.queueUntil, r.until, now),
             occupancy: r.players.length,
             deadline: r.until,
             title: r.title,
@@ -565,13 +565,7 @@ export function arena(
         phase: r.phase,
         duel: r.duel,
         casual: r.casual,
-        random: r.queueUntil !== undefined,
-        searchClosed:
-          waiting &&
-          r.queueUntil !== undefined &&
-          r.until - now <= minimumLobbyTime,
-        searchPaused: r.queueUntil === 0,
-        searchIdle: waiting && !!r.queueUntil && r.queueUntil <= now,
+        ...searchStatus(r.queueUntil, r.until, now),
         abandoned: review && finalQuestion(r) ? noSubmissions(r) : r.abandoned,
         rating:
           done && !r.abandoned && !r.casual

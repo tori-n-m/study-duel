@@ -1,4 +1,4 @@
-import { livePollDelay, liveRetryDelay } from "./liveTiming";
+import { searchPreview, livePollDelay, liveRetryDelay } from "./liveTiming";
 import {
   duelRatingReason,
   duelOutlook,
@@ -647,9 +647,7 @@ export function Arena({
                   </p>
                 )}
                 <p className="rules" id="inviteRules">
-                  {room.invite &&
-                    room.random &&
-                    "Random battle · Other players may join through matchmaking. "}
+                  {room.invite && room.random && searchPreview(room) + " "}
                   {room.duel
                     ? "Most correct answers after seven questions wins."
                     : "A miss or timeout costs a life. Last player standing wins, or the highest score after seven questions."}{" "}

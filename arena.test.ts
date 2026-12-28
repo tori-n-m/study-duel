@@ -376,6 +376,11 @@ it.each([true, false])(
       game.play(name, request.parse({ action, code }), time);
     expect(play("a", "pauseSearch", 2)).toMatchObject({ searchPaused: true });
     expect(play("a", "view", 15000)).toMatchObject({ searchPaused: true });
+    expect(play("b", "view", 15000)).toMatchObject({
+      invite: true,
+      searchPaused: true,
+      searchIdle: false,
+    });
     const other = game.play("b", queue, 15001).code;
     expect(other).not.toBe(code);
     game.play("b", request.parse({ action: "leave", code: other }), 15002);
