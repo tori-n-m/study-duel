@@ -3272,6 +3272,7 @@ test("a signed-in player can use a code without creating a guest", async ({
       });
     if (action === "profile") return route.fulfill({ json: {} });
     writes.push(action);
+    if (action === "joinAccount") return route.abort();
     return route.fulfill({ json: { room: "TEST1234" } });
   });
   await page.goto("/join");
@@ -3285,5 +3286,5 @@ test("a signed-in player can use a code without creating a guest", async ({
   ).toBeVisible();
   await join.click();
   await expect(page).toHaveURL(/room=TEST1234/);
-  expect(writes).toEqual(["joinAccount"]);
+  expect(writes).toEqual(["joinAccount", "resumeAccount"]);
 });

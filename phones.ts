@@ -206,9 +206,13 @@ export function phoneRooms(
             .prepare("SELECT name FROM sessions WHERE token=? AND expires>?")
             .get(accountToken, Date.now())?.name as string | undefined)
         : undefined;
-      if (b.action === "joinAccount") {
+      if (b.action === "joinAccount" || b.action === "resumeAccount") {
         if (!account || account !== b.account)
           return fail("Account changed. Refresh before joining.");
+        if (b.action === "resumeAccount")
+          return res.json({
+            room: live.current(account)?.code === room.code ? room.code : null,
+          });
         if (name && live.current(name)?.code === room.code)
           return fail("You already joined this game as a guest.");
         const result = live.play(
@@ -235,6 +239,10 @@ export function phoneRooms(
         if (!lobby) return fail("Lobby unavailable.");
         return res.json({
           account,
+          accountRoom:
+            account && live.current(account)?.code === room.code
+              ? room.code
+              : undefined,
           title: lobby.title,
           level: lobby.level,
           casual: !!lobby.casual,
@@ -250,6 +258,15 @@ export function phoneRooms(
           capacity: lobby.duel ? 2 : 16,
         });
       }
+      if (
+        b.action === "enter" &&
+        account &&
+        live.current(account)?.code === room.code &&
+        (!name || live.current(name)?.code !== room.code)
+      )
+        return fail(
+          "You already joined with your account. Resume from account home.",
+        );
       if (b.action === "enter" && !name) {
         const nick = String(b.nickname ?? "").trim();
         if (!/^[a-zA-Z0-9_]{2,14}$/.test(nick))

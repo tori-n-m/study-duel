@@ -133,10 +133,30 @@ try {
     code: pin,
     account: "smokerival",
   };
+  const resumeAccount = { ...joinAccount, action: "resumeAccount" };
+  assert.equal(
+    (await send("/api/phone", resumeAccount, rival)).data.room,
+    null,
+  );
   await send("/api/phone", joinAccount, cookie, {}, 400);
   await send("/api/phone", joinAccount, "", {}, 400);
   assert.equal((await send("/api/phone", joinAccount, rival)).data.room, code);
+  assert.equal(
+    (await send("/api/phone", resumeAccount, rival)).data.room,
+    code,
+  );
+  assert.equal(
+    (await send("/api/phone", preview, rival)).data.accountRoom,
+    code,
+  );
   await send("/api/arena", { action: "leave", code }, rival);
+  await send(
+    "/api/phone",
+    { action: "enter", nickname: "Duplicate", code: pin },
+    cookie,
+    {},
+    400,
+  );
   const { cookie: guest } = await send("/api/phone", {
     action: "enter",
     nickname: "Guest",

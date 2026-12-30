@@ -94,6 +94,7 @@ export function PhoneJoin() {
   const [preview, showPreview] = useState<{
     pin: string;
     account?: string;
+    accountRoom?: string;
     closesAt?: number;
     random?: boolean;
     searchPaused?: boolean;
@@ -283,8 +284,11 @@ export function PhoneJoin() {
     profile.history?.reduce((sum, game) => sum + game.after - game.before, 0) ??
     0;
   const resumeByCode = !!pin && pin === profile.resume;
+  const accountRoom =
+    preview?.pin === pin && !resumeByCode ? preview.accountRoom : undefined;
   const full =
     preview?.pin === pin &&
+    !accountRoom &&
     preview.occupancy >= preview.capacity &&
     pin !== profile.resume;
   useEffect(() => {
@@ -723,6 +727,7 @@ export function PhoneJoin() {
           hidden={random}
           onSubmit={(e) => {
             e.preventDefault();
+            if (accountRoom) return;
             if (resumeByCode) return void enter("resume");
             void enter(
               "enter",
@@ -894,8 +899,17 @@ export function PhoneJoin() {
               <small>{phoneRules(preview.duel)}</small>
             </div>
           )}
+          {accountRoom && (
+            <a
+              className="primary block"
+              href={"/?room=" + encodeURIComponent(accountRoom)}
+            >
+              Resume as {preview?.account}
+            </a>
+          )}
           {preview?.pin === pin &&
             preview.account &&
+            !accountRoom &&
             !full &&
             !resumeByCode &&
             stalePin !== pin &&
@@ -919,6 +933,18 @@ export function PhoneJoin() {
                       location.href =
                         "/?room=" + encodeURIComponent(result.room);
                     } catch (err) {
+                      if (err instanceof TypeError) {
+                        const status = await post("phone", {
+                          action: "resumeAccount",
+                          code: pin,
+                          account: preview.account,
+                        }).catch(() => undefined);
+                        if (status?.room) {
+                          location.href =
+                            "/?room=" + encodeURIComponent(status.room);
+                          return;
+                        }
+                      }
                       warn(
                         err instanceof TypeError
                           ? "Join unconfirmed. Check your account home for a resume link."
@@ -996,20 +1022,24 @@ export function PhoneJoin() {
                 .filter(Boolean)
                 .join(" ") || undefined
             }
-            disabled={!!busy || profileState !== "ready" || full}
+            disabled={
+              !!busy || profileState !== "ready" || full || !!accountRoom
+            }
             className="primary"
           >
-            {full
-              ? "Lobby full"
-              : profileState === "loading"
-                ? "Loading profile…"
-                : busy === "join"
-                  ? "Connecting…"
-                  : resumeByCode
-                    ? "Resume game"
-                    : preview?.pin === pin && preview.account
-                      ? "Join as guest"
-                      : "Join game"}
+            {accountRoom
+              ? "Already joined"
+              : full
+                ? "Lobby full"
+                : profileState === "loading"
+                  ? "Loading profile…"
+                  : busy === "join"
+                    ? "Connecting…"
+                    : resumeByCode
+                      ? "Resume game"
+                      : preview?.pin === pin && preview.account
+                        ? "Join as guest"
+                        : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
           {error && friendCandidate && profile.name && (
