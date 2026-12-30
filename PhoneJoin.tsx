@@ -93,6 +93,7 @@ export function PhoneJoin() {
   const [revision, refreshPreview] = useState(0);
   const [preview, showPreview] = useState<{
     pin: string;
+    account?: string;
     closesAt?: number;
     random?: boolean;
     searchPaused?: boolean;
@@ -893,6 +894,51 @@ export function PhoneJoin() {
               <small>{phoneRules(preview.duel)}</small>
             </div>
           )}
+          {preview?.pin === pin &&
+            preview.account &&
+            !full &&
+            !resumeByCode &&
+            stalePin !== pin &&
+            profileState === "ready" && (
+              <div className="my-3">
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!!busy}
+                  aria-describedby="joinDetails accountJoinHelp"
+                  onClick={async () => {
+                    lock("join");
+                    warn("");
+                    try {
+                      const result = await post("phone", {
+                        action: "joinAccount",
+                        code: pin,
+                        account: preview.account,
+                        expectedName: profile.name ?? null,
+                      });
+                      location.href =
+                        "/?room=" + encodeURIComponent(result.room);
+                    } catch (err) {
+                      warn(
+                        err instanceof TypeError
+                          ? "Join unconfirmed. Check your account home for a resume link."
+                          : (err as Error).message,
+                      );
+                      lock(undefined);
+                    }
+                  }}
+                >
+                  Join as {preview.account}
+                </button>
+                <small id="accountJoinHelp" className="block">
+                  Use your signed-in account and its Elo.{" "}
+                  <a className="underline" href="/">
+                    Account home
+                  </a>
+                </small>
+                <strong className="block mt-4">Or play as a guest</strong>
+              </div>
+            )}
           {profileState === "failed" && (
             <div className="lobbyPreview" role="alert">
               {profileLimit || "Couldn’t load your player profile."} Your code
@@ -961,7 +1007,9 @@ export function PhoneJoin() {
                   ? "Connecting…"
                   : resumeByCode
                     ? "Resume game"
-                    : "Join game"}
+                    : preview?.pin === pin && preview.account
+                      ? "Join as guest"
+                      : "Join game"}
           </button>
           {error && <p role="alert">{error}</p>}
           {error && friendCandidate && profile.name && (

@@ -197,6 +197,27 @@ export function phoneRooms(
       const room = links.get(pin);
       if (!room || room.expires < Date.now())
         return fail("Check the six-digit code. This game may have closed.");
+      // A hosted browser can have both a guest cookie and an account session.
+      // Keep the room identifier private until the account actually joins.
+      const accountToken =
+        hostedOrigin && req.headers.cookie?.match(/(?:^|; )duel=([\w-]+)/)?.[1];
+      const account = accountToken
+        ? (db
+            .prepare("SELECT name FROM sessions WHERE token=? AND expires>?")
+            .get(accountToken, Date.now())?.name as string | undefined)
+        : undefined;
+      if (b.action === "joinAccount") {
+        if (!account || account !== b.account)
+          return fail("Account changed. Refresh before joining.");
+        if (name && live.current(name)?.code === room.code)
+          return fail("You already joined this game as a guest.");
+        const result = live.play(
+          account,
+          request.parse({ action: "join", code: room.code }),
+        );
+        if (result.error) return fail(result.error);
+        return res.json({ room: room.code });
+      }
       if (b.action === "preview") {
         // Only disclose lobby details after validating the phone PIN.
         const lobby = db
@@ -213,6 +234,7 @@ export function phoneRooms(
           .get(room.code, Date.now());
         if (!lobby) return fail("Lobby unavailable.");
         return res.json({
+          account,
           title: lobby.title,
           level: lobby.level,
           casual: !!lobby.casual,

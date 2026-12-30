@@ -117,6 +117,26 @@ try {
   const { pin, url } = await user("enablePhones", { code, online: true });
   assert.equal(url, origin + "/join");
   assert.match(pin, /^\d{6}$/);
+  const { cookie: rival } = await send("/api/auth", {
+    name: "smokerival",
+    password: "synthetic-only",
+    register: true,
+  });
+  const preview = { action: "preview", code: pin };
+  assert.equal((await send("/api/phone", preview)).data.account, undefined);
+  assert.equal(
+    (await send("/api/phone", preview, rival)).data.account,
+    "smokerival",
+  );
+  const joinAccount = {
+    action: "joinAccount",
+    code: pin,
+    account: "smokerival",
+  };
+  await send("/api/phone", joinAccount, cookie, {}, 400);
+  await send("/api/phone", joinAccount, "", {}, 400);
+  assert.equal((await send("/api/phone", joinAccount, rival)).data.room, code);
+  await send("/api/arena", { action: "leave", code }, rival);
   const { cookie: guest } = await send("/api/phone", {
     action: "enter",
     nickname: "Guest",

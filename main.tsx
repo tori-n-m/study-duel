@@ -1253,7 +1253,7 @@ function App() {
           !selected && (
             <p className="mb-4 text-center">
               <a className="font-bold underline" href="/join">
-                Join by game code as a guest
+                {user ? "Join by game code" : "Join by game code as a guest"}
               </a>
             </p>
           )}

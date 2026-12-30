@@ -3247,3 +3247,43 @@ test("startup recovers in place after a network failure", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
+
+test("a signed-in player can use a code without creating a guest", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.route("**/join", async (route) =>
+    route.fulfill({ response: await page.request.get("/") }),
+  );
+  const writes: string[] = [];
+  await page.route("**/api/phone", (route) => {
+    const { action } = route.request().postDataJSON();
+    if (action === "preview")
+      return route.fulfill({
+        json: {
+          title: "Algebra",
+          account: "studyplayer",
+          capacity: 2,
+          occupancy: 1,
+          duel: true,
+          level: "Hard",
+          casual: false,
+        },
+      });
+    if (action === "profile") return route.fulfill({ json: {} });
+    writes.push(action);
+    return route.fulfill({ json: { room: "TEST1234" } });
+  });
+  await page.goto("/join");
+  await page.getByLabel("Game code").fill("654321");
+  const join = page.getByRole("button", { name: "Join as studyplayer" });
+  await expect(join).toHaveAccessibleDescription(
+    /Elo at stake.*signed-in account/,
+  );
+  await expect(
+    page.getByRole("button", { name: "Join as guest" }),
+  ).toBeVisible();
+  await join.click();
+  await expect(page).toHaveURL(/room=TEST1234/);
+  expect(writes).toEqual(["joinAccount"]);
+});
