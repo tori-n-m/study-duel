@@ -3284,7 +3284,10 @@ test("a signed-in player can use a code without creating a guest", async ({
   await expect(
     page.getByRole("button", { name: "Join as guest" }),
   ).toBeVisible();
-  await join.click();
+  await page.getByLabel("Game code").press("Enter");
+  await expect(join).toBeFocused();
+  expect(writes).toEqual([]);
+  await join.press("Enter");
   await expect(page).toHaveURL(/room=TEST1234/);
   expect(writes).toEqual(["joinAccount", "resumeAccount"]);
 });

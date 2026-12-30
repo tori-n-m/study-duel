@@ -87,6 +87,8 @@ export function PhoneJoin() {
         ? "Add at least one more character."
         : "";
   const [stalePin, setStalePin] = useState("");
+  const accountJoin = useRef<HTMLButtonElement>(null);
+  const accountResume = useRef<HTMLAnchorElement>(null);
   const previewControl = useRef<HTMLButtonElement>(null);
   const restorePreviewFocus = useRef(false);
   const joinControl = useRef<HTMLButtonElement>(null);
@@ -304,11 +306,13 @@ export function PhoneJoin() {
       'input[name="nickname"]',
     );
     const next =
+      accountResume.current ??
+      accountJoin.current ??
       previewControl.current ??
       (nicknameField && !nicknameField.validity.valid
         ? nicknameField
         : joinControl.current);
-    if (next && !next.disabled) next.focus();
+    if (next && !next.matches(":disabled")) next.focus();
     else pinInput.current?.focus();
   }, [preview, stalePin, previewError, random, player, busy]);
   function subjectLabel(deck: { id: string; title: string }) {
@@ -764,22 +768,28 @@ export function PhoneJoin() {
               autoComplete="off"
               ref={pinInput}
               className="joinPin"
-              enterKeyHint={
-                needsNickname && (!nickname || nicknameIssue) ? "next" : "go"
-              }
+              enterKeyHint="next"
               onKeyDown={(e) => {
                 if (
-                  e.key === "Enter" &&
-                  !e.nativeEvent.isComposing &&
-                  !digitsLeft &&
-                  needsNickname &&
-                  (!nickname || nicknameIssue)
-                ) {
-                  e.preventDefault();
-                  e.currentTarget.form
-                    ?.querySelector<HTMLInputElement>('input[name="nickname"]')
-                    ?.focus();
-                }
+                  e.key !== "Enter" ||
+                  e.nativeEvent.isComposing ||
+                  digitsLeft
+                )
+                  return;
+                // The code field must never implicitly choose the guest identity.
+                e.preventDefault();
+                const nicknameField =
+                  e.currentTarget.form?.querySelector<HTMLInputElement>(
+                    'input[name="nickname"]',
+                  );
+                const next =
+                  accountResume.current ??
+                  accountJoin.current ??
+                  previewControl.current ??
+                  (nicknameField && !nicknameField.validity.valid
+                    ? nicknameField
+                    : joinControl.current);
+                next?.focus();
               }}
               aria-describedby={
                 previewError && !error && pin !== profile.resume
@@ -915,6 +925,7 @@ export function PhoneJoin() {
           {accountRoom && (
             <a
               className="primary block"
+              ref={accountResume}
               aria-describedby="joinDetails"
               href={"/?room=" + encodeURIComponent(accountRoom)}
             >
@@ -933,6 +944,7 @@ export function PhoneJoin() {
                   type="button"
                   className="primary"
                   disabled={!!busy}
+                  ref={accountJoin}
                   aria-describedby="joinDetails accountJoinHelp"
                   onClick={async () => {
                     lock("join");
@@ -1067,7 +1079,7 @@ export function PhoneJoin() {
               Use code in Friends
             </button>
           )}
-          <p>
+          <p hidden={!!accountRoom}>
             {preview?.pin !== pin && "Seven questions maximum. "}
             {location.protocol === "https:"
               ? "Your guest rating is linked to this browser and join address."
