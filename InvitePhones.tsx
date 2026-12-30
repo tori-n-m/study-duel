@@ -31,6 +31,7 @@ function invitationText(room: LobbyInfo, url: string, pin: string) {
 type Invite = { url: string; pin: string; qr: string; fixed: boolean };
 type Settings = { configured: boolean; canSave: boolean };
 export function InvitePhones({
+  hosted,
   start,
   canStart,
   countdown,
@@ -46,6 +47,7 @@ export function InvitePhones({
   countdown: string;
   urgent: boolean;
   online?: boolean;
+  hosted?: boolean;
   room: LobbyInfo & {
     players: { name: string; ready: boolean; readyExpired?: boolean }[];
   };
@@ -86,7 +88,7 @@ export function InvitePhones({
   useEffect(() => {
     let active = true;
     const revision = invitationRevision.current;
-    if (online)
+    if (online && !hosted)
       void api("joinSettings", { action: "status" })
         .then((data) => {
           if (active) update(data as Settings);
@@ -410,11 +412,13 @@ export function InvitePhones({
             {online ? "Enable online joining" : "Enable phone joining"}
           </button>
           <small>
-            {online
-              ? settings?.configured
-                ? "Any network · Reusable ngrok address. Keep this PC on."
-                : "Any network · One public Cloudflare link for up to two hours. Keep this PC on."
-              : "Same network · Use trusted Wi-Fi. Local HTTP is unencrypted."}
+            {hosted
+              ? "Players can join with a code at " + location.origin + "/join"
+              : online
+                ? settings?.configured
+                  ? "Any network · Reusable ngrok address. Keep this PC on."
+                  : "Any network · One public Cloudflare link for up to two hours. Keep this PC on."
+                : "Same network · Use trusted Wi-Fi. Local HTTP is unencrypted."}
           </small>
           {online && settings?.configured && (
             <button type="button" disabled={busy} onClick={checkConnection}>

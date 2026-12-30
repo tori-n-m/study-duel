@@ -48,6 +48,7 @@ type Listing = {
   host?: string;
 };
 type Home = {
+  hosted?: boolean;
   hosting?: { url: string; fixed: boolean };
   latest?: { code: string; title: string; duel?: number; casual?: number };
   room?: {
@@ -550,7 +551,10 @@ function ShareDeck({ deck }: { deck: Listing }) {
       <p>
         Anyone signed in with the link can copy all questions, answers and
         explanations. Editing this deck expires the link. Copies already saved
-        stay independent. Local links work only on this computer.
+        stay independent.{" "}
+        {location.hostname === "127.0.0.1" || location.hostname === "localhost"
+          ? "Local links work only on this computer."
+          : ""}
       </p>
       {token && !uncertain && (
         <>
@@ -1242,6 +1246,17 @@ function App() {
         </nav>
       </header>
       <main aria-busy={busy}>
+        {home?.hosted &&
+          !match &&
+          !roomCode &&
+          page === "home" &&
+          !selected && (
+            <p className="mb-4 text-center">
+              <a className="font-bold underline" href="/join">
+                Join by game code as a guest
+              </a>
+            </p>
+          )}
         {error && (
           <div role="alert" ref={alertRef} tabIndex={-1}>
             {!home ? (
@@ -1273,6 +1288,7 @@ function App() {
           auth
         ) : roomCode && user ? (
           <Arena
+            hosted={home.hosted}
             code={roomCode}
             name={user.name}
             api={api}
@@ -1306,7 +1322,13 @@ function App() {
             <a href="/"> Cancel</a>
           </article>
         ) : page === "create" ? (
-          <Create editing={editing} ai={home.ai} run={run} busy={busy} />
+          <Create
+            hosted={home.hosted}
+            editing={editing}
+            ai={home.ai}
+            run={run}
+            busy={busy}
+          />
         ) : g ? (
           <article
             className={
@@ -1730,8 +1752,9 @@ function App() {
                     <div>
                       Start ranked duel
                       <small>
-                        Your rival plays later. Local links only work on this
-                        computer.
+                        {home.hosted
+                          ? "Share a link so your rival can play later."
+                          : "Your rival plays later. Local links only work on this computer."}
                       </small>
                     </div>
                     <ArrowRight />
@@ -2029,11 +2052,13 @@ function firstDeckIssue(cards: Card[]) {
   }
 }
 function Create({
+  hosted,
   editing,
   ai,
   run,
   busy,
 }: {
+  hosted?: boolean;
   editing?: EditDeck;
   ai: boolean;
   run: (fn: () => Promise<void>) => void;
@@ -2094,7 +2119,9 @@ function Create({
           <p>
             {auto
               ? "Paste notes or choose a TXT, DOCX, PDF, JPEG or PNG file. The selected file replaces pasted text. Use non-sensitive material only."
-              : "Paste 7–50 term: definition lines or choose a TXT or DOCX glossary. CSV and TSV files need two columns, term and definition. A header is optional. Glossaries stay local."}
+              : hosted
+                ? "Paste a glossary or upload TXT, CSV or TSV. Use 7 to 50 term and definition pairs. Your deck is saved on the server."
+                : "Paste 7–50 term: definition lines or choose a TXT or DOCX glossary. CSV and TSV files need two columns, term and definition. A header is optional. Glossaries stay local."}
           </p>
           {ai && (
             <label>
@@ -2130,7 +2157,11 @@ function Create({
             disabled={busy}
             aria-describedby="importSource"
             accept={
-              auto ? ".txt,.pdf,.docx,.png,.jpg,.jpeg" : ".txt,.csv,.tsv,.docx"
+              auto
+                ? ".txt,.pdf,.docx,.png,.jpg,.jpeg"
+                : hosted
+                  ? ".txt,.csv,.tsv"
+                  : ".txt,.csv,.tsv,.docx"
             }
             onChange={(e) => F(e.target.files?.[0])}
           />
@@ -2165,11 +2196,15 @@ function Create({
             className="primary"
             onClick={() =>
               run(async () => {
+                if (hosted && file && file.size > 100000)
+                  throw Error("Choose a glossary under 100 KB.");
                 if (file && file.size > 5000000)
                   throw Error("Choose a file under 5 MB.");
                 const format =
                   file?.name.toLowerCase().split(".").pop() ?? "txt";
                 const plain = ["txt", "csv", "tsv"].includes(format);
+                if (hosted && file && !plain)
+                  throw Error("Select a TXT, CSV or TSV glossary.");
                 if (file && !auto && !plain && format !== "docx")
                   throw Error("Select a TXT, CSV, TSV or DOCX glossary.");
                 const data =

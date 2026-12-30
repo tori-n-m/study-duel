@@ -15,12 +15,13 @@ export function phoneRooms(
   db: DatabaseSync,
   live: ReturnType<typeof arena>,
   online = false,
+  hostedOrigin = "",
 ) {
   const testing =
     process.env.NODE_ENV === "test" && process.env.DUEL_DB === ":memory:";
   const port = online ? (testing ? 5301 : 0) : testing ? 5300 : 5175;
   let owner = "";
-  let fixed = false;
+  let fixed = !!hostedOrigin;
   let closeAt = Infinity;
   let tunnel: Awaited<ReturnType<typeof openTunnel>> | undefined;
   let opening: Promise<void> | undefined;
@@ -38,11 +39,28 @@ export function phoneRooms(
   }
   const links = new Map<string, { code: string; expires: number }>();
   let server: Server | undefined,
-    origin = "",
+    origin = hostedOrigin,
     prefix = "";
   db.exec(
     "CREATE TABLE IF NOT EXISTS phone_players(token TEXT PRIMARY KEY,name TEXT UNIQUE,expires INTEGER)",
   );
+  if (hostedOrigin) {
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS join_pins(pin TEXT PRIMARY KEY,code TEXT UNIQUE,expires INTEGER)",
+    );
+    for (const row of db
+      .prepare("SELECT pin,code,expires FROM join_pins WHERE expires>?")
+      .all(Date.now()))
+      links.set(String(row.pin), {
+        code: String(row.code),
+        expires: Number(row.expires),
+      });
+    db.prepare("DELETE FROM join_pins WHERE expires<=?").run(Date.now());
+  }
+  function removePin(pin: string) {
+    if (hostedOrigin) db.prepare("DELETE FROM join_pins WHERE pin=?").run(pin);
+    links.delete(pin);
+  }
   const digest = (key: string) =>
     createHash("sha256").update(key).digest("hex");
   function pinFor(code: string, deadline: number) {
@@ -51,6 +69,12 @@ export function phoneRooms(
       do {
         pin = String(randomInt(100000, 1000000));
       } while (links.has(pin));
+      if (hostedOrigin)
+        db.prepare("INSERT INTO join_pins VALUES(?,?,?)").run(
+          pin,
+          code,
+          deadline + 900000,
+        );
       links.set(pin, { code, expires: deadline + 900000 });
     }
     return pin;
@@ -58,6 +82,7 @@ export function phoneRooms(
   const social = friends(db);
   const app = express();
   app.disable("x-powered-by");
+  if (hostedOrigin) app.set("trust proxy", 1);
   app.use((req, res, next) => {
     if (
       !origin ||
@@ -76,7 +101,7 @@ export function phoneRooms(
   app.get("/join", (_, res) => res.sendFile("index.html", { root: "dist" }));
   app.use("/assets", express.static("dist/assets"));
   const client =
-    online && !testing
+    online && !testing && !hostedOrigin
       ? {
           keyGenerator: (req: express.Request) =>
             ipKeyGenerator(
@@ -271,6 +296,7 @@ export function phoneRooms(
       error: "Unable to process this request.",
     })) as express.ErrorRequestHandler);
   setInterval(() => {
+    let playing = false;
     for (const [pin, l] of links) {
       const state = db
         .prepare(
@@ -282,10 +308,19 @@ export function phoneRooms(
         Date.now() > l.expires ||
         (state.phase === "waiting" && Number(state.deadline) <= Date.now())
       )
-        links.delete(pin);
-      else if (state.phase === "finished")
-        l.expires = Math.min(l.expires, Date.now() + 600000);
+        removePin(pin);
+      else if (state.phase === "question" || state.phase === "review")
+        playing = true;
+      else if (state.phase === "finished" && l.expires > Date.now() + 600000) {
+        l.expires = Date.now() + 600000;
+        if (hostedOrigin)
+          db.prepare("UPDATE join_pins SET expires=? WHERE pin=?").run(
+            l.expires,
+            pin,
+          );
+      }
     }
+    if (playing && Date.now() >= closeAt) closeAt = Date.now() + 60000;
     if (
       server?.listening &&
       !opening &&
@@ -314,14 +349,13 @@ export function phoneRooms(
         )
         .get(code);
       if (joined) throw Error("Guest still connected");
-      for (const [key, link] of links)
-        if (link.code === code) links.delete(key);
-      if (!links.size && !opening) shutdown();
+      for (const [key, link] of links) if (link.code === code) removePin(key);
+      if (!hostedOrigin && !links.size && !opening) shutdown();
       return null;
     }
     if (lookupOnly && ![...links.values()].some((link) => link.code === code))
       return null;
-    if (!server && !opening) {
+    if (!hostedOrigin && !server && !opening) {
       owner = name;
       opening = (async () => {
         const iface = Object.entries(networkInterfaces())
@@ -421,6 +455,7 @@ export function phoneRooms(
     };
   }
   return Object.assign(enable, {
+    app,
     running: () => Boolean(server || opening),
     status(name: string) {
       if (!name || name !== owner || !online || !server?.listening || opening)

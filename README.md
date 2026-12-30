@@ -60,9 +60,9 @@ To inspect a backup safely, copy its game.sqlite into a new private directory. S
 
 Run `npm run check` for all checks, or run `npm test` for unit tests, `npm run build` for type checking and bundling, and `npx playwright test` with Chrome installed for isolated browser and API scenarios against an in-memory database.
 
-## Before public beta
+## Public beta
 
-Loopback only. Public hosting needs persistent storage, HTTPS, secure cookies, account recovery, upload resource limits and abuse controls. Validate upload formats and generated question quality with representative course material before inviting users. Evaluate difficulty selection and retention once real usage data is available.
+See [deployment instructions](DEPLOYMENT.md) for the standalone server and PC-hosted ngrok launch. Local preview and public beta use separate databases.
 
 
 ## Shared course library
@@ -105,7 +105,7 @@ In a desktop lobby, select **Enable online joining**. Share the displayed /join 
 - **Same address across sessions** — On Windows, open **Set up a reusable link** in a lobby. Paste your [ngrok authtoken](https://dashboard.ngrok.com/get-started/your-authtoken) into Study Duel and select **Save on this PC**. Windows encrypts it for your user account. Enable online joining to start hosting on the free account's assigned domain. Visitors may see an ngrok confirmation page. [Free plan limits](https://ngrok.com/docs/pricing-limits/free-plan-limits) apply.
 - **Temporary address** — With no token, Study Duel uses Cloudflare Quick Tunnels. Install cloudflared.exe in ~/.study-duel on Windows or cloudflared on PATH elsewhere. The address changes each hosting session. Guest profiles follow the browser and hostname.
 
-Online hosting stays open between games for up to two hours from startup. Use **Stop hosting** on the home screen after games finish to end it early or switch providers. Restarting the server also ends hosting. Re-enable online joining for each new lobby. Before restarting the desktop preview, POST {} to /api/hostingStatus and skip the restart if active is true.
+Desktop guest hosting stays open between games for up to two hours from startup, with a grace period for active games. Use **Stop hosting** on the home screen after games finish to end it early or switch providers. Restarting the server also ends hosting. Re-enable online joining for each new lobby. Before restarting the desktop preview, POST {} to /api/hostingStatus and skip the restart if active is true.
 
 **Friends** shows a separate ten-character code. Exchange these codes, send a request, and accept it. Hosts can invite accepted friends from a live lobby and withdraw pending invitations. Full rooms disappear from the invitation list until a place opens. Recipients open Friends to see invitations. Requests and friendships belong to this server. A phone guest first needs to join a room by game code on the current address.
 

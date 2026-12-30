@@ -1,0 +1,11 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!*.ts
+!*.tsx
+!*.css
+!index.html
+!hosted-smoke.mjs
+!curriculum/
+!curriculum/**/*.ts

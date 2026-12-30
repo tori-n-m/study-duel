@@ -1,0 +1,142 @@
+import { spawn } from "node:child_process";
+import { request } from "node:http";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
+const dir = mkdtempSync(join(tmpdir(), "study-duel-smoke-"));
+const origin = "https://study.example";
+let child;
+async function start() {
+  child = spawn(
+    process.execPath,
+    ["--import", "tsx", "server.ts", "--production", "--hosted"],
+    {
+      env: {
+        ...process.env,
+        DUEL_CONTAINER: "0",
+        PUBLIC_ORIGIN: origin,
+        DUEL_DB: join(dir, "test.sqlite"),
+        PORT: "5398",
+      },
+      stdio: ["ignore", "pipe", "inherit"],
+      windowsHide: true,
+    },
+  );
+  let ready = false;
+  child.stdout.on("data", (d) => {
+    if (d.toString().includes("Study Duel ready")) ready = true;
+  });
+  for (let i = 0; i < 150 && !ready && child.exitCode === null; i++)
+    await delay(100);
+  assert.ok(ready, "Hosted server failed to start");
+}
+async function stop() {
+  if (child && child.exitCode === null && !child.signalCode) {
+    const exit = once(child, "exit");
+    child.kill();
+    await exit;
+  }
+}
+function send(path, body, cookie = "", headers = {}, status = 200) {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      {
+        host: "127.0.0.1",
+        port: 5398,
+        path,
+        method: body ? "POST" : "GET",
+        headers: {
+          host: "study.example",
+          origin,
+          cookie,
+          "x-forwarded-proto": "https",
+          "content-type": "application/json",
+          ...headers,
+        },
+        timeout: 5000,
+      },
+      (res) => {
+        let text = "";
+        res.setEncoding("utf8");
+        res.on("data", (s) => (text += s));
+        res.on("end", () => {
+          try {
+            assert.equal(
+              res.statusCode,
+              status,
+              path + " " + text.slice(0, 90),
+            );
+            const session = res.headers["set-cookie"]?.[0];
+            if (session) assert.match(session, /; Secure/i);
+            resolve({
+              data: res.headers["content-type"]?.includes("application/json")
+                ? JSON.parse(text)
+                : text,
+              cookie: session?.split(";")[0],
+            });
+          } catch (err) {
+            reject(err);
+          }
+        });
+      },
+    );
+    req.on("timeout", () => req.destroy(Error("timeout")));
+    req.on("error", reject);
+    req.end(body ? JSON.stringify(body) : undefined);
+  });
+}
+try {
+  await start();
+  await send("/healthz");
+  for (const page of ["/", "/join"])
+    assert.match((await send(page)).data, /<title>Study Duel/);
+  await send("/api/home", {}, "", { origin: "https://other.example" }, 403);
+  await send("/api/home", {}, "", { "x-forwarded-proto": "http" }, 403);
+  const { cookie } = await send("/api/auth", {
+    name: "smokeuser",
+    password: "synthetic-only",
+    register: true,
+  });
+  assert.ok(cookie);
+  const user = (op, body = {}) =>
+    send("/api/" + op, body, cookie).then((r) => r.data);
+  assert.equal((await user("home")).hosted, true);
+  await send("/api/joinSettings", { action: "status" }, cookie, {}, 404);
+  await send("/api/enablePhones", { online: false }, cookie, {}, 400);
+  await send("/api/enablePhones", { online: "yes" }, cookie, {}, 400);
+  await send("/api/draft", { ai: true }, cookie, {}, 400);
+  const { code } = await user("arena", {
+    action: "create",
+    deck: "Calculus",
+    duel: true,
+    casual: true,
+  });
+  const { pin, url } = await user("enablePhones", { code, online: true });
+  assert.equal(url, origin + "/join");
+  assert.match(pin, /^\d{6}$/);
+  const { cookie: guest } = await send("/api/phone", {
+    action: "enter",
+    nickname: "Guest",
+    code: pin,
+  });
+  assert.ok(guest);
+  await stop();
+  await start();
+  assert.equal((await user("home")).room.code, code);
+  const phone = (action) =>
+    send("/api/phone", { action, code: pin }, guest).then((r) => r.data);
+  assert.equal((await phone("profile")).resume, pin);
+  await phone("ready");
+  const room = await user("arena", { action: "start", code });
+  assert.equal(room.phase, "question");
+  assert.equal((await phone("view")).prompt, room.prompt);
+  console.log(
+    "Hosted smoke passed including restart, session recovery and phone duel.",
+  );
+} finally {
+  await stop();
+  rmSync(dir, { recursive: true, force: true });
+}

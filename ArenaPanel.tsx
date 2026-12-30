@@ -84,12 +84,14 @@ export function MatchHelp({ casual }: { casual: boolean }) {
 }
 
 export function Arena({
+  hosted,
   phone = false,
   currentGame,
   name,
   code,
   api,
 }: {
+  hosted?: boolean;
   phone?: boolean;
   currentGame: () => Promise<string | undefined>;
   name: string;
@@ -740,16 +742,19 @@ export function Arena({
                     )}
                     {!phone && room.host === name && (
                       <>
+                        {!hosted && (
+                          <InvitePhones
+                            start={startGame}
+                            canStart={canStart}
+                            countdown={lobbyCountdown}
+                            urgent={remaining <= 60000}
+                            room={room}
+                            api={api}
+                            code={code}
+                          />
+                        )}
                         <InvitePhones
-                          start={startGame}
-                          canStart={canStart}
-                          countdown={lobbyCountdown}
-                          urgent={remaining <= 60000}
-                          room={room}
-                          api={api}
-                          code={code}
-                        />
-                        <InvitePhones
+                          hosted={hosted}
                           start={startGame}
                           canStart={canStart}
                           countdown={lobbyCountdown}
@@ -761,7 +766,7 @@ export function Arena({
                         />
                       </>
                     )}
-                    {!phone && <LocalInvite code={code} />}
+                    {!phone && <LocalInvite hosted={hosted} code={code} />}
                   </>
                 )}
               </section>
@@ -1504,7 +1509,7 @@ export function Arena({
   );
 }
 
-function LocalInvite({ code }: { code: string }) {
+function LocalInvite({ code, hosted }: { code: string; hosted?: boolean }) {
   const url = location.origin + "/?room=" + encodeURIComponent(code);
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const field = useRef<HTMLInputElement>(null);
@@ -1532,7 +1537,11 @@ function LocalInvite({ code }: { code: string }) {
       >
         <Copy size={16} aria-hidden="true" /> Copy invite link
       </button>
-      <small id="localScope">For another browser on this PC.</small>
+      <small id="localScope">
+        {hosted
+          ? "Share with players who have an account."
+          : "For another browser on this PC."}
+      </small>
       <div role="status">
         {state === "copied"
           ? "Link copied"

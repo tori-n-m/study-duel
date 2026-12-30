@@ -27,7 +27,7 @@ import {
 } from "node:crypto";
 import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, isAbsolute, dirname, resolve } from "node:path";
 import { z } from "zod";
 import {
   deck,
@@ -40,9 +40,30 @@ import {
 } from "./game";
 import { starters } from "./starter";
 import { generate } from "./generate";
-if (existsSync(".env")) process.loadEnvFile();
+const hosted = process.argv.includes("--hosted");
+const publicOrigin = hosted ? (process.env.PUBLIC_ORIGIN ?? "") : "";
+if (hosted) {
+  if (
+    !process.argv.includes("--production") ||
+    !publicOrigin.startsWith("https://") ||
+    new URL(publicOrigin).origin !== publicOrigin
+  )
+    throw Error("Set PUBLIC_ORIGIN to a canonical HTTPS origin.");
+  const file = process.env.DUEL_DB;
+  if (
+    !file ||
+    !isAbsolute(file) ||
+    resolve(file) === resolve(homedir(), ".study-duel", "game.sqlite") ||
+    resolve(file).startsWith(resolve("dist"))
+  )
+    throw Error(
+      "Set DUEL_DB to a separate absolute database path outside dist.",
+    );
+  mkdirSync(dirname(file), { recursive: true });
+}
+if (!hosted && existsSync(".env")) process.loadEnvFile();
 const dir = join(homedir(), ".study-duel");
-mkdirSync(dir, { recursive: true });
+if (!hosted) mkdirSync(dir, { recursive: true });
 // Only the local interactive server should access the per-user credential.
 if (
   process.platform === "win32" &&
@@ -132,6 +153,36 @@ function fingerprint(card: Card) {
     .digest("hex");
 }
 const app = express();
+const live = arena(db);
+const enablePhones = phoneRooms(db, live);
+const onlinePhones = phoneRooms(db, live, true, publicOrigin);
+if (hosted) {
+  app.disable("x-powered-by");
+  app.set("trust proxy", 1);
+  app.get("/healthz", (_, res) => {
+    db.prepare("SELECT 1").get();
+    res.json({ ok: true });
+  });
+  app.use((req, res, next) => {
+    if (
+      req.headers.host !== new URL(publicOrigin).host ||
+      req.get("x-forwarded-proto") !== "https" ||
+      (req.method === "POST" && req.headers.origin !== publicOrigin)
+    )
+      return res.sendStatus(403);
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+      "Content-Security-Policy":
+        "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "Cache-Control": "no-store",
+    });
+    next();
+  });
+  app.get("/join", (_, res) => res.sendFile("index.html", { root: "dist" }));
+  app.post("/api/phone", onlinePhones.app);
+}
+
 app.use(
   "/api",
   rateLimit({
@@ -142,7 +193,7 @@ app.use(
         ? 600
         : 180,
   }),
-  express.json({ limit: "7mb" }),
+  express.json({ limit: hosted ? "512kb" : "7mb" }),
   (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (
@@ -186,7 +237,6 @@ type Match = {
 const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
-const live = arena(db);
 const social = friends(db);
 // Count a player once across modes. A lobby seat alone is not participation.
 db.exec(`CREATE TEMP VIEW completed_deck_players AS
@@ -203,8 +253,7 @@ SELECT deck, count(*) AS players FROM (
   WHERE json_extract(a.state,'$.phase')='finished'
   AND EXISTS(SELECT 1 FROM json_each(p.value,'$.picks') pick WHERE pick.value>=0)
 ) GROUP BY deck`);
-const enablePhones = phoneRooms(db, live);
-const onlinePhones = phoneRooms(db, live, true);
+
 setInterval(() => live.tick(), 500).unref();
 app.post("/api/:op", async (req, res) => {
   const b = req.body,
@@ -217,6 +266,37 @@ app.post("/api/:op", async (req, res) => {
       token,
       Date.now(),
     )?.name || "";
+  if (
+    hosted &&
+    ![
+      "auth",
+      "home",
+      "logout",
+      "friends",
+      "arena",
+      "enablePhones",
+      "ratings",
+      "share",
+      "revoke",
+      "previewShare",
+      "copyShare",
+      "board",
+      "draft",
+      "questions",
+      "edit",
+      "update",
+      "save",
+      "start",
+      "join",
+      "view",
+      "answer",
+      "next",
+    ].includes(op)
+  )
+    return res.sendStatus(404);
+
+  if (hosted && op === "draft" && (b.ai || b.mime === "docx"))
+    return fail("Hosted imports support plain text, CSV and TSV.");
   if (op === "hostingStatus")
     return res.json({
       active: onlinePhones.running() || enablePhones.running(),
@@ -241,6 +321,7 @@ app.post("/api/:op", async (req, res) => {
     return res
       .cookie("duel", key, {
         httpOnly: true,
+        secure: hosted,
         sameSite: "lax",
         maxAge: 604800000,
       })
@@ -259,7 +340,8 @@ app.post("/api/:op", async (req, res) => {
       room: live.current(name),
       latest: live.latest(name),
       hosting: onlinePhones.status(name),
-      ai: !!process.env.GEMINI_API_KEY,
+      hosted,
+      ai: !hosted && !!process.env.GEMINI_API_KEY,
       decks: db
         .prepare(
           "SELECT id,title,subject,json_array_length(cards) AS count, CASE WHEN owner IS NULL THEN coalesce((SELECT players FROM completed_deck_players WHERE deck=decks.id),0) END AS players,(SELECT token FROM shares WHERE deck=decks.id) AS share FROM decks WHERE owner IS NULL OR owner=? ORDER BY rowid DESC",
@@ -311,7 +393,9 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
     });
   }
   if (op === "enablePhones") {
-    if (req.headers.origin !== "http://" + req.headers.host)
+    if (hosted && (b.online !== true || b.temporary))
+      return fail("Use the hosted join page.");
+    if (!hosted && req.headers.origin !== "http://" + req.headers.host)
       return fail("Use the local host page.");
     return res.json(
       await (b.online === true ? onlinePhones : enablePhones)(
@@ -712,7 +796,14 @@ app.use(((err, req, res, next) => {
     .status(400)
     .json({ error: "Invalid request. Check the fields and try again." });
 }) as express.ErrorRequestHandler);
-if (process.argv.includes("--production")) app.use(express.static("dist"));
+if (hosted) {
+  app.get("/", (_, res) => res.sendFile("index.html", { root: "dist" }));
+  app.use(
+    "/assets",
+    express.static("dist/assets", { index: false, redirect: false }),
+  );
+} else if (process.argv.includes("--production"))
+  app.use(express.static("dist"));
 else
   app.use(
     (
@@ -721,10 +812,12 @@ else
       ).createServer({ server: { middlewareMode: true } })
     ).middlewares,
   );
-app.listen(
-  Number(
-    process.env.PORT || (process.argv.includes("--preview") ? 5174 : 5173),
-  ),
-  "127.0.0.1",
-  () => console.log("Study Duel ready"),
-);
+export { app };
+if (!hosted || !process.argv.includes("--embedded"))
+  app.listen(
+    Number(
+      process.env.PORT || (process.argv.includes("--preview") ? 5174 : 5173),
+    ),
+    hosted && process.env.DUEL_CONTAINER === "1" ? "0.0.0.0" : "127.0.0.1",
+    () => console.log("Study Duel ready"),
+  );
