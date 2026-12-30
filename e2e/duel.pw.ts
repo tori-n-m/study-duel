@@ -3257,7 +3257,7 @@ test("a signed-in player can use a code without creating a guest", async ({
   );
   const writes: string[] = [];
   await page.route("**/api/phone", (route) => {
-    const { action } = route.request().postDataJSON();
+    const { action, code } = route.request().postDataJSON();
     if (action === "preview")
       return route.fulfill({
         json: {
@@ -3267,7 +3267,7 @@ test("a signed-in player can use a code without creating a guest", async ({
           occupancy: 1,
           duel: true,
           level: "Hard",
-          casual: false,
+          casual: code === "123456",
         },
       });
     if (action === "profile") return route.fulfill({ json: {} });
@@ -3284,6 +3284,17 @@ test("a signed-in player can use a code without creating a guest", async ({
   await expect(
     page.getByRole("button", { name: "Join as guest" }),
   ).toBeVisible();
+  const guestChoice = page.getByRole("button", { name: "Join as guest" });
+  await expect(guestChoice).toHaveAccessibleDescription(
+    /Only your guest Elo is at stake/,
+  );
+  await page.getByLabel("Game code").fill("123456");
+  await expect(join).toHaveAccessibleDescription(
+    /No Elo change.*Elo unchanged/,
+  );
+  await expect(guestChoice).toHaveAccessibleDescription(
+    /Neither rating changes/,
+  );
   await page.getByLabel("Game code").press("Enter");
   await expect(join).toBeFocused();
   expect(writes).toEqual([]);

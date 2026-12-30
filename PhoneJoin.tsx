@@ -983,7 +983,9 @@ export function PhoneJoin() {
                   Join as {preview.account}
                 </button>
                 <small id="accountJoinHelp" className="block">
-                  Use your signed-in account and its Elo.{" "}
+                  {preview.casual
+                    ? "This casual game leaves your signed-in account's Elo unchanged."
+                    : "This result counts toward your signed-in account's Elo."}{" "}
                   <a className="underline" href="/">
                     Account home
                   </a>
@@ -1045,6 +1047,9 @@ export function PhoneJoin() {
                 [
                   pin && stalePin === pin ? "staleLobby" : "",
                   preview?.pin === pin ? "joinDetails" : "",
+                  preview?.pin === pin && preview.account && !resumeByCode
+                    ? "guestJoinHelp"
+                    : "",
                 ]
                   .filter(Boolean)
                   .join(" ") || undefined
@@ -1079,7 +1084,14 @@ export function PhoneJoin() {
               Use code in Friends
             </button>
           )}
-          <p hidden={!!accountRoom}>
+          <p hidden={!!accountRoom} id="guestJoinHelp">
+            {preview?.pin === pin && preview.account && !resumeByCode && (
+              <strong className="block">
+                {preview.casual
+                  ? "Neither rating changes in casual play."
+                  : "Only your guest Elo is at stake. Your account rating stays the same."}
+              </strong>
+            )}
             {preview?.pin !== pin && "Seven questions maximum. "}
             {location.protocol === "https:"
               ? "Your guest rating is linked to this browser and join address."
