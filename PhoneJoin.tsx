@@ -173,6 +173,7 @@ export function PhoneJoin() {
     )
       chooseSubject(selectedSubject.id);
   }, [selectedSubject, subjectQuery, subjectId]);
+  const [pendingAccount, checkAccount] = useState("");
   const [profileFailures, countFailures] = useState(0);
   const [profileLimit, setProfileLimit] = useState("");
   const [profileState, profileStatus] = useState<
@@ -195,7 +196,18 @@ export function PhoneJoin() {
         .then((data) => {
           if (!active) return;
           restorePreviewFocus.current =
-            document.activeElement === previewControl.current;
+            document.activeElement === previewControl.current ||
+            !!pendingAccount;
+          if (pendingAccount) {
+            checkAccount("");
+            warn(
+              data.account !== pendingAccount
+                ? "Account changed. Check your account home before joining."
+                : data.accountRoom
+                  ? ""
+                  : "You haven't joined this lobby. Choose how to join.",
+            );
+          }
           explainPreview("");
           setStalePin("");
           const closesAt =
@@ -240,7 +252,7 @@ export function PhoneJoin() {
       document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener("online", refresh);
     };
-  }, [pin, player, busy, revision, random]);
+  }, [pin, player, busy, revision, random, pendingAccount]);
 
   const digitsLeft = 6 - pin.length;
   function updateCode(raw: string, pasted = false) {
@@ -249,6 +261,7 @@ export function PhoneJoin() {
     const { code, conflict, friend } = parseInvitation(raw);
     suggestFriend(friend ? friendCodeInput(raw) : "");
     if (code !== pin) {
+      checkAccount("");
       explainPreview("");
       showPreview(undefined);
       setStalePin("");
@@ -734,7 +747,7 @@ export function PhoneJoin() {
           hidden={random}
           onSubmit={(e) => {
             e.preventDefault();
-            if (accountRoom) return;
+            if (accountRoom || pendingAccount) return;
             if (resumeByCode) return void enter("resume");
             void enter(
               "enter",
@@ -935,6 +948,7 @@ export function PhoneJoin() {
           {preview?.pin === pin &&
             preview.account &&
             !accountRoom &&
+            !pendingAccount &&
             !full &&
             !resumeByCode &&
             stalePin !== pin &&
@@ -965,6 +979,14 @@ export function PhoneJoin() {
                           code: pin,
                           account: preview.account,
                         }).catch(() => undefined);
+                        if (!status) checkAccount(preview.account ?? "");
+                        else if (!status.room) {
+                          warn(
+                            "You haven't joined this lobby. Choose how to join.",
+                          );
+                          lock(undefined);
+                          return;
+                        }
                         if (status?.room) {
                           location.href =
                             "/?room=" + encodeURIComponent(status.room);
@@ -972,9 +994,7 @@ export function PhoneJoin() {
                         }
                       }
                       warn(
-                        err instanceof TypeError
-                          ? "Join unconfirmed. Check your account home for a resume link."
-                          : (err as Error).message,
+                        err instanceof TypeError ? "" : (err as Error).message,
                       );
                       lock(undefined);
                     }
@@ -1040,7 +1060,17 @@ export function PhoneJoin() {
               {nicknameIssue || "Use 2–14 letters, numbers or underscores."}
             </small>
           )}
-          {!accountRoom && (
+          {pendingAccount && (
+            <p role="status">
+              {previewError
+                ? "Could not confirm whether " + pendingAccount + " joined."
+                : "Checking whether " + pendingAccount + " joined."}{" "}
+              <a className="underline" href="/">
+                Check account home
+              </a>
+            </p>
+          )}
+          {!accountRoom && !pendingAccount && (
             <button
               ref={joinControl}
               aria-describedby={

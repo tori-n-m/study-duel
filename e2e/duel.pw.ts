@@ -3302,3 +3302,41 @@ test("a signed-in player can use a code without creating a guest", async ({
   await expect(page).toHaveURL(/room=TEST1234/);
   expect(writes).toEqual(["joinAccount", "resumeAccount"]);
 });
+
+test("a lost account join and recovery response restore the active room without a second join", async ({
+  page,
+}) => {
+  await page.route("**/join", async (route) =>
+    route.fulfill({ response: await page.request.get("/") }),
+  );
+  let joins = 0;
+  await page.route("**/api/phone", (route) => {
+    const { action } = route.request().postDataJSON();
+    if (action === "profile") return route.fulfill({ json: {} });
+    if (action === "preview")
+      return route.fulfill({
+        json: {
+          account: "student",
+          title: "Calculus",
+          capacity: 2,
+          occupancy: joins ? 2 : 1,
+          duel: true,
+          level: "Easy",
+          active: !!joins,
+          accountRoom: joins ? "ROOM123" : undefined,
+        },
+      });
+    if (action === "joinAccount") joins++;
+    return route.abort();
+  });
+  await page.goto("/join");
+  await page.getByLabel("Game code").fill("456789");
+  await page.getByRole("button", { name: "Join as student" }).click();
+  const resume = page.getByRole("link", { name: "Resume as student" });
+  await expect(resume).toBeFocused();
+  await expect(resume).toHaveAttribute("href", "/?room=ROOM123");
+  await expect(resume).toHaveAccessibleDescription(/Game in progress/);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByLabel("Nickname")).toHaveCount(0);
+  expect(joins).toBe(1);
+});
