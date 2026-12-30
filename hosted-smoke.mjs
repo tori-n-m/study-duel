@@ -172,6 +172,13 @@ try {
   await phone("ready");
   const room = await user("arena", { action: "start", code });
   assert.equal(room.phase, "question");
+  const active = (await send("/api/phone", preview, cookie)).data;
+  assert.equal(active.accountRoom, code);
+  assert.equal(active.active, true);
+  assert.equal(active.remaining, undefined);
+  assert.equal(active.prompt, undefined);
+  await send("/api/phone", preview, rival, {}, 400);
+  await send("/api/phone", preview, "", {}, 400);
   assert.equal((await phone("view")).prompt, room.prompt);
   console.log(
     "Hosted smoke passed including restart, session recovery and phone duel.",

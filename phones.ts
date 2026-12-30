@@ -223,7 +223,11 @@ export function phoneRooms(
         return res.json({ room: room.code });
       }
       if (b.action === "preview") {
-        // Only disclose lobby details after validating the phone PIN.
+        // Only current members may recover an active room from a PIN.
+        const accountRoom =
+          account && live.current(account)?.code === room.code
+            ? room.code
+            : undefined;
         const lobby = db
           .prepare(
             `SELECT json_extract(state,'$.title') AS title,
@@ -231,18 +235,16 @@ export function phoneRooms(
           json_extract(state,'$.casual') AS casual,
           json_extract(state,'$.duel') AS duel,
           json_extract(state,'$.queueUntil') AS queueUntil,
-          json_array_length(state,'$.players') AS occupancy, json_extract(state,'$.until') AS deadline
-          FROM rooms WHERE code=? AND json_extract(state,'$.phase')='waiting'
-          AND json_extract(state,'$.until')>?`,
+          json_array_length(state,'$.players') AS occupancy, json_extract(state,'$.until') AS deadline, active
+          FROM rooms WHERE code=? AND ((json_extract(state,'$.phase')='waiting'
+          AND json_extract(state,'$.until')>?) OR (active=1 AND code=?))`,
           )
-          .get(room.code, Date.now());
+          .get(room.code, Date.now(), accountRoom ?? null);
         if (!lobby) return fail("Lobby unavailable.");
         return res.json({
           account,
-          accountRoom:
-            account && live.current(account)?.code === room.code
-              ? room.code
-              : undefined,
+          accountRoom,
+          active: !!lobby.active,
           title: lobby.title,
           level: lobby.level,
           casual: !!lobby.casual,
@@ -253,8 +255,10 @@ export function phoneRooms(
             Date.now(),
           ),
           occupancy: lobby.occupancy,
-          deadline: lobby.deadline,
-          remaining: Math.max(0, Number(lobby.deadline) - Date.now()),
+          deadline: lobby.active ? undefined : lobby.deadline,
+          remaining: lobby.active
+            ? undefined
+            : Math.max(0, Number(lobby.deadline) - Date.now()),
           capacity: lobby.duel ? 2 : 16,
         });
       }

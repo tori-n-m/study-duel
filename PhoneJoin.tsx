@@ -95,6 +95,7 @@ export function PhoneJoin() {
     pin: string;
     account?: string;
     accountRoom?: string;
+    active?: boolean;
     closesAt?: number;
     random?: boolean;
     searchPaused?: boolean;
@@ -238,7 +239,7 @@ export function PhoneJoin() {
       window.removeEventListener("online", refresh);
     };
   }, [pin, player, busy, revision, random]);
-  const needsNickname = profileState === "ready" && !profile.name;
+
   const digitsLeft = 6 - pin.length;
   function updateCode(raw: string, pasted = false) {
     initialResume.current = "";
@@ -286,6 +287,8 @@ export function PhoneJoin() {
   const resumeByCode = !!pin && pin === profile.resume;
   const accountRoom =
     preview?.pin === pin && !resumeByCode ? preview.accountRoom : undefined;
+  const needsNickname =
+    profileState === "ready" && !profile.name && !accountRoom;
   const full =
     preview?.pin === pin &&
     !accountRoom &&
@@ -838,7 +841,17 @@ export function PhoneJoin() {
               </button>
             </div>
           )}
-          {preview && preview.pin === pin && (
+          {preview?.pin === pin && preview.active && accountRoom && (
+            <div id="joinDetails" className="lobbyPreview" role="status">
+              <strong>{preview.title}</strong>
+              <span>
+                Game in progress &middot;{" "}
+                {preview.casual ? "Casual" : "Competitive"} &middot; The clock
+                is running.
+              </span>
+            </div>
+          )}
+          {preview && preview.pin === pin && !preview.active && (
             <div id="joinDetails" role="status" className="lobbyPreview">
               <strong>{preview.title}</strong>
               <span>
@@ -902,6 +915,7 @@ export function PhoneJoin() {
           {accountRoom && (
             <a
               className="primary block"
+              aria-describedby="joinDetails"
               href={"/?room=" + encodeURIComponent(accountRoom)}
             >
               Resume as {preview?.account}
@@ -984,7 +998,7 @@ export function PhoneJoin() {
               </button>
             </div>
           )}
-          {profileState === "ready" && !profile.name && (
+          {needsNickname && (
             <label>
               Nickname
               <input
@@ -1007,29 +1021,26 @@ export function PhoneJoin() {
               />
             </label>
           )}
-          {profileState === "ready" && !profile.name && (
+          {needsNickname && (
             <small id="nicknameHelp" role="status" className="block mb-3">
               {nicknameIssue || "Use 2–14 letters, numbers or underscores."}
             </small>
           )}
-          <button
-            ref={joinControl}
-            aria-describedby={
-              [
-                pin && stalePin === pin ? "staleLobby" : "",
-                preview?.pin === pin ? "joinDetails" : "",
-              ]
-                .filter(Boolean)
-                .join(" ") || undefined
-            }
-            disabled={
-              !!busy || profileState !== "ready" || full || !!accountRoom
-            }
-            className="primary"
-          >
-            {accountRoom
-              ? "Already joined"
-              : full
+          {!accountRoom && (
+            <button
+              ref={joinControl}
+              aria-describedby={
+                [
+                  pin && stalePin === pin ? "staleLobby" : "",
+                  preview?.pin === pin ? "joinDetails" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              disabled={!!busy || profileState !== "ready" || full}
+              className="primary"
+            >
+              {full
                 ? "Lobby full"
                 : profileState === "loading"
                   ? "Loading profile…"
@@ -1040,7 +1051,8 @@ export function PhoneJoin() {
                       : preview?.pin === pin && preview.account
                         ? "Join as guest"
                         : "Join game"}
-          </button>
+            </button>
+          )}
           {error && <p role="alert">{error}</p>}
           {error && friendCandidate && profile.name && (
             <button
