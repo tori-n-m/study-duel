@@ -3,6 +3,9 @@ import { it, expect } from "vitest";
 import { classGroups } from "./classGroups";
 it("keeps class rosters and organizer codes private and invalidates removed members' codes", () => {
   const db = new DatabaseSync(":memory:");
+  db.exec(
+    "CREATE TABLE decks(id,title,cards,owner); INSERT INTO decks VALUES('d','Test','[]','a')",
+  );
   const act = classGroups(db, new Set(["Physics"]));
   const create = { action: "create", subject: "Physics" };
   const group = act("a", create).groups![0];
@@ -20,6 +23,13 @@ it("keeps class rosters and organizer codes private and invalidates removed memb
   });
   for (const action of ["remove", "close", "rotate"])
     expect(act("b", { action, id, target: "a" })).toHaveProperty("error");
+  const pin = { action: "pin", id, target: "d" };
+  expect(act("b", pin)).toHaveProperty("error");
+  const pinned = act("a", pin).groups![0].pinned;
+  expect(pinned?.title).toBe("Test");
+  expect(act("b", { action: "list" }).groups![0].pinned).toEqual(pinned);
+  db.exec("UPDATE decks SET title='Edited'");
+  expect(act("b", { action: "list" }).groups![0].pinned).toBeUndefined();
   const updated = act("a", { action: "remove", id, target: "b" }).groups![0];
   expect(act("b", { action: "preview", code })).toHaveProperty("error");
   expect(updated.code).not.toBe(code);

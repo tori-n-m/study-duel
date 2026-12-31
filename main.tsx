@@ -1359,6 +1359,9 @@ function App() {
                     !challenge &&
                     !quick
                       ? {
+                          personal: home.decks.filter(
+                            (d) => d.subject === "My notes",
+                          ),
                           subjects: home.decks
                             .filter((d) => d.levels)
                             .map((d) => d.subject)

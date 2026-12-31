@@ -5,10 +5,12 @@ type Group = {
   owner: string;
   subject: string;
   code?: string;
+  pinned?: { title: string; access: string };
   players: string[];
 };
 type Preview = { subject: string; owner: string; member: boolean };
 export type ClassActions = {
+  personal: { title: string; id: string }[];
   subjects: string[];
   request: (
     body: object,
@@ -50,7 +52,7 @@ function ClassCode({ code, subject }: { code: string; subject: string }) {
     </div>
   );
 }
-export function Classes({ subjects, request, choose }: ClassActions) {
+export function Classes({ personal, subjects, request, choose }: ClassActions) {
   const [groups, set] = useState<Group[]>();
   const [code, edit] = useState("");
   const [preview, inspect] = useState<Preview>();
@@ -235,6 +237,59 @@ export function Classes({ subjects, request, choose }: ClassActions) {
               >
                 Open {g.subject} deck
               </button>
+              {g.pinned && (
+                <a
+                  className="block py-3 underline font-bold"
+                  href={"/?classDeck=1#deck/" + g.pinned.access}
+                >
+                  Preview class deck · {g.pinned.title}
+                </a>
+              )}
+              {g.code && (
+                <details>
+                  <summary>Manage class deck</summary>
+                  <p>
+                    Members can preview and save independent copies. Editing or
+                    unpinning ends access. Saved copies stay with classmates.
+                  </p>
+                  {g.pinned ? (
+                    <button
+                      disabled={busy}
+                      onClick={() => run("unpin", g.id, g.pinned?.access)}
+                    >
+                      Unpin deck
+                    </button>
+                  ) : personal.length ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const deck = String(
+                          new FormData(e.currentTarget).get("deck"),
+                        );
+                        if (deck) void run("pin", g.id, deck);
+                      }}
+                    >
+                      <select
+                        name="deck"
+                        aria-label={"Deck for " + g.subject}
+                        required
+                        disabled={busy}
+                        defaultValue=""
+                      >
+                        <option value="">Choose deck</option>
+                        {personal.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title}
+                          </option>
+                        ))}
+                      </select>
+                      <button disabled={busy}>Pin deck</button>
+                    </form>
+                  ) : (
+                    <p>Create a personal deck to share with this class.</p>
+                  )}
+                </details>
+              )}
               <details>
                 <summary>Classmates ({g.players.length})</summary>
                 {g.players.map((p) => (

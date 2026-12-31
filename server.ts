@@ -510,10 +510,17 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
     return res.json(get("SELECT token FROM shares WHERE deck=?", b.id));
   }
   if (op === "previewShare" || op === "copyShare") {
-    const source = get(
-      "SELECT title,cards FROM decks JOIN shares ON shares.deck=decks.id WHERE shares.token=?",
-      b.token,
-    );
+    const source =
+      typeof b.token === "string" && b.token.startsWith("class-")
+        ? get(
+            "SELECT d.title,d.cards FROM class_decks c JOIN group_members m ON m.group_id=c.group_id JOIN decks d ON d.id=c.deck WHERE c.access=? AND m.player=?",
+            b.token,
+            name,
+          )
+        : get(
+            "SELECT title,cards FROM decks JOIN shares ON shares.deck=decks.id WHERE shares.token=?",
+            b.token,
+          );
     if (!source) return fail("This link has expired or was revoked.");
     // A lost response or a second tab must not duplicate an unchanged copy.
     const existing = get(
@@ -528,14 +535,12 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
         saved: !!existing,
         title: source.title,
         count: cards.length,
-        sample: cards
-          .slice(0, 3)
-          .map(({ prompt, choices, answer, why }) => ({
-            prompt,
-            choices,
-            answer,
-            why,
-          })),
+        sample: cards.slice(0, 3).map(({ prompt, choices, answer, why }) => ({
+          prompt,
+          choices,
+          answer,
+          why,
+        })),
       });
     }
     if (existing) return res.json({ id: existing.id });

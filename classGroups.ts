@@ -11,17 +11,25 @@ const input = z.object({
     "rotate",
     "remove",
     "close",
+    "pin",
+    "unpin",
   ]),
   subject: z.string().max(80).default(""),
   code: z.string().max(40).default(""),
   id: z.string().max(32).default(""),
-  target: z.string().max(20).default(""),
+  target: z.string().max(40).default(""),
 });
 const token = () => randomBytes(6).toString("hex").toUpperCase();
 export function classGroups(db: DatabaseSync, subjects: Set<string>) {
   db.exec(`CREATE TABLE IF NOT EXISTS study_groups(id TEXT PRIMARY KEY,owner TEXT,subject TEXT,code TEXT UNIQUE, UNIQUE(owner,subject));
  CREATE TABLE IF NOT EXISTS group_members(group_id TEXT,player TEXT,PRIMARY KEY(group_id,player));
+ CREATE TABLE IF NOT EXISTS class_decks(group_id TEXT PRIMARY KEY,deck TEXT,access TEXT UNIQUE);
+ CREATE TRIGGER IF NOT EXISTS unpin_edited AFTER UPDATE OF title,cards ON decks BEGIN DELETE FROM class_decks WHERE deck=OLD.id; END;
+ CREATE TRIGGER IF NOT EXISTS unpin_closed AFTER DELETE ON study_groups BEGIN DELETE FROM class_decks WHERE group_id=OLD.id; END;
  CREATE INDEX IF NOT EXISTS groups_by_player ON group_members(player);`);
+  const pinned = db.prepare(
+    "SELECT d.title,c.access FROM class_decks c JOIN decks d ON d.id=c.deck WHERE c.group_id=?",
+  );
   const mine = db.prepare(
     "SELECT g.* FROM study_groups g JOIN group_members m ON m.group_id=g.id WHERE m.player=? ORDER BY g.subject,g.owner",
   );
@@ -99,6 +107,21 @@ export function classGroups(db: DatabaseSync, subjects: Set<string>) {
       } else {
         if (active.owner !== name)
           return { error: "Only the organizer can manage this class." };
+        if (action === "pin") {
+          if (
+            !db
+              .prepare("SELECT id FROM decks WHERE id=? AND owner=?")
+              .get(target, name)
+          )
+            return { error: "Choose one of your own decks." };
+          db.prepare(
+            "INSERT INTO class_decks VALUES(?,?,?) ON CONFLICT(group_id) DO UPDATE SET deck=excluded.deck,access=excluded.access WHERE deck<>excluded.deck",
+          ).run(id, target, "class-" + token() + token());
+        }
+        if (action === "unpin")
+          db.prepare(
+            "DELETE FROM class_decks WHERE group_id=? AND access=?",
+          ).run(id, target);
         if (action === "close") {
           db.exec("BEGIN");
           try {
@@ -137,6 +160,7 @@ export function classGroups(db: DatabaseSync, subjects: Set<string>) {
         owner,
         subject,
         code: owner === name ? code : undefined,
+        pinned: pinned.get(id),
         players: roster.all(id).map((m) => m.player),
       })),
     };

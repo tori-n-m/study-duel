@@ -3640,12 +3640,33 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Create an account").click();
   await register(page, "classowner");
+  await expect(page.locator(".compactFriends")).toBeVisible();
+  const saved = await page.request.post("/api/save", {
+    data: {
+      title: "Private physics",
+      cards: Array.from({ length: 7 }, (_, i) => ({
+        prompt: "Example " + i,
+        choices: ["A", "B", "C", "D"],
+        answer: 0,
+        why: "Explanation",
+      })),
+    },
+  });
+  expect(saved.ok()).toBeTruthy();
+  await page.reload();
   await page.locator(".compactFriends > summary").click();
   await page.getByRole("button", { name: /Private classes/ }).click();
   await page.getByLabel("New class subject").selectOption("Physics");
   await page.getByText("Create class", { exact: true }).click();
   await expect(page.locator(".classGroup b")).toHaveText(/^[A-F0-9]{12}$/);
   const code = await page.locator(".classGroup b").innerText();
+  await page.getByText("Manage class deck").click();
+  await page
+    .getByLabel("Deck for Physics")
+    .selectOption({ label: "Private physics" });
+  await page.getByText("Pin deck", { exact: true }).click();
+  const pinnedLink = page.getByRole("link", { name: /Preview class deck/ });
+  const access = (await pinnedLink.getAttribute("href"))!.split("/").pop();
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
@@ -3684,6 +3705,9 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await register(student, "classstudent");
   await student.locator(".compactFriends > summary").click();
   await student.getByRole("button", { name: /Private classes/ }).click();
+  const preview = () =>
+    student.request.post("/api/previewShare", { data: { token: access } });
+  expect((await preview()).status()).toBe(400);
   const studentEntry = student.getByLabel("Class code", { exact: true });
   await studentEntry.fill(code);
   await student.route("**/api/classes", (route) => route.abort(), { times: 1 });
@@ -3702,6 +3726,18 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await student.keyboard.press("Enter");
   await expect(student.getByText("Open Physics deck")).toBeFocused();
   await expect(student.getByText("Classmates (2)")).toBeVisible();
+  await student.getByRole("link", { name: /Preview class deck/ }).click();
+  await expect(
+    student.getByRole("heading", { name: "Private physics" }),
+  ).toBeVisible();
+  await page.getByText("Unpin deck").click();
+  await expect(pinnedLink).toHaveCount(0);
+  expect((await preview()).status()).toBe(400);
+  expect(
+    (
+      await student.request.post("/api/copyShare", { data: { token: access } })
+    ).status(),
+  ).toBe(400);
   await student.close();
   await page.getByText("Open Physics deck").click();
   await expect(page.locator(".deckBanner")).toContainText("Physics");
