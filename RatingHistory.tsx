@@ -49,6 +49,12 @@ export function useHistorySubject(
   return { subject, picker, clearFilters, reset: () => choose("") };
 }
 type Report = {
+  seasons?: {
+    start: number;
+    games: number;
+    change: number;
+    peak: number | null;
+  }[];
   user: { name: string; rating: number; games: number; streak: number };
   history: {
     title: string;
@@ -226,6 +232,42 @@ export function RatingHistory({
                 practice never change Elo.
               </p>
               <Division {...report.user} />
+              {report.seasons && (
+                <details className="mb-3">
+                  <summary className="cursor-pointer font-bold py-3">
+                    Monthly seasons
+                  </summary>
+                  {report.seasons.map((month) => (
+                    <div
+                      key={month.start}
+                      className="rounded-xl bg-slate-50 p-3 mb-2"
+                    >
+                      <strong>
+                        {new Date(month.start).toLocaleDateString(undefined, {
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        })}
+                      </strong>
+                      <div>
+                        {month.games
+                          ? month.games +
+                            (month.games === 1 ? " game" : " games") +
+                            " · " +
+                            (month.change > 0 ? "+" : "") +
+                            month.change +
+                            " Elo · Peak " +
+                            month.peak
+                          : "No competitive games"}
+                      </div>
+                    </div>
+                  ))}
+                  <div>
+                    All competitive games count. Seasons start on the first of
+                    each month at midnight UTC. Your rating carries over.
+                  </div>
+                </details>
+              )}
               <DuelEstimate user={report.user} />
               {report.history.length === 0 ? (
                 <b>

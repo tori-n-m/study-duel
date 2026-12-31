@@ -310,6 +310,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     /T/,
   );
   await expect(ratings.locator(".rankNumbers")).toContainText("Games");
+  await ratings.getByText("Monthly seasons").click();
+  await expect(ratings.getByText(/1 game · .*Elo · Peak/)).toBeVisible();
+  await ratings.getByText("Monthly seasons").click();
   await ratings.getByText(/Career badges/).click();
   await expect(ratings.getByText("First match")).toBeVisible();
   await ratings.getByText("Preview your next duel’s Elo").click();

@@ -1,3 +1,4 @@
+import { seasons } from "./seasons";
 import { updateSubject } from "./subjectRatings";
 import { avatarNames } from "./preferences";
 import { dailyWarmup } from "./warmup";
@@ -103,6 +104,7 @@ CREATE TABLE IF NOT EXISTS shares(deck TEXT PRIMARY KEY,token TEXT UNIQUE NOT NU
 CREATE TRIGGER IF NOT EXISTS revoke_on_edit AFTER UPDATE OF title,cards ON decks BEGIN DELETE FROM shares WHERE deck=OLD.id; END;
 CREATE TABLE IF NOT EXISTS question_stats(deck TEXT, fingerprint TEXT, attempts INTEGER, correct INTEGER, difficulty INTEGER, PRIMARY KEY(deck,fingerprint));
 CREATE TABLE IF NOT EXISTS ratings(player TEXT, match_id TEXT, before INTEGER, after INTEGER, rival_rating INTEGER, finished INTEGER, PRIMARY KEY(player,match_id));
+CREATE INDEX IF NOT EXISTS ratings_season ON ratings(player,finished);
 CREATE TABLE IF NOT EXISTS standings(deck TEXT,player TEXT,wins INTEGER,draws INTEGER,played INTEGER,correct INTEGER,PRIMARY KEY(deck,player));
 CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY,host TEXT,guest TEXT,title TEXT,state TEXT);`);
 initializeAnalytics(db);
@@ -469,7 +471,11 @@ json_extract(m.state,'$.rounds.'||(CASE WHEN m.host=r.player THEN m.guest ELSE m
 FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.code=r.match_id WHERE r.player=? ORDER BY r.rowid DESC LIMIT 20`,
       )
       .all(name);
-    return res.json({ history, user: profile(name) });
+    return res.json({
+      history,
+      user: profile(name),
+      seasons: seasons(db, name, Date.now()),
+    });
   }
   if (op === "share" || op === "revoke") {
     if (!get("SELECT id FROM decks WHERE id=? AND owner=?", b.id, name))
