@@ -205,6 +205,22 @@ try {
   assert.equal(active.active, true);
   assert.equal(active.remaining, undefined);
   assert.equal(active.prompt, undefined);
+  const guestPreview = (await send("/api/phone", preview, guest)).data;
+  assert.equal(guestPreview.guestMember, (await phone("profile")).name);
+  assert.equal(guestPreview.active, true);
+  for (const key of [
+    "accountRoom",
+    "prompt",
+    "choices",
+    "answer",
+    "deadline",
+    "remaining",
+  ])
+    assert.equal(guestPreview[key], undefined);
+  assert.equal(
+    (await send("/api/phone", preview, shared)).data.accountRoom,
+    undefined,
+  );
   await send("/api/phone", preview, rival, {}, 400);
   await send("/api/phone", preview, "", {}, 400);
   assert.equal((await phone("view")).prompt, room.prompt);

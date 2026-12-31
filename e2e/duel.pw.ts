@@ -3340,3 +3340,44 @@ test("a lost account join and recovery response restore the active room without 
   await expect(page.getByLabel("Nickname")).toHaveCount(0);
   expect(joins).toBe(1);
 });
+
+test("active guest membership restores resume even with an older profile", async ({
+  page,
+}) => {
+  await page.route("**/join", async (route) =>
+    route.fulfill({ response: await page.request.get("/") }),
+  );
+  const actions: string[] = [];
+  await page.route("**/api/phone", (route) => {
+    const { action } = route.request().postDataJSON();
+    if (action === "profile")
+      return route.fulfill({ json: { name: "Guest#123", rating: 1000 } });
+    if (action === "friends")
+      return route.fulfill({ json: { people: [], invites: [], sent: [] } });
+    if (action === "preview")
+      return route.fulfill({
+        json: {
+          guestMember: "Guest#123",
+          account: "another",
+          title: "Calculus",
+          active: true,
+          casual: true,
+          duel: true,
+          occupancy: 2,
+          capacity: 2,
+        },
+      });
+    actions.push(action);
+    return route.abort();
+  });
+  await page.goto("/join");
+  await page.getByLabel("Game code").fill("456789");
+  const resume = page.getByRole("button", { name: "Resume game" });
+  await expect(resume).toBeEnabled();
+  await expect(resume).toHaveAccessibleDescription(/Game in progress.*Casual/);
+  await expect(page.getByText("Join as another")).toHaveCount(0);
+  await resume.click();
+  await expect.poll(() => actions.length).toBeGreaterThan(0);
+  expect(actions[0]).toBe("resume");
+  expect(actions).not.toContain("enter");
+});

@@ -230,6 +230,8 @@ export function phoneRooms(
           account && live.current(account)?.code === room.code
             ? room.code
             : undefined;
+        const guestMember =
+          name && live.current(name)?.code === room.code ? name : undefined;
         const lobby = db
           .prepare(
             `SELECT json_extract(state,'$.title') AS title,
@@ -241,11 +243,16 @@ export function phoneRooms(
           FROM rooms WHERE code=? AND ((json_extract(state,'$.phase')='waiting'
           AND json_extract(state,'$.until')>?) OR (active=1 AND code=?))`,
           )
-          .get(room.code, Date.now(), accountRoom ?? null);
+          .get(
+            room.code,
+            Date.now(),
+            guestMember ? room.code : (accountRoom ?? null),
+          );
         if (!lobby) return fail("Lobby unavailable.");
         return res.json({
           account,
           accountRoom,
+          guestMember,
           active: !!lobby.active,
           title: lobby.title,
           level: lobby.level,

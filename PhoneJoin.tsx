@@ -97,6 +97,7 @@ export function PhoneJoin() {
     pin: string;
     account?: string;
     accountRoom?: string;
+    guestMember?: string;
     active?: boolean;
     closesAt?: number;
     random?: boolean;
@@ -299,7 +300,12 @@ export function PhoneJoin() {
   const recentChange =
     profile.history?.reduce((sum, game) => sum + game.after - game.before, 0) ??
     0;
-  const resumeByCode = !!pin && pin === profile.resume;
+  const resumeByCode =
+    !!pin &&
+    (pin === profile.resume ||
+      (preview?.pin === pin &&
+        !!profile.name &&
+        preview.guestMember === profile.name));
   const accountRoom =
     preview?.pin === pin && !resumeByCode ? preview.accountRoom : undefined;
   const needsNickname =
@@ -308,7 +314,7 @@ export function PhoneJoin() {
     preview?.pin === pin &&
     !accountRoom &&
     preview.occupancy >= preview.capacity &&
-    pin !== profile.resume;
+    !resumeByCode;
   useEffect(() => {
     if (!restorePreviewFocus.current) return;
     restorePreviewFocus.current = false;
@@ -805,7 +811,7 @@ export function PhoneJoin() {
                 next?.focus();
               }}
               aria-describedby={
-                previewError && !error && pin !== profile.resume
+                previewError && !error && !resumeByCode
                   ? "codeNotice"
                   : pin && digitsLeft
                     ? "codeProgress"
@@ -831,7 +837,7 @@ export function PhoneJoin() {
                 : digitsLeft + " digits left"
               : ""}
           </small>
-          {previewError && !error && pin !== profile.resume && (
+          {previewError && !error && !resumeByCode && (
             <div id="codeNotice" role="status" className="lobbyPreview">
               {previewError}
               <button
@@ -864,16 +870,18 @@ export function PhoneJoin() {
               </button>
             </div>
           )}
-          {preview?.pin === pin && preview.active && accountRoom && (
-            <div id="joinDetails" className="lobbyPreview" role="status">
-              <strong>{preview.title}</strong>
-              <span>
-                Game in progress &middot;{" "}
-                {preview.casual ? "Casual" : "Competitive"} &middot; The clock
-                is running.
-              </span>
-            </div>
-          )}
+          {preview?.pin === pin &&
+            preview.active &&
+            (accountRoom || resumeByCode) && (
+              <div id="joinDetails" className="lobbyPreview" role="status">
+                <strong>{preview.title}</strong>
+                <span>
+                  Game in progress &middot;{" "}
+                  {preview.casual ? "Casual" : "Competitive"} &middot; The clock
+                  is running.
+                </span>
+              </div>
+            )}
           {preview && preview.pin === pin && !preview.active && (
             <div id="joinDetails" role="status" className="lobbyPreview">
               <strong>{preview.title}</strong>
