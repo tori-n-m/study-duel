@@ -3742,9 +3742,14 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
     "aria-keyshortcuts",
     "A 1",
   );
+  const actions: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/challenge"))
+      actions.push(request.postDataJSON().action);
+  });
   await page.keyboard.press("a");
-  await expect(challenge.getByText("Sync progress")).toBeFocused();
-  await page.keyboard.press("Enter");
+  await expect(heading).toHaveText("Question 2 of 7");
+  expect(actions).toEqual(["answer", "view"]);
   for (let n = 2; n <= 7; n++) {
     await expect(challenge.getByText("Question " + n + " of 7")).toBeVisible();
     await expect(heading).toBeFocused();
@@ -3753,6 +3758,20 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
       await page.getByRole("button", { name: /Daily warm-up/ }).click();
       await page.getByText(/Daily challenge · Friends leaderboard/).click();
       await expect(heading).toHaveText("Question 2 of 7");
+      await expect(heading).toBeFocused();
+      await page.route("**/api/challenge", (route) => route.abort(), {
+        times: 1,
+      });
+      await page.keyboard.press("1");
+      await expect(challenge.getByText(/Choose again/)).toBeVisible();
+      await expect(heading).toHaveText("Question 2 of 7");
+      await expect(heading).toBeFocused();
+      await page.route("**/api/challenge", (route) => route.abort(), {
+        times: 2,
+      });
+      await page.keyboard.press("1");
+      await expect(challenge.getByText("Sync progress")).toBeFocused();
+      await page.keyboard.press("Enter");
       await expect(heading).toBeFocused();
       await page.keyboard.press("1");
     } else await challenge.locator(".choice").first().click();

@@ -144,7 +144,14 @@ async function api(op: string, body = {}) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const gameRequest = ["arena", "join", "answer", "next", "view"].includes(op);
+  const gameRequest = [
+    "arena",
+    "join",
+    "answer",
+    "next",
+    "view",
+    "challenge",
+  ].includes(op);
   if (gameRequest && (res.status === 408 || res.status >= 500))
     throw new TypeError("Game server temporarily unavailable.");
   if (res.status === 429)

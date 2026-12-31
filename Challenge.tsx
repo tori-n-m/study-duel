@@ -30,6 +30,7 @@ export function Challenge({
     checked.current = true;
     void load();
   }, []);
+  const [notice, tell] = useState("");
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
   const [practice, study] = useState<ReviewItem[]>();
@@ -54,6 +55,7 @@ export function Challenge({
   async function load(choice?: number) {
     if (busy) return;
     lock(true);
+    tell("");
     warn("");
     try {
       const result = await request(
@@ -65,7 +67,19 @@ export function Challenge({
               index: round?.index,
               choice,
             },
-      );
+      ).catch(async (err) => {
+        if (
+          choice === undefined ||
+          !(err instanceof TypeError || err?.name === "TimeoutError")
+        )
+          throw err;
+        // The server may already have locked this pick. Never repeat the write.
+        const latest = await request({ action: "view" });
+        if (latest.day === round?.day && latest.index === round.index) {
+          tell("Your answer wasn’t recorded. Choose again.");
+        }
+        return latest;
+      });
       if (result.day !== progress?.day) {
         showReview(false);
         filter(false);
@@ -186,6 +200,7 @@ export function Challenge({
         </>
       ) : (
         <>
+          {notice && <p role="status">{notice}</p>}
           <h3 id="challengePrompt">{round.prompt}</h3>
           <small id="challengeKeys">Choose with A–D or 1–4</small>
           {round.choices.map((c, i) => (
