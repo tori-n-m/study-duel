@@ -3513,12 +3513,22 @@ test("mobile quick play needs no account for the daily round and keeps friend du
     page.getByRole("button", { name: "Play a friend" }),
   ).toBeInViewport();
   const subject = page.getByLabel("Duel subject");
+  const totalSubjects = await subject.locator("option").count();
   await subject.selectOption("Physics");
   const more = page.getByRole("button", {
     name: "Ranked, Knockout & practice",
   });
   await more.click();
+  await page.getByRole("button", { name: /Favorite on this browser/ }).click();
   await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(subject.locator("optgroup").first()).toHaveAttribute(
+    "label",
+    "Favorites",
+  );
+  await expect(
+    subject.locator("optgroup").first().locator("option"),
+  ).toHaveAttribute("value", "Physics");
+  await expect(subject.locator("option")).toHaveCount(totalSubjects);
   await expect(more).toBeFocused();
   await expect(subject).toHaveValue("Physics");
   await page.getByRole("button", { name: "Find a rival" }).click();

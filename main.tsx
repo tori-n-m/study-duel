@@ -2201,6 +2201,7 @@ function App() {
                 <QuickPlay
                   key={home.preferences?.subject ?? ""}
                   decks={home.decks}
+                  favorites={favorites}
                   busy={busy}
                   signedIn={!!user}
                   available={!home.room && !unconfirmed}

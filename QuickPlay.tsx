@@ -4,6 +4,7 @@ export function QuickPlay<
   T extends { id: string; subject: string; levels?: Record<string, number> },
 >({
   decks,
+  favorites,
   busy,
   last,
   remember,
@@ -14,6 +15,7 @@ export function QuickPlay<
   signedIn,
 }: {
   decks: T[];
+  favorites: string[];
   busy: boolean;
   last: string;
   remember: (id: string) => void;
@@ -26,6 +28,13 @@ export function QuickPlay<
   const options = decks
     .filter((d) => d.levels)
     .sort((a, b) => a.subject.localeCompare(b.subject));
+  const saved = options.filter((d) => favorites.includes(d.id));
+  const others = options.filter((d) => !favorites.includes(d.id));
+  const option = (d: T) => (
+    <option value={d.id} key={d.id}>
+      {d.subject}
+    </option>
+  );
   const [choice, pick] = useState(last);
   const current =
     options.find((d) => d.id === choice) ??
@@ -64,11 +73,18 @@ export function QuickPlay<
               remember(e.target.value);
             }}
           >
-            {options.map((d) => (
-              <option value={d.id} key={d.id}>
-                {d.subject}
-              </option>
-            ))}
+            {saved.length ? (
+              <>
+                <optgroup label="Favorites">{saved.map(option)}</optgroup>
+                {others.length > 0 && (
+                  <optgroup label="Other subjects">
+                    {others.map(option)}
+                  </optgroup>
+                )}
+              </>
+            ) : (
+              options.map(option)
+            )}
           </select>
           <div className="quickActions">
             <button
