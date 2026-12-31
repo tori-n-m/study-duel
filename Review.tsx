@@ -696,8 +696,32 @@ function RoundRecap({
     strip.current?.querySelectorAll("button")[index]?.focus();
     expand(items[index].number);
   }
+  function closeDetail() {
+    strip.current
+      ?.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')
+      ?.focus();
+    expand(undefined);
+  }
   return (
-    <section className="roundRecap" aria-label="Your round">
+    <section
+      className="roundRecap"
+      aria-label="Your round"
+      onKeyDown={(e) => {
+        if (
+          detail &&
+          e.key === "Escape" &&
+          !e.defaultPrevented &&
+          !e.altKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.shiftKey
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeDetail();
+        }
+      }}
+    >
       <strong>
         {score} of {items.length} correct
       </strong>
@@ -727,6 +751,11 @@ function RoundRecap({
                 aria-controls="recapDetail"
                 onKeyDown={(e) => {
                   if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  if (e.key === "Home" || e.key === "End") {
+                    e.preventDefault();
+                    openQuestion(e.key === "Home" ? 0 : items.length - 1);
+                    return;
+                  }
                   const next =
                     e.key === "ArrowRight"
                       ? index + 1
@@ -812,9 +841,19 @@ function RoundRecap({
                 {nextMiss.selected === null && " · Timed out"}
               </button>
             )}
+            <button
+              type="button"
+              className="studyCards mt-2"
+              onClick={closeDetail}
+            >
+              Close explanation
+            </button>
           </div>
         ) : (
-          <small>Select a question to see its explanation.</small>
+          <small>
+            Select a question to see its explanation. Use the left and right
+            arrow keys to move between questions.
+          </small>
         )}
       </div>
     </section>
