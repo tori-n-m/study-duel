@@ -661,7 +661,27 @@ function DeckSample({ cards }: { cards: Card[] }) {
   const card = cards[index];
   const pick = picks[index];
   return (
-    <details className="mb-4">
+    <details
+      className="mb-4"
+      onToggle={(e) => {
+        if (
+          e.currentTarget.open &&
+          e.currentTarget.querySelector("summary") === document.activeElement
+        )
+          heading.current?.focus();
+      }}
+      onKeyDown={(e) => {
+        if (
+          e.key !== "Escape" ||
+          e.nativeEvent.isComposing ||
+          !e.currentTarget.open
+        )
+          return;
+        e.preventDefault();
+        e.currentTarget.open = false;
+        e.currentTarget.querySelector("summary")?.focus();
+      }}
+    >
       <summary className="cursor-pointer font-bold py-3">
         Try a sample before saving
       </summary>
@@ -673,8 +693,15 @@ function DeckSample({ cards }: { cards: Card[] }) {
           if (i !== undefined) answer([...picks, i]);
         }}
       >
-        <small>Practice only · No score saved</small>
-        <h3 ref={heading} tabIndex={-1} className="my-3">
+        <small id="sampleKeys">
+          Practice only · No score saved · Choose with A–D or 1–4
+        </small>
+        <h3
+          aria-describedby="sampleKeys"
+          ref={heading}
+          tabIndex={-1}
+          className="my-3"
+        >
           Sample {index + 1} of {cards.length} · {card.prompt}
         </h3>
         {card.choices.map((choice, i) => (
@@ -692,6 +719,7 @@ function DeckSample({ cards }: { cards: Card[] }) {
                     : "")
             }
             disabled={pick !== undefined}
+            aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
             aria-pressed={pick === i}
             onClick={() => answer([...picks, i])}
           >
@@ -705,8 +733,14 @@ function DeckSample({ cards }: { cards: Card[] }) {
               <strong>
                 {pick === card.answer
                   ? "Correct!"
-                  : "Correct answer · " + card.choices[card.answer]}
+                  : "Correct answer · " +
+                    answerText(card.prompt, card.choices[card.answer])}
               </strong>{" "}
+              {pairFeedback(
+                card.prompt,
+                card.choices[card.answer],
+                card.choices[pick],
+              )}{" "}
               {card.why}
             </p>
           )}

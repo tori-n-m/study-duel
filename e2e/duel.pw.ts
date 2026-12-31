@@ -850,12 +850,21 @@ test("owner can share a deck copy and invalidate the link without affecting copi
     await expect(sample.getByRole("heading")).toContainText(
       "Sample " + i + " of 3",
     );
-    await sample.locator(".choice").first().click();
+    await expect(sample.getByRole("heading")).toBeFocused();
+    await expect(sample.getByRole("heading")).toHaveAccessibleDescription(
+      /Choose with A–D or 1–4/,
+    );
+    if (i === 1) await guest.keyboard.press("a");
+    else if (i === 2) await guest.keyboard.press("1");
+    else await sample.locator(".choice").first().click();
     await expect(sample.getByRole("status")).toContainText("Correct");
     await sample.getByText(i === 3 ? "Retry sample" : "Next sample").click();
   }
   await expect(sample.getByRole("heading")).toBeFocused();
   await expect(sample.getByRole("heading")).toContainText("Sample 1 of 3");
+  await guest.keyboard.press("Escape");
+  await expect(sample).toBeHidden();
+  await expect(guest.getByText("Try a sample before saving")).toBeFocused();
   const beforeCopy = await (
     await guest.request.post("/api/home", { data: {} })
   ).json();
