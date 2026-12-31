@@ -648,6 +648,82 @@ function ChallengeLink() {
     </div>
   );
 }
+function DeckSample({ cards }: { cards: Card[] }) {
+  const [index, move] = useState(0);
+  const [picks, answer] = useState<number[]>([]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const card = cards[index];
+  const pick = picks[index];
+  return (
+    <details className="mb-4">
+      <summary className="cursor-pointer font-bold py-3">
+        Try a sample before saving
+      </summary>
+      <section
+        aria-label="Deck sample"
+        onKeyDown={(e) => {
+          if (pick !== undefined) return;
+          const i = answerKey(e, card.choices.length);
+          if (i !== undefined) answer([...picks, i]);
+        }}
+      >
+        <small>Practice only · No score saved</small>
+        <h3 ref={heading} tabIndex={-1} className="my-3">
+          Sample {index + 1} of {cards.length} · {card.prompt}
+        </h3>
+        {card.choices.map((choice, i) => (
+          <button
+            type="button"
+            key={i}
+            className={
+              "choice " +
+              (pick === undefined
+                ? ""
+                : i === card.answer
+                  ? "right"
+                  : i === pick
+                    ? "wrong"
+                    : "")
+            }
+            disabled={pick !== undefined}
+            aria-pressed={pick === i}
+            onClick={() => answer([...picks, i])}
+          >
+            <b>{"ABCD"[i]}</b>
+            {choice}
+          </button>
+        ))}
+        <div role="status">
+          {pick !== undefined && (
+            <p>
+              <strong>
+                {pick === card.answer
+                  ? "Correct!"
+                  : "Correct answer · " + card.choices[card.answer]}
+              </strong>{" "}
+              {card.why}
+            </p>
+          )}
+        </div>
+        {pick !== undefined && (
+          <button
+            type="button"
+            autoFocus
+            onClick={() => {
+              if (index === cards.length - 1) {
+                move(0);
+                answer([]);
+              } else move(index + 1);
+              requestAnimationFrame(() => heading.current?.focus());
+            }}
+          >
+            {index === cards.length - 1 ? "Retry sample" : "Next sample"}
+          </button>
+        )}
+      </section>
+    </details>
+  );
+}
 function App() {
   const [challenge, openChallenge] = useState(false);
   const [daily, showDaily] = useState<ReviewItem[]>();
@@ -658,6 +734,7 @@ function App() {
     title: string;
     count: number;
     saved?: boolean;
+    sample?: Card[];
   }>();
   const [editing, setEditing] = useState<EditDeck>();
   const [home, H] = useState<Home>(),
@@ -1434,6 +1511,7 @@ function App() {
                 ? "You already have this deck in your library."
                 : "Save an independent copy to edit and practice."}
             </p>
+            {!!shared.sample?.length && <DeckSample cards={shared.sample} />}
             <button
               className="primary"
               disabled={busy}

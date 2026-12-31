@@ -522,12 +522,22 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       source.title,
       source.cards,
     );
-    if (op === "previewShare")
+    if (op === "previewShare") {
+      const cards: Card[] = JSON.parse(source.cards);
       return res.json({
         saved: !!existing,
         title: source.title,
-        count: JSON.parse(source.cards).length,
+        count: cards.length,
+        sample: cards
+          .slice(0, 3)
+          .map(({ prompt, choices, answer, why }) => ({
+            prompt,
+            choices,
+            answer,
+            why,
+          })),
       });
+    }
     if (existing) return res.json({ id: existing.id });
     const key = id();
     run(

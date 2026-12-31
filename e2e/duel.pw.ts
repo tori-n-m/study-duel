@@ -832,6 +832,27 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   const guest = await browser.newPage();
   await guest.goto(url);
   await register(guest, "reader123");
+  await guest.getByText("Try a sample before saving").click();
+  const sample = guest.getByRole("region", { name: "Deck sample" });
+  for (let i = 1; i <= 3; i++) {
+    await expect(sample.getByRole("heading")).toContainText(
+      "Sample " + i + " of 3",
+    );
+    await sample.locator(".choice").first().click();
+    await expect(sample.getByRole("status")).toContainText("Correct");
+    await sample.getByText(i === 3 ? "Retry sample" : "Next sample").click();
+  }
+  await expect(sample.getByRole("heading")).toBeFocused();
+  await expect(sample.getByRole("heading")).toContainText("Sample 1 of 3");
+  const beforeCopy = await (
+    await guest.request.post("/api/home", { data: {} })
+  ).json();
+  expect(
+    beforeCopy.decks.some(
+      (d: { title: string }) => d.title === "Shared glossary",
+    ),
+  ).toBe(false);
+  expect(beforeCopy.matches).toHaveLength(0);
   await guest.route(
     "**/api/copyShare",
     async (route) => {
