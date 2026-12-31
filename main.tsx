@@ -790,6 +790,7 @@ function App() {
   );
   const pending = useRef(false);
   const afterLogin = useRef("home");
+  const loginOrigin = useRef("#signIn");
   async function run(fn: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true;
@@ -1268,8 +1269,8 @@ function App() {
       <button type="button" disabled={busy} onClick={() => S(!signup)}>
         {signup ? "Already playing? Sign in" : "Create an account"}
       </button>
-      {quick && (
-        <button type="button" disabled={busy} onClick={cancelQuick}>
+      {!match && !roomCode && (
+        <button type="button" disabled={busy} onClick={cancelLogin}>
           Back to play
         </button>
       )}
@@ -1282,7 +1283,10 @@ function App() {
     casual: boolean,
     level: string,
   ) {
-    if (!user) return P("login");
+    if (!user) {
+      loginOrigin.current = ".liveMode." + action;
+      return P("login");
+    }
     run(async () => {
       try {
         const { code } = await api("arena", {
@@ -1299,12 +1303,20 @@ function App() {
       }
     });
   }
-  function cancelQuick() {
-    const button = quick?.host ? "quickFriend" : "quickRival";
+  function cancelLogin() {
+    const button = quick
+      ? quick.host
+        ? "#quickFriend"
+        : "#quickRival"
+      : loginOrigin.current;
+    afterLogin.current = "home";
+    S(true);
     confirmQuick(undefined);
     P("home");
     E("");
-    requestAnimationFrame(() => document.getElementById(button)?.focus());
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(button)?.focus(),
+    );
   }
   function quickDuel(deck: Listing, host: boolean) {
     if (!user) {
@@ -1315,7 +1327,14 @@ function App() {
     launchLive(deck, host ? "create" : "random", true, true, "Mixed");
   }
   function start(d: Listing, ranked: boolean, untimed = false) {
-    if (!user) return P("login");
+    if (!user) {
+      loginOrigin.current = ranked
+        ? ".mode.ranked"
+        : untimed
+          ? '[aria-label="Untimed practice"]'
+          : '[aria-label="Solo practice"]';
+      return P("login");
+    }
     run(async () =>
       go(
         (
@@ -1449,7 +1468,9 @@ function App() {
             </>
           ) : (
             <button
+              id="signIn"
               onClick={() => {
+                if (page !== "login") loginOrigin.current = "#signIn";
                 S(false);
                 P("login");
               }}
@@ -1850,7 +1871,7 @@ function App() {
             <button
               className="block min-h-11"
               disabled={busy}
-              onClick={cancelQuick}
+              onClick={cancelLogin}
             >
               Back to play
             </button>
@@ -2232,6 +2253,7 @@ function App() {
                 D(deck);
               }}
               create={() => {
+                loginOrigin.current = ".hero .primary";
                 afterLogin.current = "create";
                 P(user ? "create" : "login");
               }}

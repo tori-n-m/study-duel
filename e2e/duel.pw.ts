@@ -3851,3 +3851,34 @@ test("community search keeps results through a failed page and focuses the first
   await expect(search).toBeFocused();
   await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
 });
+
+test("beginners can back out of account setup without losing deck choices or starting a creation flow", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/");
+  const create = page.getByText("New deck", { exact: true });
+  await create.click();
+  await page.getByText("Back to play").click();
+  await expect(create).toBeFocused();
+  await page.locator("#library").getByText("Our solar system").click();
+  const hard = page.getByRole("button", { name: /^Hard/ });
+  await hard.click();
+  for (const mode of ["Solo practice", "Untimed practice", "Random battle"]) {
+    const button = page.getByRole("button", { name: new RegExp("^" + mode) });
+    await button.click();
+    await page.getByText("Back to play").click();
+    await expect(button).toBeFocused();
+    await expect(hard).toHaveAttribute("aria-pressed", "true");
+  }
+  await page.getByText("Deck library", { exact: true }).click();
+  const login = page.getByRole("button", { name: "Sign in", exact: true });
+  await login.click();
+  await page.getByText("Back to play").click();
+  await expect(login).toBeFocused();
+  await login.click();
+  await page.getByText("Create an account").click();
+  await register(page, "cancelnewdeck");
+  await expect(page.getByLabel("Duel subject")).toBeVisible();
+  await expect(page.getByLabel("Deck title")).toHaveCount(0);
+});
