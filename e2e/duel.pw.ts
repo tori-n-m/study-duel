@@ -1148,6 +1148,15 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   expect(writes).toBe(1);
   await page.unroute("**/api/answer");
   await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
+  const originalRound = page.url();
+  await page.goto("/");
+  const resume = page.getByRole("button", {
+    name: /Resume untimed practice · Our solar system.*Feedback 3 of 7/,
+  });
+  await resume.click();
+  await expect(page).toHaveURL(originalRound);
+  await expect(page.getByText("Question 3 of 7")).toBeVisible();
+  await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
   const { id } = await (
     await page.request.post("/api/start", {
       data: { deck: "Calculus", ranked: true, untimed: true, level: "Hard" },

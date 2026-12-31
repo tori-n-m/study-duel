@@ -798,6 +798,7 @@ function App() {
     [seconds, T] = useState(15);
   const user = home?.user;
   const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
+  const singleRound = unfinished.length === 1 ? unfinished[0] : undefined;
   const [roundType, chooseRoundType] = useState("All rounds");
   const recent = home?.matches ?? [];
   const roundFilter = useHistorySubject(recent, "Filter recent rounds by deck");
@@ -2282,6 +2283,7 @@ function App() {
                 type="button"
                 className="lastGame w-full"
                 onClick={() => {
+                  if (singleRound) return go(singleRound.id);
                   resetRounds();
                   filterRounds(unfinished.length > 0);
                   roundsHeading.current?.focus({ preventScroll: true });
@@ -2289,9 +2291,26 @@ function App() {
                 }}
               >
                 <BookOpen size={18} aria-hidden="true" />
-                {unfinished.length
-                  ? "Resume unfinished rounds (" + unfinished.length + ")"
-                  : "View recent rounds"}
+                {singleRound ? (
+                  <span className="min-w-0 break-words">
+                    Resume{" "}
+                    {singleRound.ranked
+                      ? "ranked duel"
+                      : singleRound.untimed
+                        ? "untimed practice"
+                        : "timed practice"}{" "}
+                    · {singleRound.title}
+                    <small className="block">
+                      {singleRound.reviewing ? "Feedback" : "Question"}{" "}
+                      {singleRound.progress + 1} of 7
+                      {singleRound.level && " · " + singleRound.level}
+                    </small>
+                  </span>
+                ) : unfinished.length ? (
+                  "Resume unfinished rounds (" + unfinished.length + ")"
+                ) : (
+                  "View recent rounds"
+                )}
                 <ArrowRight size={18} aria-hidden="true" />
               </button>
             )}
