@@ -2715,6 +2715,29 @@ function Create({
             Review each question and select the correct answer. Keep at least
             seven.
           </p>
+          <select
+            className="w-full min-h-11 truncate rounded-lg border p-2"
+            aria-label="Jump to a question or deck actions"
+            value=""
+            onChange={(e) => {
+              const target = document.getElementById(
+                "edit-question-" + e.target.value,
+              );
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: "center" });
+            }}
+          >
+            <option value="" disabled>
+              Jump to… ({cards.length} questions)
+            </option>
+            <option value="actions">Deck actions · Add or save</option>
+            {cards.map((card, index) => (
+              <option key={index} value={index + 1}>
+                {index + 1}.{" "}
+                {card.prompt.trim().slice(0, 60) || "Untitled question"}
+              </option>
+            ))}
+          </select>
           {cards.map((c, i) => (
             <Fragment key={i}>
               {removed?.index === i && undo}
@@ -2785,6 +2808,13 @@ function Create({
             </Fragment>
           ))}
           {removed?.index === cards.length && undo}
+          <h3
+            id="edit-question-actions"
+            tabIndex={-1}
+            className="font-bold my-3"
+          >
+            Deck actions
+          </h3>
           <button
             disabled={busy || cards.length >= 50}
             onClick={() => {

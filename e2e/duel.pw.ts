@@ -422,6 +422,15 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByLabel("Question text").first()).toHaveValue(
     "How do you say one in French?",
   );
+  const jump = page.getByLabel("Jump to a question or deck actions");
+  await jump.selectOption("7");
+  await expect(page.getByLabel("Question text").last()).toBeFocused();
+  await expect(page.getByLabel("Question text").last()).toBeInViewport();
+  await jump.selectOption("actions");
+  await expect(
+    page.getByRole("heading", { name: "Deck actions" }),
+  ).toBeFocused();
+  await expect(page.getByText("Save deck")).toBeInViewport();
   await page.getByLabel("Deck title").fill("Numbers in French");
   await page.getByText("Add question").click();
   await expect(page.locator("fieldset")).toHaveCount(8);
