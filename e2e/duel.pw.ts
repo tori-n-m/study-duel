@@ -1194,6 +1194,10 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await expect(
     page.getByRole("heading", { name: "Recent rounds" }),
   ).toBeFocused();
+  const filters = page.locator("summary").filter({ hasText: "Filter rounds" });
+  await expect(filters).toContainText("Unfinished");
+  await expect(page.getByLabel("Unfinished only (2)")).toBeHidden();
+  await filters.click();
   await expect(page.getByLabel("Unfinished only (2)")).toBeChecked();
   await expect(
     page.getByRole("button", {
@@ -1213,6 +1217,12 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await expect(page.getByText("Showing 1 of 2 recent rounds")).toBeVisible();
   const roundDeck = page.getByLabel("Filter recent rounds by deck");
   await roundDeck.selectOption("Our solar system");
+  await filters.click();
+  await expect(filters).toContainText(
+    "Unfinished · Ranked duels · Our solar system",
+  );
+  await expect(roundDeck).toBeHidden();
+  await filters.click();
   await expect(page.getByText(/No rounds match these filters/)).toBeVisible();
   await page.getByRole("button", { name: "Clear history filters" }).click();
   await expect(roundDeck).toBeFocused();

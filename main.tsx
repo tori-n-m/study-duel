@@ -818,6 +818,12 @@ function App() {
   }
   const mixedRounds =
     recent.some((m) => m.ranked) && recent.some((m) => !m.ranked);
+  const activeFilters = [
+    unfinishedOnly && unfinished.length > 0 && "Unfinished",
+    mixedRounds && roundType !== "All rounds" && roundType,
+    roundFilter.subject,
+    activeLevel,
+  ].filter(Boolean);
   const visibleRounds = (
     unfinishedOnly && unfinished.length ? unfinished : recent
   ).filter(
@@ -2364,64 +2370,79 @@ function App() {
                 <h2 tabIndex={-1} ref={roundsHeading}>
                   Recent rounds
                 </h2>
-                {mixedRounds && (
-                  <div
-                    role="group"
-                    aria-label="Recent round type"
-                    className="ratingFilters"
-                  >
-                    {["All rounds", "Ranked duels", "Practice"].map((type) => (
-                      <button
-                        type="button"
-                        key={type}
-                        aria-pressed={roundType === type}
-                        onClick={() => chooseRoundType(type)}
+                {(mixedRounds ||
+                  unfinished.length > 0 ||
+                  roundFilter.picker ||
+                  roundLevels.length > 1) && (
+                  <details className="mb-2">
+                    <summary className="cursor-pointer font-bold py-3 break-words">
+                      Filter rounds
+                      {activeFilters.length
+                        ? " · " + activeFilters.join(" · ")
+                        : ""}
+                    </summary>
+                    {mixedRounds && (
+                      <div
+                        role="group"
+                        aria-label="Recent round type"
+                        className="ratingFilters"
                       >
-                        {type}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {unfinished.length > 0 && (
-                  <label className="flex gap-2 items-center py-3 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={unfinishedOnly}
-                      onChange={(e) => filterRounds(e.target.checked)}
-                    />
-                    Unfinished only ({unfinished.length})
-                  </label>
-                )}
-                {roundFilter.picker}
-                {roundLevels.length > 1 && (
-                  <select
-                    ref={difficultyPicker}
-                    aria-label="Filter recent rounds by difficulty"
-                    className="w-full min-w-0 rounded-lg border p-3 mb-2 font-bold"
-                    value={activeLevel}
-                    onChange={(e) => setRecentLevel(e.target.value)}
-                  >
-                    <option value="">All difficulties</option>
-                    {roundLevels.map((level) => (
-                      <option key={level}>{level}</option>
-                    ))}
-                  </select>
-                )}
-                {roundFilter.subject
-                  ? roundFilter.clearFilters(resetRounds)
-                  : activeLevel && (
-                      <button
-                        className="block py-3 font-bold underline"
-                        type="button"
-                        onClick={() => {
-                          resetRounds();
-                          difficultyPicker.current?.focus();
-                        }}
-                      >
-                        Clear history filters
-                      </button>
+                        {["All rounds", "Ranked duels", "Practice"].map(
+                          (type) => (
+                            <button
+                              type="button"
+                              key={type}
+                              aria-pressed={roundType === type}
+                              onClick={() => chooseRoundType(type)}
+                            >
+                              {type}
+                            </button>
+                          ),
+                        )}
+                      </div>
                     )}
-                {(mixedRounds || roundFilter.subject || activeLevel) && (
+                    {unfinished.length > 0 && (
+                      <label className="flex gap-2 items-center py-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={unfinishedOnly}
+                          onChange={(e) => filterRounds(e.target.checked)}
+                        />
+                        Unfinished only ({unfinished.length})
+                      </label>
+                    )}
+                    {roundFilter.picker}
+                    {roundLevels.length > 1 && (
+                      <select
+                        ref={difficultyPicker}
+                        aria-label="Filter recent rounds by difficulty"
+                        className="w-full min-w-0 rounded-lg border p-3 mb-2 font-bold"
+                        value={activeLevel}
+                        onChange={(e) => setRecentLevel(e.target.value)}
+                      >
+                        <option value="">All difficulties</option>
+                        {roundLevels.map((level) => (
+                          <option key={level}>{level}</option>
+                        ))}
+                      </select>
+                    )}
+                    {roundFilter.subject
+                      ? roundFilter.clearFilters(resetRounds)
+                      : activeLevel && (
+                          <button
+                            className="block py-3 font-bold underline"
+                            type="button"
+                            onClick={() => {
+                              resetRounds();
+                              difficultyPicker.current?.focus();
+                            }}
+                          >
+                            Clear history filters
+                          </button>
+                        )}
+                  </details>
+                )}
+                {activeFilters.length > 0 && (
                   <small role="status">
                     {visibleRounds.length
                       ? "Showing " +
@@ -2430,8 +2451,8 @@ function App() {
                         recent.length +
                         " recent rounds"
                       : roundFilter.subject || activeLevel
-                        ? "No rounds match these filters. Clear history filters to see all recent rounds."
-                        : "No unfinished rounds here. Uncheck Unfinished only to see completed rounds."}
+                        ? "No rounds match these filters. Open Filter rounds to change or clear them."
+                        : "No unfinished rounds here. Open Filter rounds and uncheck Unfinished only."}
                   </small>
                 )}
                 {visibleRounds.map((m) => (
