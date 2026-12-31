@@ -310,6 +310,7 @@ function Board({ deck, name }: { deck: string; name: string }) {
 type EditDeck = {
   pins?: string[];
   linked?: boolean;
+  publication?: string;
   focusNumber?: number;
   id: string;
   title: string;
@@ -2384,7 +2385,8 @@ function Create({
   run: (fn: () => Promise<void>) => void;
   busy: boolean;
 }) {
-  const [changed, setChanged] = useState<Pick<EditDeck, "linked" | "pins">>();
+  const [changed, setChanged] =
+    useState<Pick<EditDeck, "linked" | "pins" | "publication">>();
   const sharing = changed ?? editing;
   const impact = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -2659,34 +2661,39 @@ function Create({
               Edit source
             </button>
           )}
-          {sharing && (sharing.linked || !!sharing.pins?.length) && (
-            <p
-              id="sharingImpact"
-              ref={impact}
-              tabIndex={-1}
-              className="rounded-xl bg-amber-50 p-3 text-amber-950"
-            >
-              {changed && (
-                <strong className="block">
-                  Sharing changed. Your edits are still here. Review the impact
-                  before saving again.
-                </strong>
-              )}
-              Saving changes will{" "}
-              {[
-                sharing.linked ? "revoke the deck link" : "",
-                sharing.pins?.length
-                  ? "unpin this deck from " + sharing.pins.join(", ")
-                  : "",
-              ]
-                .filter(Boolean)
-                .join(" and ")}
-              . Saved copies stay independent.
-            </p>
-          )}
+          {sharing &&
+            (sharing.linked ||
+              sharing.publication ||
+              !!sharing.pins?.length) && (
+              <p
+                id="sharingImpact"
+                ref={impact}
+                tabIndex={-1}
+                className="rounded-xl bg-amber-50 p-3 text-amber-950"
+              >
+                {changed && (
+                  <strong className="block">
+                    Sharing changed. Your edits are still here. Review the
+                    impact before saving again.
+                  </strong>
+                )}
+                Saving changes will{" "}
+                {[
+                  sharing.publication ? "remove the community listing" : "",
+                  sharing.linked ? "revoke the deck link" : "",
+                  sharing.pins?.length
+                    ? "unpin this deck from " + sharing.pins.join(", ")
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" and ")}
+                . Saved copies stay independent.
+              </p>
+            )}
           <button
             aria-describedby={
-              sharing && (sharing.linked || !!sharing.pins?.length)
+              sharing &&
+              (sharing.linked || sharing.publication || !!sharing.pins?.length)
                 ? "sharingImpact"
                 : undefined
             }
@@ -2712,6 +2719,7 @@ function Create({
                   version: editing?.version,
                   pins: sharing?.pins,
                   linked: sharing?.linked,
+                  publication: sharing?.publication,
                   title,
                   cards,
                 });

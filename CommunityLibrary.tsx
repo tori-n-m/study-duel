@@ -11,8 +11,14 @@ export function Community({
   deck?: string;
   request: (
     body: object,
-  ) => Promise<{ listing?: Listing | null; decks?: Entry[] }>;
+  ) => Promise<{
+    version?: string;
+    title?: string;
+    listing?: Listing | null;
+    decks?: Entry[];
+  }>;
 }) {
+  const [source, remember] = useState<{ title?: string; version?: string }>({});
   const [listing, set] = useState<Listing | null>();
   const [entries, list] = useState<Entry[]>();
   const [busy, lock] = useState(false);
@@ -26,11 +32,17 @@ export function Community({
         action,
         deck,
         revision: listing?.revision,
+        version: source.version,
       });
+      remember({ title: response.title, version: response.version });
       set(response.listing);
       list(response.decks);
     } catch {
-      warn("Couldn’t confirm the community listing. Refresh to check.");
+      warn(
+        action === "submit"
+          ? "Submission unconfirmed. Refresh and review the current deck before trying again."
+          : "Couldn’t confirm the community listing. Refresh to check.",
+      );
     } finally {
       lock(false);
     }
@@ -50,6 +62,7 @@ export function Community({
         <div role="alert">{error}</div>
       ) : deck ? (
         <div>
+          {source.title && <strong>Current deck · {source.title}</strong>}
           <p>
             Submit only material you can share, without private information. A
             moderator can read all questions and answers. Once approved, any

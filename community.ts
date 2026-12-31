@@ -1,10 +1,16 @@
 import type { DatabaseSync } from "node:sqlite";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { z } from "zod";
 
+export function deckVersion(title: string, cards: string) {
+  return createHash("sha256")
+    .update(JSON.stringify([title, cards]))
+    .digest("hex");
+}
 const schema = z.object({
   action: z.enum(["browse", "status", "submit", "withdraw"]),
   deck: z.string().max(80).default(""),
+  version: z.string().max(64).optional(),
   revision: z.string().max(80).default(""),
 });
 export function communityLibrary(db: DatabaseSync) {
@@ -26,12 +32,15 @@ export function communityLibrary(db: DatabaseSync) {
           )
           .all(),
       };
-    if (
-      !db
-        .prepare("SELECT 1 FROM decks WHERE id=? AND owner=?")
-        .get(deck, player)
-    )
-      return { error: "Choose one of your own decks." };
+    const source = db
+      .prepare("SELECT title,cards FROM decks WHERE id=? AND owner=?")
+      .get(deck, player);
+    if (!source) return { error: "Choose one of your own decks." };
+    const version = deckVersion(String(source.title), String(source.cards));
+    if (action === "submit" && parsed.data.version !== version)
+      return {
+        error: "The deck changed. Refresh and review it before submitting.",
+      };
     if (action === "submit")
       db.prepare(
         "INSERT INTO publications VALUES(?,?,'pending') ON CONFLICT(deck) DO NOTHING",
@@ -41,7 +50,11 @@ export function communityLibrary(db: DatabaseSync) {
         deck,
         revision,
       );
-    return { listing: listing.get(deck) ?? null };
+    return {
+      listing: listing.get(deck) ?? null,
+      version,
+      title: String(source.title),
+    };
   };
 }
 export function publishedDeck(db: DatabaseSync, revision: string) {

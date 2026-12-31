@@ -7,7 +7,8 @@ it("only lists reviewed revisions and immediately retires edited and withdrawn c
     "CREATE TABLE decks(id,title,cards,owner); INSERT INTO decks VALUES('one','Notes','[]','author')",
   );
   const api = communityLibrary(db);
-  const submit = { action: "submit", deck: "one" };
+  const status = () => api("author", { action: "status", deck: "one" });
+  const submit = { action: "submit", deck: "one", version: status().version };
   const browse = () => api("reader", { action: "browse" }).decks;
   expect(api("reader", submit).error).toBeTruthy();
   const revision = String(api("author", submit).listing?.revision);
@@ -19,7 +20,11 @@ it("only lists reviewed revisions and immediately retires edited and withdrawn c
   expect(publishedDeck(db, revision)?.title).toBe("Notes");
   db.exec("UPDATE decks SET title='Changed'");
   expect(publishedDeck(db, revision)).toBeUndefined();
-  const newer = String(api("author", submit).listing?.revision);
+  expect(api("author", submit).error).toContain("deck changed");
+  expect(status().listing).toBeNull();
+  const newer = String(
+    api("author", { ...submit, version: status().version }).listing?.revision,
+  );
   expect(moderate(db, revision, "approved")).toBe(0);
   expect(moderate(db, newer, "declined")).toBe(1);
   expect(browse()).toEqual([]);

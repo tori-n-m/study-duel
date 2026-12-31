@@ -1,4 +1,4 @@
-import { communityLibrary, publishedDeck } from "./community";
+import { deckVersion, communityLibrary, publishedDeck } from "./community";
 import { classGroups } from "./classGroups";
 import { dailyChallenge } from "./dailyChallenge";
 import { seasons, friendSeason } from "./seasons";
@@ -628,9 +628,11 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       name,
     );
     if (!d) return fail("Deck unavailable.");
-    const version = createHash("sha256")
-      .update(JSON.stringify([d.title, d.cards]))
-      .digest("hex");
+    const version = deckVersion(d.title, d.cards);
+    const publication = get(
+      "SELECT revision FROM publications WHERE deck=?",
+      d.id,
+    )?.revision;
     const pins = db
       .prepare(
         "SELECT g.subject FROM class_decks c JOIN study_groups g ON c.group_id=g.id WHERE c.deck=? ORDER BY g.subject",
@@ -643,6 +645,7 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
         ...d,
         cards: JSON.parse(d.cards),
         version,
+        publication,
         pins,
         linked,
       });
@@ -660,6 +663,7 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
     // Avoid firing the edit triggers when nothing actually changed.
     if (title === d.title && encoded === d.cards) return res.json({});
     if (
+      (publication && publication !== b.publication) ||
       (linked && !b.linked) ||
       pins.some(
         (subject) => !Array.isArray(b.pins) || !b.pins.includes(subject),
@@ -668,7 +672,7 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       return res.status(400).json({
         error:
           "This deck was shared while you were editing. Review sharing before saving.",
-        sharingChanged: { linked, pins },
+        sharingChanged: { linked, pins, publication },
       });
     run(
       "UPDATE decks SET title=?,cards=? WHERE id=? AND owner=?",
