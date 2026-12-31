@@ -882,3 +882,35 @@ it("counts timeouts and excludes prior eliminations in Knockout reveals", () => 
   });
   expect(spectator).not.toHaveProperty("prompt");
 });
+
+it("advances only due games at the exact deadline and excludes completed history from timer lookups", () => {
+  const { game, db, act } = setup();
+  act("a", "start", 1);
+  const insert = db.prepare("INSERT INTO rooms VALUES(?,?,?)");
+  for (let i = 0; i < 500; i++)
+    insert.run("old" + i, JSON.stringify({ phase: "finished", until: 0 }), 0);
+  const query =
+    "SELECT state FROM rooms WHERE active=1 AND json_extract(state,'$.until')<=?";
+  expect(
+    db
+      .prepare("EXPLAIN QUERY PLAN " + query)
+      .all(15001)
+      .some((row) => String(row.detail).includes("rooms_due")),
+  ).toBe(true);
+  const phase = () =>
+    db
+      .prepare(
+        "SELECT json_extract(state,'$.phase') as phase FROM rooms WHERE active=1",
+      )
+      .get()?.phase;
+  game.tick(15000);
+  expect(phase()).toBe("question");
+  game.tick(15001);
+  expect(phase()).toBe("review");
+  game.tick(19501);
+  expect(phase()).toBe("question");
+  expect(
+    db.prepare("SELECT count(*) AS total FROM rooms WHERE active=0").get()
+      ?.total,
+  ).toBe(500);
+});

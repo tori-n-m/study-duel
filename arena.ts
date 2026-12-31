@@ -76,6 +76,14 @@ export function arena(
   db.exec(
     "CREATE TABLE IF NOT EXISTS rooms(code TEXT PRIMARY KEY, state TEXT, active INTEGER)",
   );
+  // Keep completed games out of the scheduler and waiting-room indexes.
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS rooms_due ON rooms(json_extract(state,'$.until')) WHERE active=1;
+    CREATE INDEX IF NOT EXISTS rooms_waiting ON rooms(json_extract(state,'$.until')) WHERE json_extract(state,'$.phase')='waiting';
+  `);
+  const dueRooms = db.prepare(
+    "SELECT state FROM rooms WHERE active=1 AND json_extract(state,'$.until')<=?",
+  );
   ensureInvitations(db);
   function joinLobby(room: Room, player: Player) {
     room.players.push(player);
@@ -228,11 +236,9 @@ export function arena(
     }
   }
   function tick(now = Date.now()) {
-    for (const row of db
-      .prepare("SELECT state FROM rooms WHERE active=1")
-      .all()) {
+    for (const row of dueRooms.all(now)) {
       const r: Room = JSON.parse(String(row.state));
-      if (now >= r.until) transaction(() => advance(r, now));
+      transaction(() => advance(r, now));
     }
   }
   function play(
