@@ -38,6 +38,11 @@ export function Community({
     if (panel.current?.open && document.activeElement === document.body)
       (panel.current.querySelectorAll("a")[start] ?? input.current)?.focus();
   }, [entries]);
+  function clearSearch() {
+    input.current?.focus();
+    search("");
+    void load("browse", "");
+  }
   async function load(
     action = deck ? "status" : "browse",
     text = applied,
@@ -92,16 +97,22 @@ export function Community({
         if (
           !deck &&
           e.key === "Escape" &&
-          e.target !== input.current &&
+          e.currentTarget.open &&
           !e.nativeEvent.isComposing
         ) {
           e.preventDefault();
-          input.current?.focus();
+          if (e.target !== input.current) input.current?.focus();
+          else if (query || applied || error) {
+            if (!busy) clearSearch();
+          } else {
+            e.currentTarget.open = false;
+            e.currentTarget.querySelector("summary")?.focus();
+          }
         }
       }}
       className="my-4"
       onToggle={(e) => {
-        if (e.currentTarget.open) void load();
+        if (e.currentTarget.open && (deck || !entries)) void load();
       }}
     >
       <summary className="cursor-pointer font-bold py-3">
@@ -166,14 +177,7 @@ export function Community({
               Search titles
             </button>
             {(query || applied) && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  input.current?.focus();
-                  search("");
-                  void load("browse", "");
-                }}
-              >
+              <button disabled={busy} onClick={clearSearch}>
                 Clear search
               </button>
             )}
@@ -223,7 +227,7 @@ export function Community({
         </>
       )}
       <button disabled={busy} onClick={() => load()}>
-        Refresh listing
+        {deck ? "Refresh listing" : "Refresh decks"}
       </button>
     </details>
   );

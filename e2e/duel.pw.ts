@@ -3860,9 +3860,19 @@ test("community search keeps results through a failed page and focuses the first
   await expect(page.getByRole("link", { name: /Cells two/ })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(search).toBeFocused();
-  await page.getByText("Clear search", { exact: true }).click();
+  const summary = page.getByText("Community decks", { exact: true });
+  await summary.click();
+  await expect(search).toBeHidden();
+  await summary.click();
+  await expect(page.getByRole("link", { name: /Cells two/ })).toBeVisible();
+  await expect(search).toHaveValue("cells");
+  await search.press("Escape");
   await expect(search).toBeFocused();
+  await expect(search).toHaveValue("");
   await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
+  await search.press("Escape");
+  await expect(search).toBeHidden();
+  await expect(summary).toBeFocused();
 });
 
 test("beginners can back out of account setup without losing deck choices or starting a creation flow", async ({
