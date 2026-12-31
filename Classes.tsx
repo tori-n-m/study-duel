@@ -7,9 +7,10 @@ type Group = {
   code?: string;
   players: string[];
 };
+type Preview = { subject: string; owner: string; member: boolean };
 export type ClassActions = {
   subjects: string[];
-  request: (body: object) => Promise<{ groups: Group[] }>;
+  request: (body: object) => Promise<{ groups: Group[]; preview?: Preview }>;
   choose: (subject: string) => void;
 };
 function ClassCode({ code, subject }: { code: string; subject: string }) {
@@ -50,6 +51,7 @@ function ClassCode({ code, subject }: { code: string; subject: string }) {
 export function Classes({ subjects, request, choose }: ClassActions) {
   const [groups, set] = useState<Group[]>();
   const [code, edit] = useState("");
+  const [preview, inspect] = useState<Preview>();
   const valid = /^[A-F0-9]{12}$/.test(code);
   const hint = /^\d{6}$/.test(code)
     ? "That looks like a game code. Classes use 12 characters."
@@ -71,13 +73,19 @@ export function Classes({ subjects, request, choose }: ClassActions) {
         action,
         id,
         target,
-        code: action === "join" ? code : undefined,
+        code: action === "join" || action === "preview" ? code : undefined,
         subject,
       });
+      if (result.preview) {
+        inspect(result.preview);
+        return;
+      }
+      inspect(undefined);
       set(result.groups);
       if (action === "join") edit("");
       if (action === "create") pick("");
     } catch (e) {
+      inspect(undefined);
       warn((e as Error).message || "Refresh your classes.");
     } finally {
       lock(false);
@@ -103,7 +111,7 @@ export function Classes({ subjects, request, choose }: ClassActions) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (valid) void run("join");
+              if (valid && !preview) void run("preview");
             }}
           >
             <input
@@ -115,12 +123,45 @@ export function Classes({ subjects, request, choose }: ClassActions) {
               disabled={busy}
               value={code}
               onChange={(e) => {
+                inspect(undefined);
                 edit(classCodeInput(e.target.value));
                 warn("");
               }}
             />
-            <button disabled={busy || !valid}>Join class</button>
+            <button disabled={busy || !valid || !!preview}>Check code</button>
           </form>
+          {preview && (
+            <div className="classGroup">
+              <div role="status">
+                {preview.subject} · Organized by {preview.owner}.{" "}
+                {preview.member
+                  ? "You’re already in this class."
+                  : "Your player name will be visible to classmates."}
+              </div>
+              {!preview.member && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run("join")}
+                >
+                  Join class
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  inspect(undefined);
+                  edit("");
+                  document
+                    .querySelector<HTMLInputElement>(".classGroups input")
+                    ?.focus();
+                }}
+              >
+                Clear code
+              </button>
+            </div>
+          )}
           <div id="classHint" role="status">
             {hint}
           </div>

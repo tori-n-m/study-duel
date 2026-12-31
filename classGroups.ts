@@ -5,6 +5,7 @@ const input = z.object({
   action: z.enum([
     "list",
     "create",
+    "preview",
     "join",
     "leave",
     "rotate",
@@ -35,6 +36,22 @@ export function classGroups(db: DatabaseSync, subjects: Set<string>) {
     const parsed = input.safeParse(body);
     if (!parsed.success) return { error: "Check the class details." };
     const { action, id, subject, code, target } = parsed.data;
+    const normalized = code.replace(/[\s-]/g, "").toUpperCase();
+    if (action === "preview") {
+      const group = db
+        .prepare(
+          "SELECT owner,subject,EXISTS(SELECT 1 FROM group_members m WHERE m.group_id=g.id AND m.player=?) AS member FROM study_groups g WHERE g.code=?",
+        )
+        .get(name, normalized);
+      if (!group) return { error: "Check the class code with the organizer." };
+      return {
+        preview: {
+          owner: group.owner,
+          subject: group.subject,
+          member: Boolean(group.member),
+        },
+      };
+    }
     const groups = mine.all(name);
     const active = groups.find((g) => g.id === id);
     if (action === "create" || action === "join") {
@@ -63,7 +80,7 @@ export function classGroups(db: DatabaseSync, subjects: Set<string>) {
       } else {
         const group = db
           .prepare("SELECT id FROM study_groups WHERE code=?")
-          .get(code.replace(/[\s-]/g, "").toUpperCase());
+          .get(normalized);
         if (!group)
           return { error: "Check the class code with the organizer." };
         if (
@@ -115,15 +132,13 @@ export function classGroups(db: DatabaseSync, subjects: Set<string>) {
       }
     }
     return {
-      groups: mine
-        .all(name)
-        .map(({ id, owner, subject, code }) => ({
-          id,
-          owner,
-          subject,
-          code: owner === name ? code : undefined,
-          players: roster.all(id).map((m) => m.player),
-        })),
+      groups: mine.all(name).map(({ id, owner, subject, code }) => ({
+        id,
+        owner,
+        subject,
+        code: owner === name ? code : undefined,
+        players: roster.all(id).map((m) => m.player),
+      })),
     };
   };
 }

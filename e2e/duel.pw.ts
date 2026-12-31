@@ -3615,7 +3615,7 @@ test("private classes open a shared subject from Friends on mobile", async ({
   const entry = page.getByLabel("Class code", { exact: true });
   await entry.fill("001234");
   await expect(entry).toHaveAccessibleDescription(/game code/);
-  await expect(page.getByRole("button", { name: "Join class" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Check code" })).toBeDisabled();
   await entry.fill(
     "Study Duel class code: " +
       code.slice(0, 6).toLowerCase() +
@@ -3623,7 +3623,14 @@ test("private classes open a shared subject from Friends on mobile", async ({
       code.slice(6),
   );
   await expect(entry).toHaveValue(code);
-  await expect(page.getByRole("button", { name: "Join class" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Check code" })).toBeEnabled();
+  await page.getByRole("button", { name: "Check code" }).click();
+  await expect(
+    page.getByText(/Physics · Organized by classowner/),
+  ).toContainText("already in this class");
+  await expect(page.getByRole("button", { name: "Join class" })).toHaveCount(0);
+  await page.getByText("Clear code", { exact: true }).click();
+  await expect(entry).toBeFocused();
   await page.getByText("Open Physics deck").click();
   await expect(page.locator(".deckBanner")).toContainText("Physics");
 });

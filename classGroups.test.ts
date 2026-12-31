@@ -9,6 +9,10 @@ it("keeps class rosters and organizer codes private and invalidates removed memb
   const { id, code } = group;
   expect(act("a", create).groups).toHaveLength(1);
   expect(act("outside", { action: "list" }).groups).toEqual([]);
+  expect(act("b", { action: "preview", code })).toEqual({
+    preview: { owner: "a", subject: "Physics", member: false },
+  });
+  expect(act("b", { action: "list" }).groups).toEqual([]);
   const join = { action: "join", code };
   expect(act("b", join).groups![0]).toMatchObject({
     code: undefined,
@@ -17,6 +21,7 @@ it("keeps class rosters and organizer codes private and invalidates removed memb
   for (const action of ["remove", "close", "rotate"])
     expect(act("b", { action, id, target: "a" })).toHaveProperty("error");
   const updated = act("a", { action: "remove", id, target: "b" }).groups![0];
+  expect(act("b", { action: "preview", code })).toHaveProperty("error");
   expect(updated.code).not.toBe(code);
   expect(act("b", join)).toHaveProperty("error");
   expect(act("b", { action: "list" }).groups).toEqual([]);
