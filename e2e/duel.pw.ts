@@ -3789,3 +3789,49 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await page.getByText("Open Physics deck").click();
   await expect(page.locator(".deckBanner")).toContainText("Physics");
 });
+
+test("community search keeps results through a failed page and focuses the first new deck", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Create an account").click();
+  await register(page, "browsestudent");
+  let tries = 0;
+  await page.route("**/api/community", async (route) => {
+    const { query, before } = route.request().postDataJSON();
+    if (before && ++tries === 1) return route.abort();
+    return route.fulfill({
+      json: {
+        decks:
+          query === "cells"
+            ? [
+                {
+                  revision: before ? "two" : "one",
+                  title: before ? "Cells two" : "Cells one",
+                  count: 7,
+                },
+              ]
+            : [],
+        next: query === "cells" && !before ? 10 : undefined,
+      },
+    });
+  });
+  await page.getByText("Community decks", { exact: true }).click();
+  await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
+  const search = page.getByLabel("Search community decks");
+  await search.fill("cells");
+  await search.press("Enter");
+  await page.getByText("Show more decks").click();
+  await expect(page.getByText("Retry loading decks")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Cells one/ })).toBeVisible();
+  await expect(search).toHaveValue("cells");
+  await page.getByText("Retry loading decks").click();
+  await expect(page.getByRole("link", { name: /Cells two/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
+  await page.getByText("Clear search", { exact: true }).click();
+  await expect(search).toBeFocused();
+  await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
+});

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 type Entry = { revision: string; title: string; count: number };
 type Listing = {
   status: "pending" | "declined" | "approved";
@@ -25,6 +25,19 @@ export function Community({
   const [next, more] = useState<number>();
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const panel = useRef<HTMLDetailsElement>(null);
+  const retry = useRef<{ text: string; before?: number } | undefined>(
+    undefined,
+  );
+  const added = useRef<number | null>(null);
+  useEffect(() => {
+    if (added.current === null) return;
+    const start = added.current;
+    added.current = null;
+    if (panel.current?.open && document.activeElement === document.body)
+      (panel.current.querySelectorAll("a")[start] ?? input.current)?.focus();
+  }, [entries]);
   async function load(
     action = deck ? "status" : "browse",
     text = applied,
@@ -44,6 +57,8 @@ export function Community({
       });
       remember({ title: response.title, version: response.version });
       set(response.listing);
+      retry.current = undefined;
+      if (before) added.current = entries?.length ?? 0;
       list(
         before
           ? [...(entries ?? []), ...(response.decks ?? [])]
@@ -52,6 +67,15 @@ export function Community({
       more(response.next);
       filter(text);
     } catch {
+      if (!deck) {
+        retry.current = { text, before };
+        warn(
+          before
+            ? "Couldn’t load more decks. Your results are still here."
+            : "Couldn’t load community decks. Check your connection.",
+        );
+        return;
+      }
       warn(
         action === "submit"
           ? "Submission unconfirmed. Refresh and review the current deck before trying again."
@@ -63,6 +87,18 @@ export function Community({
   }
   return (
     <details
+      ref={panel}
+      onKeyDown={(e) => {
+        if (
+          !deck &&
+          e.key === "Escape" &&
+          e.target !== input.current &&
+          !e.nativeEvent.isComposing
+        ) {
+          e.preventDefault();
+          input.current?.focus();
+        }
+      }}
       className="my-4"
       onToggle={(e) => {
         if (e.currentTarget.open) void load();
@@ -72,7 +108,7 @@ export function Community({
         {deck ? "Community publishing" : "Community decks"}
       </summary>
       {busy && <div role="status">Checking library…</div>}
-      {error ? (
+      {error && deck ? (
         <div role="alert">{error}</div>
       ) : deck ? (
         <div>
@@ -108,6 +144,7 @@ export function Community({
           </p>
           <div className="flex flex-wrap gap-2 items-center">
             <input
+              ref={input}
               type="search"
               className="min-w-0 flex-1"
               maxLength={70}
@@ -132,6 +169,7 @@ export function Community({
               <button
                 disabled={busy}
                 onClick={() => {
+                  input.current?.focus();
                   search("");
                   void load("browse", "");
                 }}
@@ -140,6 +178,20 @@ export function Community({
               </button>
             )}
           </div>
+          {error && (
+            <div role="alert">
+              {error}{" "}
+              <button
+                disabled={busy}
+                onClick={() => {
+                  const failed = retry.current;
+                  if (failed) void load("browse", failed.text, failed.before);
+                }}
+              >
+                Retry loading decks
+              </button>
+            </div>
+          )}
           {entries && (
             <div role="status">
               {entries.length
@@ -160,7 +212,7 @@ export function Community({
               {d.title} · {d.count} questions
             </a>
           ))}
-          {next && (
+          {next && !error && (
             <button
               disabled={busy}
               onClick={() => load("browse", applied, next)}
