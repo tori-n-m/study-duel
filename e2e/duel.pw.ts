@@ -3724,7 +3724,7 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await register(page, "dailyplayer");
   await page.getByRole("button", { name: /Daily warm-up/ }).click();
   await page.getByText(/Daily challenge · Friends leaderboard/).click();
-  await page.getByText("Start or resume").click();
+  await page.getByText("Start challenge").click();
   const challenge = page.getByRole("region", { name: "Daily challenge" });
   await expect(challenge.getByText("Question 1 of 7")).toBeVisible();
   await page.route(
@@ -3748,8 +3748,14 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   for (let n = 2; n <= 7; n++) {
     await expect(challenge.getByText("Question " + n + " of 7")).toBeVisible();
     await expect(heading).toBeFocused();
-    if (n === 2) await page.keyboard.press("1");
-    else await challenge.locator(".choice").first().click();
+    if (n === 2) {
+      await challenge.getByText("Back to play").click();
+      await page.getByRole("button", { name: /Daily warm-up/ }).click();
+      await page.getByText(/Daily challenge · Friends leaderboard/).click();
+      await expect(heading).toHaveText("Question 2 of 7");
+      await expect(heading).toBeFocused();
+      await page.keyboard.press("1");
+    } else await challenge.locator(".choice").first().click();
   }
   await expect(challenge.getByText("#1 · You")).toBeVisible();
   await expect(challenge.getByText(/Day 1 complete/)).toBeVisible();
@@ -3784,6 +3790,10 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await expect(practice).toBeFocused();
   await expect(challenge.locator("details strong").first()).toBeVisible();
   await expect(challenge.locator("details strong")).toHaveCount(misses || 7);
+  await expect(heading).toHaveText(score);
+  await challenge.getByText("Back to play").click();
+  await page.getByRole("button", { name: /Daily warm-up/ }).click();
+  await page.getByText(/Daily challenge · Friends leaderboard/).click();
   await expect(heading).toHaveText(score);
   expect(writes).toBe(0);
   expect(

@@ -21,7 +21,15 @@ export function Challenge({
   request: (data: object) => Promise<State>;
   close: () => void;
 }) {
-  const [round, set] = useState<State>();
+  const [progress, set] = useState<State>();
+  const [started, begin] = useState(false);
+  const round = started ? progress : undefined;
+  const checked = useRef(false);
+  useEffect(() => {
+    if (checked.current) return;
+    checked.current = true;
+    void load();
+  }, []);
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
   const [practice, study] = useState<ReviewItem[]>();
@@ -58,10 +66,11 @@ export function Challenge({
               choice,
             },
       );
-      if (result.day !== round?.day) {
+      if (result.day !== progress?.day) {
         showReview(false);
         filter(false);
       }
+      begin(result.index > 0 || (started && progress?.day === result.day));
       set(result);
     } catch {
       warn("Couldn’t confirm your progress. Sync before continuing.");
@@ -69,6 +78,8 @@ export function Challenge({
       lock(false);
     }
   }
+  if (!progress && !error)
+    return <p role="status">Checking today’s challenge…</p>;
   if (practice)
     return (
       <>
@@ -198,13 +209,15 @@ export function Challenge({
           ref={sync}
           disabled={busy}
           className="primary"
-          onClick={() => load()}
+          onClick={() =>
+            !started && progress && !error ? begin(true) : load()
+          }
         >
           {error
             ? "Sync progress"
             : round
               ? "Refresh standings"
-              : "Start or resume"}
+              : "Start challenge"}
         </button>
       )}
       <button disabled={busy} className="block min-h-11" onClick={close}>
