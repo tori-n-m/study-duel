@@ -114,3 +114,29 @@ it("ignores encoded pin text inside another parameter name", () => {
     "001234",
   );
 });
+
+it.each([
+  "\u061c٠٠١\u200f٢٣٤",
+  "\u2066001\u2069\u200e234",
+  "00\u200b12\u206034\ufeff",
+])(
+  "accepts mobile chat formatting in pasted codes and encoded links (%j)",
+  (digits) => {
+    const message = "Game code: " + digits;
+    expect(parseInvitation(message).code).toBe("001234");
+    expect(linkInvitation("?pin=" + encodeURIComponent(digits))).toEqual({
+      code: "001234",
+      error: "",
+    });
+    expect(friendCodeInput("AB" + digits + "CD")).toBe("AB001234CD");
+    expect(parseInvitation(message + " /join?pin=123456").conflict).toBe(true);
+  },
+);
+it("rejects reordered digits and extra digits hidden behind invisible breaks", () => {
+  for (const digits of ["001\u202e234\u202c", "001234\u200b5"]) {
+    expect(parseInvitation("Game code: " + digits).code).not.toMatch(/^\d{6}$/);
+    expect(
+      linkInvitation("?pin=" + encodeURIComponent(digits)).error,
+    ).toContain("invalid");
+  }
+});

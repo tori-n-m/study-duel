@@ -1,20 +1,25 @@
 // Normalize common phone keyboard digits and separators without removing
 // unrelated text or mixing game codes from different invitations.
 function normalizeDigits(raw: string) {
-  return raw
-    .normalize("NFC")
-    .replace(/\p{Decimal_Number}/gu, (digit) => {
-      if (digit <= "9") return digit;
-      // Unicode decimal digits come in ordered sets of ten. Several sets
-      // can be adjacent, including the mathematical digits outside the BMP.
-      const point = digit.codePointAt(0)!;
-      let start = point;
-      while (/\p{Decimal_Number}/u.test(String.fromCodePoint(start - 1)))
-        start--;
-      return String((point - start) % 10);
-    })
-    .replace(/[\u00a0\u2007\u202f]/g, " ")
-    .replace(/[\u2010-\u2013]/g, "-");
+  return (
+    raw
+      .normalize("NFC")
+      // Chat apps can wrap digits in direction marks or insert invisible breaks.
+      // Keep explicit directional overrides invalid to avoid reversing a code.
+      .replace(/[\u061c\u200b\u200e\u200f\u2060\u2066-\u2069\ufeff]/g, "")
+      .replace(/\p{Decimal_Number}/gu, (digit) => {
+        if (digit <= "9") return digit;
+        // Unicode decimal digits come in ordered sets of ten. Several sets
+        // can be adjacent, including the mathematical digits outside the BMP.
+        const point = digit.codePointAt(0)!;
+        let start = point;
+        while (/\p{Decimal_Number}/u.test(String.fromCodePoint(start - 1)))
+          start--;
+        return String((point - start) % 10);
+      })
+      .replace(/[\u00a0\u2007\u202f]/g, " ")
+      .replace(/[\u2010-\u2013]/g, "-")
+  );
 }
 
 export function friendCodeInput(raw: string) {
