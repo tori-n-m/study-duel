@@ -1488,7 +1488,22 @@ test("live knockout joins by link, synchronizes and restores locked answers", as
   await expect(localLink).toHaveJSProperty("selectionEnd", lobbyUrl.length);
   await guest.goto(await localLink.inputValue());
   await register(guest, "knightguest");
-  await guest.getByText("Join knockout").click();
+  const joinKnockout = guest.getByText("Join knockout");
+  await expect(joinKnockout).toBeVisible();
+  const recoveryActions: string[] = [];
+  guest.on("request", (req) => {
+    if (req.url().endsWith("/api/arena"))
+      recoveryActions.push(req.postDataJSON().action);
+  });
+  const restoredView = guest.waitForResponse("**/api/arena", { timeout: 4000 });
+  await guest.evaluate(() => {
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    );
+  });
+  await restoredView;
+  expect(recoveryActions).toEqual(["view"]);
+  await joinKnockout.click();
   await guest.getByText("Ready to play").click();
   expect(await participants()).toBe(before);
   await page.getByText("Start knockout").click();

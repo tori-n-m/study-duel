@@ -406,11 +406,16 @@ export function Arena({
             ? 10000
             : pollDelay,
       );
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) refresh();
+    };
     document.addEventListener("visibilitychange", refresh);
-    if (failures || room?.invite) window.addEventListener("online", refresh);
+    window.addEventListener("pageshow", restored);
+    window.addEventListener("online", refresh);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", restored);
       window.removeEventListener("online", refresh);
     };
   }, [room, busy, error, done, failures]);
