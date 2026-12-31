@@ -1,0 +1,41 @@
+name: study-duel
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set the public HTTPS origin}
+    volumes:
+      - type: bind
+        source: ${DUEL_DATA_DIR:?Set an absolute persistent data directory}
+        target: /data
+        bind:
+          create_host_path: false
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    healthcheck:
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
+  tunnel:
+    profiles: [public]
+    image: ngrok/ngrok:3
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    command: ["http", "--url", "${PUBLIC_ORIGIN}", "http://app:8080"]
+    environment:
+      - NGROK_AUTHTOKEN
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"

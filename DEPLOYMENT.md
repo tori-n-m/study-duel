@@ -25,6 +25,15 @@ docker run -d --name study-duel --restart unless-stopped -p 127.0.0.1:8080:8080 
 
 Replace the example hostname. Check `/healthz`, the landing page and `/join`. Use a writable persistent volume and one replica. Moving from PC hosting requires a verified backup and a planned cutover. Browser sessions are scoped to the original host.
 
+## Moving the existing ngrok site to a Linux VM
+
+Use a VM with Docker Compose v2 and persistent storage. Keep the cloud account on its free tier and check disk, compute and network allowances before provisioning. The Compose file publishes no host ports. The app and the outbound tunnel communicate on a private Docker network. Only the optional public profile runs ngrok.
+
+1. Transfer a clean release with Git or a Git archive. Build on the VM while the PC still serves traffic. Set PUBLIC_ORIGIN to the current HTTPS address and DUEL_DATA_DIR to an absolute VM path outside the checkout. Create the directory with owner UID 1000, mode 0700. Run `docker compose build app` and `docker compose --profile public pull tunnel`. Test with a separate scratch directory and `docker compose up -d --wait app`, then `docker compose down`. Never run the public profile against scratch data.
+2. Check `npm run hosted:status` on the PC and wait for an empty host. Run `npm run hosted:stop` and take a fresh verified backup of the **public** database as described above. Use SSH to transfer just that backup as game.sqlite to the intended data directory. Compare SHA-256 checksums at both ends. Set owner UID 1000 and mode 0600 on the file. Keep the PC copy offline.
+3. Check the VM's DUEL_DATA_DIR again. An empty directory creates a new database. Run `test -s "$DUEL_DATA_DIR/game.sqlite" && docker compose up -d --wait app`. Check health with `docker compose ps`. Keep the ngrok token outside Git and the app container. In a private Bash shell, use `read -rs NGROK_AUTHTOKEN && export NGROK_AUTHTOKEN` and paste the account token at the hidden prompt. Run `docker compose --profile public up -d --wait` then `unset NGROK_AUTHTOKEN`. Avoid printing resolved configuration with secrets present.
+4. Verify the existing public homepage, /join, /healthz and anonymous deck count from another network. Confirm the site remains accessible with the PC host stopped. Schedule private off-VM backups and test restoration. If cutover fails before any VM writes, stop both VM services with `docker compose --profile public down` before restarting the PC host. If the VM accepted writes, back up its current data and reconcile before rollback to avoid losing games or accounts.
+
 ## Beta boundaries
 
 The hosted service accepts open registration and plain TXT, CSV and TSV glossary imports. Gemini, DOCX processing, tunnel setup and desktop hosting controls are disabled. Keep sensitive notes out of the beta. Before a broad launch, add account recovery, operational monitoring, automated off-device backups with restore drills, a privacy and deletion policy, and load and abuse testing. Review hosting quotas regularly.
