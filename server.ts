@@ -620,8 +620,21 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
     const version = createHash("sha256")
       .update(JSON.stringify([d.title, d.cards]))
       .digest("hex");
+    const pins = db
+      .prepare(
+        "SELECT g.subject FROM class_decks c JOIN study_groups g ON c.group_id=g.id WHERE c.deck=? ORDER BY g.subject",
+      )
+      .all(d.id)
+      .map((row) => row.subject);
+    const linked = !!get("SELECT 1 FROM shares WHERE deck=?", d.id);
     if (op === "edit")
-      return res.json({ ...d, cards: JSON.parse(d.cards), version });
+      return res.json({
+        ...d,
+        cards: JSON.parse(d.cards),
+        version,
+        pins,
+        linked,
+      });
     if (b.version !== version)
       return fail(
         "Another tab saved changes. Reopen this deck before editing again.",
@@ -631,10 +644,23 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       return fail(
         "Check for duplicate prompts, repeated choices, empty fields or fields over 600 characters.",
       );
+    const title = z.string().trim().min(1).max(70).parse(b.title);
+    const encoded = JSON.stringify(cards.data);
+    // Avoid firing the edit triggers when nothing actually changed.
+    if (title === d.title && encoded === d.cards) return res.json({});
+    if (
+      (linked && !b.linked) ||
+      pins.some(
+        (subject) => !Array.isArray(b.pins) || !b.pins.includes(subject),
+      )
+    )
+      return fail(
+        "This deck was shared while you were editing. Reopen the editor to review sharing before saving.",
+      );
     run(
       "UPDATE decks SET title=?,cards=? WHERE id=? AND owner=?",
-      z.string().trim().min(1).max(70).parse(b.title),
-      JSON.stringify(cards.data),
+      title,
+      encoded,
       d.id,
       name,
     );

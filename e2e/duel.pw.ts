@@ -3730,6 +3730,28 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await expect(
     student.getByRole("heading", { name: "Private physics" }),
   ).toBeVisible();
+  const authorHome = await (
+    await page.request.post("/api/home", { data: {} })
+  ).json();
+  const deckId = authorHome.decks.find(
+    (d: { title: string }) => d.title === "Private physics",
+  ).id;
+  const editor = await (
+    await page.request.post("/api/edit", { data: { id: deckId } })
+  ).json();
+  expect(editor.pins).toEqual(["Physics"]);
+  expect(
+    (await page.request.post("/api/update", { data: editor })).ok(),
+  ).toBeTruthy();
+  expect((await preview()).ok()).toBeTruthy();
+  expect(
+    (
+      await page.request.post("/api/update", {
+        data: { ...editor, title: "Changed", pins: [] },
+      })
+    ).status(),
+  ).toBe(400);
+  expect((await preview()).ok()).toBeTruthy();
   await page.getByText("Unpin deck").click();
   await expect(pinnedLink).toHaveCount(0);
   expect((await preview()).status()).toBe(400);

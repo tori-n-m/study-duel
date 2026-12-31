@@ -305,6 +305,8 @@ function Board({ deck, name }: { deck: string; name: string }) {
   );
 }
 type EditDeck = {
+  pins?: string[];
+  linked?: boolean;
   focusNumber?: number;
   id: string;
   title: string;
@@ -2634,7 +2636,29 @@ function Create({
               Edit source
             </button>
           )}
+          {editing && (editing.linked || !!editing.pins?.length) && (
+            <p
+              id="sharingImpact"
+              className="rounded-xl bg-amber-50 p-3 text-amber-950"
+            >
+              Saving changes will{" "}
+              {[
+                editing.linked ? "revoke the deck link" : "",
+                editing.pins?.length
+                  ? "unpin this deck from " + editing.pins.join(", ")
+                  : "",
+              ]
+                .filter(Boolean)
+                .join(" and ")}
+              . Saved copies stay independent.
+            </p>
+          )}
           <button
+            aria-describedby={
+              editing && (editing.linked || !!editing.pins?.length)
+                ? "sharingImpact"
+                : undefined
+            }
             disabled={busy || !title.trim()}
             className="primary"
             onClick={() =>
@@ -2655,6 +2679,8 @@ function Create({
                 await api(editing ? "update" : "save", {
                   id: editing?.id,
                   version: editing?.version,
+                  pins: editing?.pins,
+                  linked: editing?.linked,
                   title,
                   cards,
                 });
