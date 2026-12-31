@@ -3656,6 +3656,10 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await expect(challenge.locator("details strong")).toHaveCount(7);
   const score = await heading.innerText();
   const misses = 7 - Number(score[0]);
+  await expect(challenge.getByText(/^Correct answer ·/)).toHaveCount(7);
+  if (misses > 0 && misses < 7)
+    await challenge.getByLabel(/Missed only/).check();
+  await expect(challenge.locator("details strong")).toHaveCount(misses || 7);
   const practice = challenge.getByRole("button", {
     name: misses
       ? "Practice missed questions (" + misses + ")"
@@ -3677,6 +3681,8 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await retry.locator(".choice").first().click();
   await retry.getByText("Back to results").click();
   await expect(practice).toBeFocused();
+  await expect(challenge.locator("details strong").first()).toBeVisible();
+  await expect(challenge.locator("details strong")).toHaveCount(misses || 7);
   await expect(heading).toHaveText(score);
   expect(writes).toBe(0);
   expect(

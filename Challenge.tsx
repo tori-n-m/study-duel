@@ -1,3 +1,4 @@
+import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 import { Retry, type ReviewItem } from "./Review";
@@ -23,6 +24,8 @@ export function Challenge({
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
   const [practice, study] = useState<ReviewItem[]>();
+  const [reviewOpen, showReview] = useState(false);
+  const [missedOnly, filter] = useState(false);
   const practiceButton = useRef<HTMLButtonElement>(null);
   const returning = useRef(false);
   const missed = round?.items?.filter((item) => !item.correct) ?? [];
@@ -44,18 +47,21 @@ export function Challenge({
     lock(true);
     warn("");
     try {
-      set(
-        await request(
-          choice === undefined
-            ? { action: "view" }
-            : {
-                action: "answer",
-                day: round?.day,
-                index: round?.index,
-                choice,
-              },
-        ),
+      const result = await request(
+        choice === undefined
+          ? { action: "view" }
+          : {
+              action: "answer",
+              day: round?.day,
+              index: round?.index,
+              choice,
+            },
       );
+      if (result.day !== round?.day) {
+        showReview(false);
+        filter(false);
+      }
+      set(result);
     } catch {
       warn("Couldn’t confirm your progress. Sync before continuing.");
     } finally {
@@ -126,17 +132,33 @@ export function Challenge({
               ? "Practice missed questions (" + missed.length + ")"
               : "Practice all seven"}
           </button>
-          <details>
+          <details
+            open={reviewOpen}
+            onToggle={(e) => showReview(e.currentTarget.open)}
+          >
             <summary className="cursor-pointer py-3 font-bold">
               Review answers
             </summary>
-            {round.items.map((q) => (
+            {missed.length > 0 && missed.length < round.items.length && (
+              <label className="flex gap-2 items-center min-h-11 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={missedOnly}
+                  onChange={(e) => filter(e.target.checked)}
+                />
+                Missed only ({missed.length})
+              </label>
+            )}
+            {(missedOnly ? missed : round.items).map((q) => (
               <div key={q.number} className="border-t py-3">
                 <strong>
                   {q.number}. {q.prompt}
                 </strong>
                 <div>{q.correct ? "Correct" : "Your pick · " + q.selected}</div>
-                <b>{q.answer}</b>
+                <div className="text-emerald-800 font-bold">
+                  Correct answer · {answerText(q.prompt, q.answer)}
+                </div>
+                {pairFeedback(q.prompt, q.answer, q.selected)}
                 <p>{q.why}</p>
               </div>
             ))}
