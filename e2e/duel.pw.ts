@@ -3601,6 +3601,29 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await page.getByLabel("New class subject").selectOption("Physics");
   await page.getByText("Create class", { exact: true }).click();
   await expect(page.locator(".classGroup b")).toHaveText(/^[A-F0-9]{12}$/);
+  const code = await page.locator(".classGroup b").innerText();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    }),
+  );
+  await page.getByRole("button", { name: "Copy Physics class code" }).click();
+  const manual = page.getByLabel("Physics class code to copy");
+  await expect(manual).toBeFocused();
+  await expect(manual).toHaveValue(code);
+  const entry = page.getByLabel("Class code", { exact: true });
+  await entry.fill("001234");
+  await expect(entry).toHaveAccessibleDescription(/game code/);
+  await expect(page.getByRole("button", { name: "Join class" })).toBeDisabled();
+  await entry.fill(
+    "Study Duel class code: " +
+      code.slice(0, 6).toLowerCase() +
+      "–" +
+      code.slice(6),
+  );
+  await expect(entry).toHaveValue(code);
+  await expect(page.getByRole("button", { name: "Join class" })).toBeEnabled();
   await page.getByText("Open Physics deck").click();
   await expect(page.locator(".deckBanner")).toContainText("Physics");
 });

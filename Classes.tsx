@@ -1,3 +1,4 @@
+import { classCodeInput } from "./invitation";
 import { useState } from "react";
 type Group = {
   id: string;
@@ -11,9 +12,52 @@ export type ClassActions = {
   request: (body: object) => Promise<{ groups: Group[] }>;
   choose: (subject: string) => void;
 };
+function ClassCode({ code, subject }: { code: string; subject: string }) {
+  const [message, tell] = useState("");
+  const [manual, select] = useState(false);
+  return (
+    <div>
+      Class code <b className="select-all">{code}</b>
+      <button
+        type="button"
+        aria-label={"Copy " + subject + " class code"}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(code);
+            select(false);
+            tell("Class code copied.");
+          } catch {
+            select(true);
+            tell("Select and copy the class code below.");
+          }
+        }}
+      >
+        Copy
+      </button>
+      <div role="status">{message}</div>
+      {manual && (
+        <input
+          aria-label={subject + " class code to copy"}
+          readOnly
+          autoFocus
+          value={code}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+      )}
+    </div>
+  );
+}
 export function Classes({ subjects, request, choose }: ClassActions) {
   const [groups, set] = useState<Group[]>();
   const [code, edit] = useState("");
+  const valid = /^[A-F0-9]{12}$/.test(code);
+  const hint = /^\d{6}$/.test(code)
+    ? "That looks like a game code. Classes use 12 characters."
+    : /^[A-F0-9]{10}$/.test(code)
+      ? "Friend codes have 10 characters. Classes use 12."
+      : code && !valid
+        ? "Enter 12 characters using A–F and 0–9."
+        : "";
   const [subject, pick] = useState("");
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
@@ -23,7 +67,13 @@ export function Classes({ subjects, request, choose }: ClassActions) {
     lock(true);
     warn("");
     try {
-      const result = await request({ action, id, target, code, subject });
+      const result = await request({
+        action,
+        id,
+        target,
+        code: action === "join" ? code : undefined,
+        subject,
+      });
       set(result.groups);
       if (action === "join") edit("");
       if (action === "create") pick("");
@@ -53,19 +103,27 @@ export function Classes({ subjects, request, choose }: ClassActions) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              void run("join");
+              if (valid) void run("join");
             }}
           >
             <input
               aria-label="Class code"
               placeholder="Class code"
-              maxLength={40}
+              aria-describedby="classHint"
+              autoComplete="off"
+              spellCheck={false}
               disabled={busy}
               value={code}
-              onChange={(e) => edit(e.target.value)}
+              onChange={(e) => {
+                edit(classCodeInput(e.target.value));
+                warn("");
+              }}
             />
-            <button disabled={busy || !code.trim()}>Join class</button>
+            <button disabled={busy || !valid}>Join class</button>
           </form>
+          <div id="classHint" role="status">
+            {hint}
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -93,9 +151,7 @@ export function Classes({ subjects, request, choose }: ClassActions) {
                 {g.subject} · {g.owner}
               </strong>
               {g.code && (
-                <div>
-                  Class code <b className="select-all">{g.code}</b>
-                </div>
+                <ClassCode key={g.code} subject={g.subject} code={g.code} />
               )}
               <button
                 type="button"

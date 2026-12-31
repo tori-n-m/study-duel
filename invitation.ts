@@ -22,6 +22,17 @@ function normalizeDigits(raw: string) {
   );
 }
 
+export function classCodeInput(raw: string) {
+  return normalizeDigits(raw)
+    .trim()
+    .replace(/^(?:study duel\s*[-·:]?\s*)?class code\s*[:：]?\s*/i, "")
+    .replace(/[Ａ-Ｆａ-ｆ]/g, (letter) =>
+      String.fromCharCode(letter.charCodeAt(0) - 0xfee0),
+    )
+    .toUpperCase()
+    .replace(/[\s-]/g, "");
+}
+
 export function friendCodeInput(raw: string) {
   return normalizeDigits(raw)
     .trim()
