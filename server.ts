@@ -654,9 +654,13 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
         (subject) => !Array.isArray(b.pins) || !b.pins.includes(subject),
       )
     )
-      return fail(
-        "This deck was shared while you were editing. Reopen the editor to review sharing before saving.",
-      );
+      return res
+        .status(400)
+        .json({
+          error:
+            "This deck was shared while you were editing. Review sharing before saving.",
+          sharingChanged: { linked, pins },
+        });
     run(
       "UPDATE decks SET title=?,cards=? WHERE id=? AND owner=?",
       title,

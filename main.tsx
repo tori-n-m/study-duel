@@ -146,6 +146,7 @@ async function api(op: string, body = {}) {
     if (gameRequest) throw new TypeError("Incomplete game response.");
     throw error;
   });
+  if (op === "update" && res.status === 400 && data.sharingChanged) return data;
   if (!res.ok) throw Error(data.error);
   return data;
 }
@@ -2367,6 +2368,12 @@ function Create({
   run: (fn: () => Promise<void>) => void;
   busy: boolean;
 }) {
+  const [changed, setChanged] = useState<Pick<EditDeck, "linked" | "pins">>();
+  const sharing = changed ?? editing;
+  const impact = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (changed) impact.current?.focus();
+  }, [changed]);
   const [removed, remember] = useState<{ index: number; card: Card }>();
   const fileInput = useRef<HTMLInputElement>(null);
   const focusNext = useRef<number | "undo" | null>(null);
@@ -2636,16 +2643,24 @@ function Create({
               Edit source
             </button>
           )}
-          {editing && (editing.linked || !!editing.pins?.length) && (
+          {sharing && (sharing.linked || !!sharing.pins?.length) && (
             <p
               id="sharingImpact"
+              ref={impact}
+              tabIndex={-1}
               className="rounded-xl bg-amber-50 p-3 text-amber-950"
             >
+              {changed && (
+                <strong className="block">
+                  Sharing changed. Your edits are still here. Review the impact
+                  before saving again.
+                </strong>
+              )}
               Saving changes will{" "}
               {[
-                editing.linked ? "revoke the deck link" : "",
-                editing.pins?.length
-                  ? "unpin this deck from " + editing.pins.join(", ")
+                sharing.linked ? "revoke the deck link" : "",
+                sharing.pins?.length
+                  ? "unpin this deck from " + sharing.pins.join(", ")
                   : "",
               ]
                 .filter(Boolean)
@@ -2655,7 +2670,7 @@ function Create({
           )}
           <button
             aria-describedby={
-              editing && (editing.linked || !!editing.pins?.length)
+              sharing && (sharing.linked || !!sharing.pins?.length)
                 ? "sharingImpact"
                 : undefined
             }
@@ -2676,14 +2691,18 @@ function Create({
                   field?.scrollIntoView({ block: "center" });
                   return;
                 }
-                await api(editing ? "update" : "save", {
+                const result = await api(editing ? "update" : "save", {
                   id: editing?.id,
                   version: editing?.version,
-                  pins: editing?.pins,
-                  linked: editing?.linked,
+                  pins: sharing?.pins,
+                  linked: sharing?.linked,
                   title,
                   cards,
                 });
+                if (result.sharingChanged) {
+                  setChanged(result.sharingChanged);
+                  return;
+                }
                 go();
               })
             }

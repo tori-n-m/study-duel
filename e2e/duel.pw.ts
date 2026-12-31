@@ -931,6 +931,25 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await guest.getByText("Shared glossary").click();
   await guest.getByText("Edit deck").click();
   await expect(guest.locator("fieldset")).toHaveCount(7);
+  const copiedId = (await duplicate.json()).id;
+  const link = await (
+    await guest.request.post("/api/share", { data: { id: copiedId } })
+  ).json();
+  await guest.getByLabel("Deck title").fill("Revised glossary");
+  await guest.getByText("Save deck", { exact: true }).click();
+  await expect(guest.locator("#sharingImpact")).toBeFocused();
+  await expect(guest.locator("#sharingImpact")).toContainText(
+    "revoke the deck link",
+  );
+  await expect(guest.getByLabel("Deck title")).toHaveValue("Revised glossary");
+  const verify = () =>
+    page.request.post("/api/previewShare", { data: { token: link.token } });
+  expect((await verify()).ok()).toBeTruthy();
+  await guest.getByText("Save deck", { exact: true }).click();
+  await expect(
+    guest.locator("#library").getByText("Revised glossary"),
+  ).toBeVisible();
+  expect((await verify()).status()).toBe(400);
   await guest.close();
 });
 test("local CSV import previews quoted values without Gemini", async ({
