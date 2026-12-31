@@ -1,0 +1,176 @@
+import { useState, useRef } from "react";
+import { Shield, Rocket, Bird, Cat, Orbit, Zap, X, LogOut } from "lucide-react";
+import {
+  avatarNames,
+  type Preferences,
+  type SubjectRating,
+} from "./preferences";
+import { division } from "./divisions";
+const icons = { Knight: Shield, Rocket, Bird, Cat, Planet: Orbit, Bolt: Zap };
+export function PlayerProfile({
+  user,
+  preferences,
+  ratings,
+  subjects,
+  save,
+  logout,
+  busy,
+}: {
+  user: { name: string; rating: number; games: number; streak: number };
+  preferences?: Preferences;
+  ratings?: SubjectRating[];
+  subjects: string[];
+  save: (next: Preferences) => Promise<void>;
+  logout: () => void;
+  busy: boolean;
+}) {
+  const [open, display] = useState(false);
+  const modal = useRef<HTMLDialogElement>(null);
+  const current = preferences ?? { avatar: "Knight", subject: "" };
+  const [draft, set] = useState<Preferences>(current);
+  const [saving, lock] = useState(false);
+  const [error, warn] = useState("");
+  const Icon = icons[current.avatar] ?? Shield;
+  return (
+    <>
+      <button
+        className="playerChip"
+        aria-label={"Player profile for " + user.name}
+        aria-haspopup="dialog"
+        onClick={() => {
+          display(true);
+          set(current);
+          warn("");
+          modal.current?.showModal();
+        }}
+      >
+        <i data-avatar={current.avatar}>
+          <Icon size={21} aria-hidden />
+        </i>
+        <b>{user.name}</b>
+      </button>
+      <dialog
+        ref={modal}
+        onClose={() => display(false)}
+        className="ratings playerProfile"
+        aria-labelledby="myProfileTitle"
+        onCancel={(e) => {
+          if (saving) e.preventDefault();
+        }}
+      >
+        <div className="rankHeader">
+          <button
+            type="button"
+            aria-label="Close player profile"
+            disabled={saving}
+            onClick={() => modal.current?.close()}
+          >
+            <X size={20} />
+          </button>
+          <small>My profile</small>
+          <h2 id="myProfileTitle">{user.name}</h2>
+          <div>
+            {division(user.rating, user.games).title} · {user.rating} Elo ·{" "}
+            {user.games} competitive {user.games === 1 ? "game" : "games"}
+          </div>
+        </div>
+        {open && (
+          <form
+            className="rankBody"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (saving || busy) return;
+              lock(true);
+              warn("");
+              try {
+                await save(draft);
+                modal.current?.close();
+              } catch (err) {
+                warn((err as Error).message || "Couldn’t save. Please retry.");
+              } finally {
+                lock(false);
+              }
+            }}
+          >
+            <fieldset disabled={saving}>
+              <legend className="font-bold">Your avatar</legend>
+              <div className="avatarList">
+                {avatarNames.map((name) => {
+                  const Art = icons[name];
+                  return (
+                    <label key={name} title={name}>
+                      <input
+                        className="sr-only"
+                        type="radio"
+                        name="avatar"
+                        aria-label={name}
+                        checked={draft.avatar === name}
+                        onChange={() => set({ ...draft, avatar: name })}
+                      />
+                      <i data-avatar={name}>
+                        <Art size={23} aria-hidden />
+                      </i>
+                    </label>
+                  );
+                })}
+              </div>
+              <label htmlFor="favoriteSubject" className="font-bold">
+                Quick play subject
+              </label>
+              <select
+                id="favoriteSubject"
+                aria-describedby="subjectHelp"
+                value={draft.subject}
+                onChange={(e) => set({ ...draft, subject: e.target.value })}
+              >
+                <option value="">Automatic</option>
+                {subjects.map((subject) => (
+                  <option key={subject}>{subject}</option>
+                ))}
+              </select>
+              <div id="subjectHelp">
+                Your default on every device. Switch anytime.
+              </div>
+            </fieldset>
+            {error && <div role="alert">{error}</div>}
+            <button className="primary" type="submit" disabled={busy || saving}>
+              {saving ? "Saving…" : "Save profile"}
+            </button>
+            <details>
+              <summary>
+                Subject ratings
+                {ratings?.length ? " (" + ratings.length + ")" : ""}
+              </summary>
+              <p>
+                Each subject starts at 1,000 Elo. New competitive games on
+                built-in decks count here. Overall Elo still determines your
+                division.
+              </p>
+              {ratings?.map((row) => (
+                <div key={row.deck} className="subjectStat">
+                  <strong>{row.deck}</strong>
+                  <div>
+                    {row.rating} Elo · {row.games}{" "}
+                    {row.games === 1 ? "game" : "games"}
+                  </div>
+                </div>
+              ))}
+            </details>
+            <button
+              className="profileExit"
+              type="button"
+              disabled={busy || saving}
+              onClick={() => {
+                modal.current?.close();
+                logout();
+              }}
+            >
+              <LogOut size={17} />
+              Sign out
+            </button>
+          </form>
+        )}
+      </dialog>
+    </>
+  );
+}

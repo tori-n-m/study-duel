@@ -107,6 +107,18 @@ try {
   const user = (op, body = {}) =>
     send("/api/" + op, body, cookie).then((r) => r.data);
   assert.equal((await user("home")).hosted, true);
+  const preference = { avatar: "Rocket", subject: "Biology" };
+  const payload = { ...preference, expectedName: "smokeuser" };
+  await send("/api/preferences", payload, "", {}, 400);
+  for (const invalid of [
+    { expectedName: "other" },
+    { avatar: "unknown" },
+    { subject: "private deck" },
+  ]) {
+    await send("/api/preferences", { ...payload, ...invalid }, cookie, {}, 400);
+  }
+  assert.deepEqual(await user("preferences", payload), preference);
+  assert.equal((await send("/api/home", {})).data.preferences, undefined);
   await send("/api/joinSettings", { action: "status" }, cookie, {}, 404);
   await send("/api/enablePhones", { online: false }, cookie, {}, 400);
   await send("/api/enablePhones", { online: "yes" }, cookie, {}, 400);
@@ -204,6 +216,7 @@ try {
   await send("/api/arena", { action: "join", code }, shared, {}, 400);
   await stop();
   await start();
+  assert.deepEqual((await user("home")).preferences, preference);
   assert.equal((await user("home")).room.code, code);
   assert.equal((await lookup()).pin, pin);
   const phone = (action) =>

@@ -133,8 +133,22 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     await page.request.post("/api/home", { data: {} })
   ).json();
   expect(home.user.games).toBe(1);
+  expect(home.subjectRatings).toEqual([
+    { deck: "Astronomy", games: 1, rating: home.user.rating },
+  ]);
   await page.goto("/");
   await page.reload();
+  const playerProfile = page.getByRole("button", {
+    name: /Player profile for/,
+  });
+  await playerProfile.click();
+  await page.getByText("Subject ratings (1)").click();
+  await expect(page.locator(".subjectStat")).toContainText("Astronomy");
+  await expect(page.locator(".subjectStat")).toContainText(
+    home.user.rating + " Elo · 1 game",
+  );
+  await page.keyboard.press("Escape");
+  await expect(playerProfile).toBeFocused();
   await page.route("**/api/board", (route) => route.abort(), { times: 1 });
   await page.getByText("Our solar system", { exact: true }).first().click();
   await page.getByRole("button", { name: "Retry standings" }).click();
@@ -3457,4 +3471,44 @@ test("mobile quick play needs no account for the daily round and keeps friend du
     level: "Mixed",
   });
   await expect(page).toHaveURL(/room=/);
+});
+
+test("profile saves a preferred subject and avatar without adding a setup step", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Create an account").click();
+  await register(page, "profiletester1234567");
+  const chip = page.getByRole("button", { name: /Player profile for/ });
+  await chip.click();
+  const dialog = page.getByRole("dialog", { name: "profiletester1234567" });
+  await dialog.getByRole("radio", { name: "Knight" }).press("ArrowRight");
+  await expect(dialog.getByRole("radio", { name: "Rocket" })).toBeChecked();
+  await dialog.getByLabel("Quick play subject").selectOption("Physics");
+  await page.route(
+    "**/api/preferences",
+    (route) =>
+      route.fulfill({ status: 400, json: { error: "Please try again" } }),
+    { times: 1 },
+  );
+  await dialog.getByText("Save profile").click();
+  await expect(dialog.getByRole("alert")).toContainText("Please try again");
+  await dialog.getByText("Save profile").click();
+  await expect(chip).toBeFocused();
+  await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
+  await page.reload();
+  await expect(chip.locator("i")).toHaveAttribute("data-avatar", "Rocket");
+  await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await chip.click();
+  await dialog.getByLabel("Quick play subject").selectOption("Chemistry");
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
+  await chip.click();
+  await dialog.getByText("Sign out").click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });

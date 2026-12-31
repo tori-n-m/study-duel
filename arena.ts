@@ -1,3 +1,4 @@
+import { updateSubject } from "./subjectRatings";
 import { minimumLobbyTime, searchStatus } from "./liveTiming";
 import { ensureInvitations } from "./social";
 import type { DatabaseSync } from "node:sqlite";
@@ -86,6 +87,7 @@ export function arena(
   );
   // Keep completed games out of the scheduler and waiting-room indexes.
   db.exec(`
+    CREATE TABLE IF NOT EXISTS subject_ratings(player TEXT,deck TEXT,rating INTEGER,games INTEGER,PRIMARY KEY(player,deck));
     CREATE INDEX IF NOT EXISTS rooms_random ON rooms(
       json_extract(state,'$.deck'), json_extract(state,'$.level'),
       coalesce(json_extract(state,'$.duel'),0), coalesce(json_extract(state,'$.casual'),0),
@@ -150,6 +152,12 @@ export function arena(
           .get(p.name) as { rating: number; games: number },
     );
     const rank = (p: Player) => (p.out ?? 8) * 10 + p.score;
+    if (!r.casual)
+      updateSubject(
+        db,
+        r.deck,
+        r.players.map((p) => ({ name: p.name, score: rank(p) })),
+      );
     r.players.forEach((p, i) => {
       const u = users[i],
         count = users.length - 1;

@@ -1,3 +1,5 @@
+import { PlayerProfile } from "./PlayerProfile";
+import type { Preferences, SubjectRating } from "./preferences";
 import { QuickPlay } from "./QuickPlay";
 import { duelRatingReason } from "./roundSummary";
 import { useFavorites } from "./useFavorites";
@@ -33,7 +35,6 @@ import {
   Flame,
   Link2,
   Timer,
-  LogOut,
 } from "lucide-react";
 import "@fontsource-variable/dm-sans";
 import "./style.css";
@@ -49,6 +50,8 @@ type Listing = {
   host?: string;
 };
 type Home = {
+  preferences?: Preferences;
+  subjectRatings?: SubjectRating[];
   hosted?: boolean;
   hosting?: { url: string; fixed: boolean };
   latest?: { code: string; title: string; duel?: number; casual?: number };
@@ -107,7 +110,8 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "warmup" ||
+      (op === "preferences" ||
+        op === "warmup" ||
         op === "home" ||
         op === "arena" ||
         op === "phone" ||
@@ -1273,18 +1277,36 @@ function App() {
                 <Flame aria-label="Win streak" />
                 {user.streak}
               </span>
-              <b>{user.name}</b>
-              <button
-                aria-label="Sign out"
-                onClick={() =>
+              <PlayerProfile
+                key={user.name}
+                user={user}
+                preferences={home?.preferences}
+                ratings={home?.subjectRatings}
+                subjects={
+                  home?.decks
+                    .filter((d) => d.levels)
+                    .map((d) => d.subject)
+                    .sort() ?? []
+                }
+                busy={busy}
+                save={async (next) => {
+                  const preferences = await api("preferences", {
+                    expectedName: user.name,
+                    ...next,
+                  });
+                  H((current) =>
+                    current?.user?.name === user.name
+                      ? { ...current, preferences }
+                      : current,
+                  );
+                }}
+                logout={() =>
                   run(async () => {
                     await api("logout", { expectedName: user.name });
                     go();
                   })
                 }
-              >
-                <LogOut />
-              </button>
+              />
             </>
           ) : (
             <button
@@ -1959,19 +1981,21 @@ function App() {
             <Library
               play={
                 <QuickPlay
+                  key={home.preferences?.subject ?? ""}
                   decks={home.decks}
                   busy={busy}
                   signedIn={!!user}
                   available={!home.room && !unconfirmed}
                   last={
-                    home.decks.find(
+                    home.preferences?.subject ||
+                    (home.decks.find(
                       (d) =>
                         d.levels &&
                         d.title ===
                           (home.matches[0]?.title ?? home.latest?.title),
                     )?.id ??
-                    favorites[0] ??
-                    ""
+                      favorites[0] ??
+                      "")
                   }
                   warmup={() =>
                     run(async () => {

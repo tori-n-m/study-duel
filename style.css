@@ -3197,3 +3197,143 @@ section button:focus-visible {
     width: 49%;
   }
 }
+nav .playerChip {
+  padding: 3px 6px 3px 3px;
+  gap: 8px;
+  min-height: 44px;
+}
+.playerChip b {
+  max-width: 15ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+[data-avatar] {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e7dfff;
+  color: #5130b5;
+}
+[data-avatar="Cat"] {
+  background: #ffe0cb;
+  color: #973918;
+}
+[data-avatar="Rocket"] {
+  background: #d9edff;
+  color: #154a95;
+}
+[data-avatar="Bird"] {
+  background: #ccf8e6;
+  color: #17634f;
+}
+[data-avatar="Planet"] {
+  background: #ffdfef;
+  color: #91326c;
+}
+[data-avatar="Bolt"] {
+  background: #fff0b7;
+  color: #794600;
+}
+.playerProfile .rankHeader h2 {
+  overflow-wrap: anywhere;
+  margin-bottom: 8px;
+}
+.avatarList {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 20px;
+}
+.avatarList label {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  min-height: 46px;
+}
+.avatarList input:checked + i {
+  outline: 2px solid #6442d6;
+  outline-offset: 2px;
+}
+.avatarList input:focus-visible + i {
+  box-shadow:
+    0 0 0 6px white,
+    0 0 0 9px #21223e;
+}
+.playerProfile form {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  max-width: none;
+}
+.playerProfile fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.playerProfile select {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  border: 1px solid #d5d2e4;
+  border-radius: 10px;
+  padding: 10px;
+  margin: 7px 0;
+}
+#subjectHelp {
+  color: #585675;
+}
+.playerProfile form > .primary {
+  margin: 18px 0;
+  width: 100%;
+  justify-content: center;
+}
+.playerProfile details {
+  border-block: 1px solid #e6e4ef;
+}
+.playerProfile summary {
+  cursor: pointer;
+  font-weight: 750;
+  padding: 14px 0;
+}
+.subjectStat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-top: 1px solid #eeeaf8;
+}
+.profileExit {
+  margin-top: 10px;
+  color: #544d72;
+}
+@media (max-width: 900px) {
+  .playerChip b {
+    display: none;
+  }
+}
+@media (max-width: 410px) {
+  .playerProfile .rankHeader,
+  .playerProfile .rankBody {
+    padding: 16px;
+  }
+  .playerProfile .rankHeader h2 {
+    font-size: 20px;
+  }
+  .avatarList {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 365px) {
+  nav .playerChip {
+    padding: 2px;
+  }
+  .playerChip i {
+    width: 36px;
+    height: 36px;
+  }
+}

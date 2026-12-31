@@ -1,3 +1,4 @@
+import { updateSubject } from "./subjectRatings";
 import { it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { arena, request, randomRoomQuery } from "./arena";
@@ -55,6 +56,12 @@ it("locks one answer, hides keys, eliminates after three misses and settles just
       expect(player).not.toHaveProperty("streak");
   arena(db).tick(999999);
   expect(db.prepare("SELECT * FROM ratings").all()).toHaveLength(2);
+  expect(
+    db.prepare("SELECT * FROM subject_ratings ORDER BY player").all(),
+  ).toEqual([
+    { player: "a", deck: "x", rating: 1016, games: 1 },
+    { player: "b", deck: "x", rating: 984, games: 1 },
+  ]);
 });
 it("handles timeouts and server recovery without a client", () => {
   const { act, db } = setup();
@@ -283,6 +290,7 @@ it.each([true, false])(
     }
     expect(game.latest("a")).toBeUndefined();
     game.tick(50000);
+    expect(db.prepare("SELECT * FROM subject_ratings").all()).toHaveLength(0);
     expect(game.latest("a")).toMatchObject({
       code,
       casual: 1,
@@ -946,5 +954,40 @@ it("refreshes existing friend lists and invitations on a read-only connection", 
     people: [{ name: "b", incoming: 1, accepted: 0 }],
     invites: [],
   });
+  db.close();
+});
+
+it("tracks subject Elo independently, including ties, reversed seat order and rollback", () => {
+  const { db } = setup();
+  const field = [
+    { name: "a", score: 4 },
+    { name: "b", score: 4 },
+    { name: "c", score: 1 },
+  ];
+  const results = (deck: string) =>
+    db
+      .prepare(
+        "SELECT player,rating,games FROM subject_ratings WHERE deck=? ORDER BY player",
+      )
+      .all(deck);
+  updateSubject(db, "Physics", field);
+  updateSubject(db, "Chemistry", [...field].reverse());
+  expect(results("Physics")).toEqual([
+    { player: "a", rating: 1008, games: 1 },
+    { player: "b", rating: 1008, games: 1 },
+    { player: "c", rating: 984, games: 1 },
+  ]);
+  expect(results("Chemistry")).toEqual(results("Physics"));
+  db.exec("BEGIN");
+  updateSubject(db, "Physics", field);
+  expect(results("Chemistry")).not.toEqual(results("Physics"));
+  db.exec("ROLLBACK");
+  expect(results("Chemistry")).toEqual(results("Physics"));
+  expect(
+    db
+      .prepare("SELECT rating FROM users")
+      .all()
+      .every((row) => row.rating === 1000),
+  ).toBe(true);
   db.close();
 });

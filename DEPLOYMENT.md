@@ -28,3 +28,9 @@ Replace the example hostname. Check `/healthz`, the landing page and `/join`. Us
 ## Beta boundaries
 
 The hosted service accepts open registration and plain TXT, CSV and TSV glossary imports. Gemini, DOCX processing, tunnel setup and desktop hosting controls are disabled. Keep sensitive notes out of the beta. Before a broad launch, add account recovery, operational monitoring, automated off-device backups with restore drills, a privacy and deletion policy, and load and abuse testing. Review hosting quotas regularly.
+
+## Player profiles and subject ratings
+
+The server creates the player_preferences and subject_ratings tables in the existing game database on startup. Include both in backups and restore checks. After an upgrade, check that a synthetic player can save an avatar and Quick play subject, sign out from the profile, then sign back in and see both choices.
+
+Subject Elo starts at 1,000 for each built-in subject. The server records new competitive results alongside overall Elo in the same transaction. It leaves earlier results alone. A rollback to a build without subject ratings will leave a gap in subject history for games completed on that build. Overall Elo continues to determine matchmaking and divisions.

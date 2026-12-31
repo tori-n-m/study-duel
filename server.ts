@@ -1,3 +1,5 @@
+import { updateSubject } from "./subjectRatings";
+import { avatarNames } from "./preferences";
 import { dailyWarmup } from "./warmup";
 import { deckStandings } from "./standings";
 import {
@@ -94,6 +96,7 @@ if (
 }
 const db = new DatabaseSync(process.env.DUEL_DB || join(dir, "game.sqlite"));
 db.exec(`CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt TEXT,hash BLOB,rating INTEGER DEFAULT 1000,games INTEGER DEFAULT 0,streak INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS player_preferences(player TEXT PRIMARY KEY,avatar TEXT,subject TEXT);
 CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,name TEXT,expires INTEGER);
 CREATE TABLE IF NOT EXISTS decks(id TEXT PRIMARY KEY,owner TEXT,title TEXT,subject TEXT,cards TEXT);
 CREATE TABLE IF NOT EXISTS shares(deck TEXT PRIMARY KEY,token TEXT UNIQUE NOT NULL);
@@ -275,6 +278,7 @@ app.post("/api/:op", async (req, res) => {
       "auth",
       "home",
       "warmup",
+      "preferences",
       "logout",
       "friends",
       "arena",
@@ -342,6 +346,19 @@ app.post("/api/:op", async (req, res) => {
   if (op === "home")
     return res.json({
       user: profile(name),
+      preferences: name
+        ? get(
+            "SELECT avatar,subject FROM player_preferences WHERE player=?",
+            name,
+          )
+        : undefined,
+      subjectRatings: name
+        ? db
+            .prepare(
+              "SELECT deck,rating,games FROM subject_ratings WHERE player=? ORDER BY games DESC,deck",
+            )
+            .all(name)
+        : undefined,
       room: live.current(name),
       latest: live.latest(name),
       hosting: onlinePhones.status(name),
@@ -369,6 +386,26 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "preferences") {
+    if (b.expectedName !== name)
+      return fail("Reload your profile before saving.");
+    const parsed = z
+      .object({ avatar: z.enum(avatarNames), subject: z.string().max(80) })
+      .safeParse(b);
+    if (
+      !parsed.success ||
+      (parsed.data.subject && !sizes.has(parsed.data.subject))
+    )
+      return fail("Choose an available avatar and subject.");
+    const { avatar, subject } = parsed.data;
+    run(
+      "INSERT INTO player_preferences VALUES(?,?,?) ON CONFLICT(player) DO UPDATE SET avatar=excluded.avatar,subject=excluded.subject",
+      name,
+      avatar,
+      subject,
+    );
+    return res.json({ avatar, subject });
+  }
   if (op === "friends") {
     const result = social(name, b);
     return result.error ? fail(result.error) : res.json(result);
@@ -709,6 +746,11 @@ ON CONFLICT(deck,fingerprint) DO UPDATE SET attempts=attempts+1,correct=correct+
     if (r.index === 7 && other?.index === 7 && r.delta === undefined) {
       const a = profile(name),
         c = profile(rival);
+      if (state.ranked && state.deckId && sizes.has(state.deckId))
+        updateSubject(db, state.deckId, [
+          { name: a.name, score: r.score },
+          { name: c.name, score: other.score },
+        ]);
       for (const [player, opp, round, opposite] of [
         [a, c, r, other],
         [c, a, other, r],
