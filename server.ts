@@ -685,15 +685,16 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
     return res.json({});
   }
   if (op === "save") {
+    const key = id();
     run(
       "INSERT INTO decks VALUES(?,?,?,?,?)",
-      id(),
+      key,
       name,
       z.string().trim().min(1).max(70).parse(b.title),
       "My notes",
       JSON.stringify(deck.parse(b.cards)),
     );
-    return res.json({});
+    return res.json({ id: key });
   }
   if (op === "start") {
     const d = get(

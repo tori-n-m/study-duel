@@ -109,6 +109,10 @@ const go = (id = "") => {
   location.hash = id;
   location.reload();
 };
+function returnToDeck(savedDeck: string) {
+  history.replaceState({ savedDeck }, "", "/");
+  location.reload();
+}
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
@@ -1630,8 +1634,8 @@ function App() {
                       savedId = check.savedId;
                     }
                   }
-                  history.replaceState({ savedDeck: savedId }, "", "/");
-                  location.reload();
+                  if (savedId) returnToDeck(savedId);
+                  else go();
                 })
               }
             >
@@ -2766,7 +2770,7 @@ function Create({
             Add question
           </button>
           {editing ? (
-            <button onClick={() => go()}>Cancel</button>
+            <button onClick={() => returnToDeck(editing.id)}>Cancel</button>
           ) : (
             <button
               onClick={() => {
@@ -2843,7 +2847,7 @@ function Create({
                   setChanged(result.sharingChanged);
                   return;
                 }
-                go();
+                returnToDeck(editing?.id ?? result.id);
               })
             }
           >

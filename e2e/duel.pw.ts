@@ -414,6 +414,9 @@ test("imports glossary text, edits a question and practices without rating chang
     .first()
     .fill("How do you say one in French?");
   await page.getByText("Save deck").click();
+  await expect(
+    page.locator("#library .tile").filter({ hasText: "French numbers" }),
+  ).toBeFocused();
   await page.getByText("French numbers").click();
   await page.getByText("Edit deck").click();
   await expect(page.getByLabel("Question text").first()).toHaveValue(
@@ -456,6 +459,13 @@ test("imports glossary text, edits a question and practices without rating chang
   );
   await page.getByText("Remove", { exact: true }).last().click();
   await page.getByText("Save deck").click();
+  await expect(
+    page.locator("#library .tile").filter({ hasText: "Numbers in French" }),
+  ).toBeFocused();
+  await page
+    .locator("#library")
+    .getByRole("button", { name: "All", exact: true })
+    .click();
   await page.locator("#library").getByText("Our solar system").click();
   await page.getByRole("button", { name: /^Hard/ }).click();
   await expect(page.locator(".liveMode.random")).toContainText(
