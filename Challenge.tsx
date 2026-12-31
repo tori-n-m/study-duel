@@ -15,10 +15,12 @@ type State = {
 };
 export function Challenge({
   name,
+  openSubject,
   request,
   close,
 }: {
   name: string;
+  openSubject: (subject: string) => void;
   request: (data: object) => Promise<State>;
   close: () => void;
 }) {
@@ -187,7 +189,21 @@ export function Challenge({
             {(missedOnly ? missed : round.items).map((q) => (
               <div key={q.number} className="border-t py-3">
                 <strong>
-                  {q.number}. {q.subject && q.subject + " · "}
+                  {q.number}.{" "}
+                  {q.subject && (
+                    <>
+                      <button
+                        type="button"
+                        className="min-h-11 underline text-violet-800"
+                        aria-label={"Open " + q.subject + " deck"}
+                        disabled={busy}
+                        onClick={() => q.subject && openSubject(q.subject)}
+                      >
+                        {q.subject}
+                      </button>
+                      {" · "}
+                    </>
+                  )}
                   {q.prompt}
                 </strong>
                 <div>{q.correct ? "Correct" : "Your pick · " + q.selected}</div>

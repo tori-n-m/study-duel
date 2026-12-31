@@ -3831,6 +3831,14 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await page.getByRole("button", { name: /Daily warm-up/ }).click();
   await page.getByText(/Daily challenge · Friends leaderboard/).click();
   await expect(heading).toHaveText(score);
+  await challenge.getByText("Review answers").click();
+  await challenge
+    .getByRole("button", { name: "Open " + topic + " deck", exact: true })
+    .click();
+  await expect(page.locator(".deckBanner small")).toHaveText(topic);
+  await expect(
+    page.getByRole("button", { name: "Untimed practice" }),
+  ).toBeVisible();
   expect(writes).toBe(0);
   expect(
     (await (await page.request.post("/api/home", { data: {} })).json()).user

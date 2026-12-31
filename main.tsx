@@ -1492,6 +1492,20 @@ function App() {
     (g.untimed || seconds > 0);
   const previousPick =
     accepting && attempted?.index === g?.index ? attempted?.choice : undefined;
+  function exploreSubject(subject: string) {
+    if (!home) return;
+    const deck = home.decks.find((d) => d.levels && d.subject === subject);
+    if (!deck) return;
+    showDaily(undefined);
+    openChallenge(false);
+    rememberPosition({
+      group: "All",
+      query: "",
+      featured: false,
+      id: deck.id,
+    });
+    D(deck);
+  }
   const openSubject =
     home &&
     page === "home" &&
@@ -1977,6 +1991,7 @@ function App() {
         ) : match ? null : challenge && user ? (
           <article>
             <Challenge
+              openSubject={exploreSubject}
               name={user.name}
               request={(data) =>
                 api("challenge", { ...data, expectedName: user.name })
@@ -1994,20 +2009,7 @@ function App() {
             <Retry
               daily
               items={daily}
-              openSubject={(subject) => {
-                const deck = home.decks.find(
-                  (d) => d.levels && d.subject === subject,
-                );
-                if (!deck) return;
-                showDaily(undefined);
-                rememberPosition({
-                  group: "All",
-                  query: "",
-                  featured: false,
-                  id: deck.id,
-                });
-                D(deck);
-              }}
+              openSubject={exploreSubject}
               challenge={
                 user
                   ? () => {
