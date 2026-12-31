@@ -83,6 +83,7 @@ type Home = {
   }[];
 };
 type Game = {
+  practiceDeck?: string;
   level?: string;
   questionLevel?: string;
   review?: ReviewItem[];
@@ -1383,7 +1384,12 @@ function App() {
     }
     launchLive(deck, host ? "create" : "random", true, true, "Mixed");
   }
-  function start(d: Listing, ranked: boolean, untimed = false) {
+  function start(
+    d: Listing,
+    ranked: boolean,
+    untimed = false,
+    difficulty = level,
+  ) {
     if (!user) {
       loginOrigin.current = ranked
         ? ".mode.ranked"
@@ -1400,7 +1406,7 @@ function App() {
             deck: d.id,
             ranked,
             untimed,
-            level: d.levels ? level : "Mixed",
+            level: d.levels ? difficulty : "Mixed",
           })
         ).id,
       ),
@@ -1408,6 +1414,10 @@ function App() {
   }
   const g = game,
     f = g?.feedback;
+  const replayDeck =
+    g?.practiceDeck && !g.ranked
+      ? home?.decks.find((d) => d.id === g.practiceDeck)
+      : undefined;
   const accepting =
     !!g?.choices &&
     !g.invite &&
@@ -1751,7 +1761,22 @@ function App() {
                     score={g.score}
                   />
                 )}
-                <button className="primary" onClick={() => go()}>
+                {replayDeck && (
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      start(replayDeck, false, g.untimed, g.level ?? "Mixed")
+                    }
+                  >
+                    Practice again · {g.untimed ? "Untimed" : "Timed"}
+                  </button>
+                )}
+                <button
+                  className={replayDeck ? "block min-h-11 mx-auto" : "primary"}
+                  disabled={busy}
+                  onClick={() => go()}
+                >
                   Back to decks
                 </button>
               </>

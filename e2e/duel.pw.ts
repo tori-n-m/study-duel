@@ -4014,3 +4014,26 @@ test("beginners can back out of account setup without losing deck choices or sta
   await expect(page.getByLabel("Duel subject")).toBeVisible();
   await expect(page.getByLabel("Deck title")).toHaveCount(0);
 });
+
+test("practice again starts seven more questions at the same difficulty without Elo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("#library").getByText("Our solar system").click();
+  await page.getByText("Untimed practice").click();
+  await register(page, "practicerepeat");
+  await page.getByRole("button", { name: /^Hard/ }).click();
+  await page.getByText("Untimed practice").click();
+  const previous = await round(page, "Hard");
+  const url = page.url();
+  await page.getByRole("button", { name: "Practice again · Untimed" }).click();
+  await expect(page.getByText("Untimed", { exact: true })).toBeVisible();
+  expect(page.url()).not.toBe(url);
+  const next = await round(page, "Hard");
+  expect(next.some((prompt) => previous.includes(prompt))).toBe(false);
+  await expect(page.getByText("Practice complete")).toBeVisible();
+  expect(
+    (await (await page.request.post("/api/home", { data: {} })).json()).user
+      .games,
+  ).toBe(0);
+});

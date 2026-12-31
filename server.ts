@@ -919,6 +919,7 @@ ON CONFLICT(deck,player) DO UPDATE SET wins=wins+excluded.wins,draws=draws+exclu
     ...visible,
     review,
     title: m.title,
+    practiceDeck: !state.ranked && r.index === 7 ? state.deckId : undefined,
     ranked: state.ranked,
     level: state.level,
     questionLevel: current?.level,
