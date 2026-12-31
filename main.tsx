@@ -112,6 +112,8 @@ async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
       (op === "classes" ||
+        op === "previewShare" ||
+        op === "copyShare" ||
         op === "preferences" ||
         op === "challenge" ||
         op === "warmup" ||
@@ -652,7 +654,11 @@ function App() {
   const [quick, confirmQuick] = useState<{ deck: Listing; host: boolean }>();
   const [unfinishedOnly, filterRounds] = useState(false);
   const roundsHeading = useRef<HTMLHeadingElement>(null);
-  const [shared, preview] = useState<{ title: string; count: number }>();
+  const [shared, preview] = useState<{
+    title: string;
+    count: number;
+    saved?: boolean;
+  }>();
   const [editing, setEditing] = useState<EditDeck>();
   const [home, H] = useState<Home>(),
     [game, G] = useState<Game>(),
@@ -773,7 +779,12 @@ function App() {
       const h = await api("home");
       H(h);
       if (h.user && shareToken)
-        preview(await api("previewShare", { token: shareToken }));
+        preview(
+          await api("previewShare", {
+            token: shareToken,
+            expectedName: h.user.name,
+          }),
+        );
       else if (match && h.user) await play("view", undefined, h.user.name);
     });
   }
@@ -1418,20 +1429,35 @@ function App() {
             <small>Shared deck</small>
             <h2>{shared.title}</h2>
             <p>
-              {shared.count} questions · Save an independent copy to edit and
-              practice.
+              {shared.count} questions ·{" "}
+              {shared.saved
+                ? "You already have this deck in your library."
+                : "Save an independent copy to edit and practice."}
             </p>
             <button
               className="primary"
               disabled={busy}
               onClick={() =>
                 run(async () => {
-                  await api("copyShare", { token: shareToken });
+                  if (!shared.saved) {
+                    const body = {
+                      token: shareToken,
+                      expectedName: user?.name,
+                    };
+                    try {
+                      await api("copyShare", body);
+                    } catch (error) {
+                      const check = await api("previewShare", body).catch(
+                        () => undefined,
+                      );
+                      if (!check?.saved) throw error;
+                    }
+                  }
                   go();
                 })
               }
             >
-              Save a copy
+              {shared.saved ? "Go to library" : "Save a copy"}
             </button>
             <a href="/"> Cancel</a>
           </article>

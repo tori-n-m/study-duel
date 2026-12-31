@@ -515,11 +515,20 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       b.token,
     );
     if (!source) return fail("This link has expired or was revoked.");
+    // A lost response or a second tab must not duplicate an unchanged copy.
+    const existing = get(
+      "SELECT id FROM decks WHERE owner=? AND title=? AND cards=? LIMIT 1",
+      name,
+      source.title,
+      source.cards,
+    );
     if (op === "previewShare")
       return res.json({
+        saved: !!existing,
         title: source.title,
         count: JSON.parse(source.cards).length,
       });
+    if (existing) return res.json({ id: existing.id });
     const key = id();
     run(
       "INSERT INTO decks VALUES(?,?,?,?,?)",
