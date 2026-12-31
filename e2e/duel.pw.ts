@@ -3840,6 +3840,19 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
       });
       await page.keyboard.press("1");
       await expect(challenge.getByText("Sync progress")).toBeFocused();
+      const beforeReconnect = actions.length;
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event("online"));
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      await expect(heading).toBeFocused();
+      await expect(heading).toHaveText("Question 2 of 7");
+      expect(actions.slice(beforeReconnect)).toEqual(["view"]);
+      await page.route("**/api/challenge", (route) => route.abort(), {
+        times: 2,
+      });
+      await page.keyboard.press("1");
+      await expect(challenge.getByText("Sync progress")).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(heading).toBeFocused();
       await page.keyboard.press("1");

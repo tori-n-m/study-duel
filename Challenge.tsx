@@ -55,8 +55,22 @@ export function Challenge({
     if (error) sync.current?.focus();
     else heading.current?.focus();
   }, [round, error, busy]);
+  const syncing = useRef(false);
+  useEffect(() => {
+    if (!error || busy) return;
+    const reconnect = () => {
+      if (!document.hidden && navigator.onLine) void load();
+    };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, [error, busy]);
   async function load(choice?: number) {
-    if (busy) return;
+    if (syncing.current) return;
+    syncing.current = true;
     lock(true);
     tell("");
     warn("");
@@ -92,6 +106,7 @@ export function Challenge({
     } catch {
       warn("Couldn’t confirm your progress. Sync before continuing.");
     } finally {
+      syncing.current = false;
       lock(false);
     }
   }
