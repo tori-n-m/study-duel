@@ -1,3 +1,4 @@
+import { Challenge } from "./Challenge";
 import { PlayerProfile } from "./PlayerProfile";
 import type { Preferences, SubjectRating } from "./preferences";
 import { QuickPlay } from "./QuickPlay";
@@ -111,6 +112,7 @@ async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
       (op === "preferences" ||
+        op === "challenge" ||
         op === "warmup" ||
         op === "home" ||
         op === "arena" ||
@@ -644,6 +646,7 @@ function ChallengeLink() {
   );
 }
 function App() {
+  const [challenge, openChallenge] = useState(false);
   const [daily, showDaily] = useState<ReviewItem[]>();
   const [quick, confirmQuick] = useState<{ deck: Listing; host: boolean }>();
   const [unfinishedOnly, filterRounds] = useState(false);
@@ -1327,6 +1330,7 @@ function App() {
           page === "home" &&
           !selected &&
           !daily &&
+          !challenge &&
           !quick && (
             <p className="mb-4 text-center">
               <a className="font-bold underline" href="/join">
@@ -1640,11 +1644,34 @@ function App() {
               </>
             )}
           </article>
-        ) : match ? null : daily ? (
+        ) : match ? null : challenge && user ? (
+          <article>
+            <Challenge
+              name={user.name}
+              request={(data) =>
+                api("challenge", { ...data, expectedName: user.name })
+              }
+              close={() => {
+                openChallenge(false);
+                requestAnimationFrame(() =>
+                  document.getElementById("dailyStart")?.focus(),
+                );
+              }}
+            />
+          </article>
+        ) : daily ? (
           <article>
             <Retry
               daily
               items={daily}
+              challenge={
+                user
+                  ? () => {
+                      showDaily(undefined);
+                      openChallenge(true);
+                    }
+                  : undefined
+              }
               close={() => {
                 showDaily(undefined);
                 requestAnimationFrame(() =>

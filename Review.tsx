@@ -349,10 +349,12 @@ export function Retry({
   items,
   close,
   daily = false,
+  challenge,
 }: {
   items: ReviewItem[];
   close: () => void;
   daily?: boolean;
+  challenge?: () => void;
 }) {
   const [index, move] = useState(0);
   const [pick, select] = useState<string>();
@@ -504,6 +506,12 @@ export function Retry({
           )}
         </>
       )}
+      {challenge &&
+        (!card || (!index && pick === undefined && attempt === 1)) && (
+          <button className="block min-h-11" onClick={challenge}>
+            Daily challenge · Friends leaderboard
+          </button>
+        )}
       <button className="min-h-11" onClick={close}>
         {daily ? "Back to play" : "Back to results"}
       </button>

@@ -107,6 +107,18 @@ try {
   const user = (op, body = {}) =>
     send("/api/" + op, body, cookie).then((r) => r.data);
   assert.equal((await user("home")).hosted, true);
+  const dailyView = { action: "view", expectedName: "smokeuser" };
+  await send("/api/challenge", dailyView, "", {}, 400);
+  const dailyFirst = await user("challenge", dailyView);
+  assert.equal(dailyFirst.index, 0);
+  assert.equal(dailyFirst.answer, undefined);
+  await user("challenge", {
+    ...dailyView,
+    day: dailyFirst.day,
+    index: 0,
+    choice: 1,
+    action: "answer",
+  });
   const preference = { avatar: "Rocket", subject: "Biology" };
   const payload = { ...preference, expectedName: "smokeuser" };
   await send("/api/preferences", payload, "", {}, 400);
@@ -216,6 +228,7 @@ try {
   await send("/api/arena", { action: "join", code }, shared, {}, 400);
   await stop();
   await start();
+  assert.equal((await user("challenge", dailyView)).index, 1);
   assert.deepEqual((await user("home")).preferences, preference);
   assert.equal((await user("home")).room.code, code);
   assert.equal((await lookup()).pin, pin);

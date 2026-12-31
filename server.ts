@@ -1,3 +1,4 @@
+import { dailyChallenge } from "./dailyChallenge";
 import { seasons, friendSeason } from "./seasons";
 import { updateSubject } from "./subjectRatings";
 import { avatarNames } from "./preferences";
@@ -113,7 +114,8 @@ const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
 const get = (sql: string, ...args: (string | number)[]) =>
   db.prepare(sql).get(...args) as any;
 // Merge by prompt so saved choice order, question ratings and active matches remain intact.
-const easyCards: Card[][] = [];
+const easyCards: Card[][] = [],
+  mediumCards: Card[][] = [];
 const sizes = new Map<string, Record<string, number>>();
 for (const [subject, title, source] of [...starters, ...courses]) {
   const saved = get(
@@ -146,6 +148,7 @@ for (const [subject, title, source] of [...starters, ...courses]) {
       subject,
       encoded,
     );
+  mediumCards.push(cards.filter((c) => c.level === "Medium"));
   easyCards.push(cards.filter((c) => c.level === "Easy"));
   sizes.set(subject, counts(cards));
 }
@@ -246,6 +249,7 @@ const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
 const social = friends(db);
+const challenge = dailyChallenge(db, mediumCards);
 // Count a player once across modes. A lobby seat alone is not participation.
 db.exec(`CREATE TEMP VIEW completed_deck_players AS
 SELECT deck, count(*) AS players FROM (
@@ -280,6 +284,7 @@ app.post("/api/:op", async (req, res) => {
       "auth",
       "home",
       "warmup",
+      "challenge",
       "preferences",
       "logout",
       "friends",
@@ -388,6 +393,12 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
         .all(name, name, name),
     });
   if (!name) return fail("Sign in first.");
+  if (op === "challenge") {
+    if (b.expectedName !== name)
+      return fail("Reload your profile before playing.");
+    const result = challenge(name, b, Date.now());
+    return "error" in result ? fail(result.error!) : res.json(result);
+  }
   if (op === "preferences") {
     if (b.expectedName !== name)
       return fail("Reload your profile before saving.");
