@@ -544,6 +544,7 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
       const cards: Card[] = JSON.parse(source.cards);
       return res.json({
         saved: !!existing,
+        savedId: existing?.id,
         title: source.title,
         count: cards.length,
         sample: cards.slice(0, 3).map(({ prompt, choices, answer, why }) => ({

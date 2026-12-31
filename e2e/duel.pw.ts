@@ -886,6 +886,14 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await expect(
     guest.locator("#library").getByText("Shared glossary"),
   ).toBeVisible();
+  const savedTile = guest
+    .locator("#library .tile")
+    .filter({ hasText: "Shared glossary" });
+  await expect(savedTile).toBeFocused();
+  await expect(savedTile).toBeInViewport();
+  await expect(
+    guest.getByRole("button", { name: "My decks", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   const token = url.split("/").pop();
   const duplicate = await guest.request.post("/api/copyShare", {
     data: { token, expectedName: "reader123" },
@@ -895,6 +903,7 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await guest.reload();
   await expect(guest.getByText(/already have this deck/)).toBeVisible();
   await guest.getByText("Go to library").click();
+  await expect(savedTile).toBeFocused();
   await expect(
     guest.locator("#library").getByText("Shared glossary"),
   ).toHaveCount(1);
@@ -2606,8 +2615,10 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(page.getByText(/Check the updated list/)).toBeVisible();
   await page.unroute("**/api/friends");
   const inviteLink = guest.getByRole("link", { name: /Casual duel/ });
+  // Allow a full five-second polling interval plus request latency.
   await expect(inviteLink.getByRole("timer")).toContainText(
     /Lobby closes in [0-9]+m [0-9]+s/,
+    { timeout: 10000 },
   );
   await expect(inviteLink).toContainText("1 spot left · Closes at");
   await expect(inviteLink).toContainText("Casual duel · No Elo change");

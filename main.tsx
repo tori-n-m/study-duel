@@ -780,6 +780,7 @@ function App() {
     title: string;
     count: number;
     saved?: boolean;
+    savedId?: string;
     sample?: Card[];
   }>();
   const [editing, setEditing] = useState<EditDeck>();
@@ -902,6 +903,24 @@ function App() {
     void run(async () => {
       const h = await api("home");
       H(h);
+      const savedId = history.state?.savedDeck;
+      if (!match && savedId) {
+        history.replaceState(null, "", "/");
+        if (
+          h.user &&
+          h.decks.some(
+            (deck: Listing) =>
+              deck.id === savedId && deck.subject === "My notes",
+          )
+        ) {
+          rememberPosition({
+            group: "My decks",
+            query: "",
+            id: savedId,
+            featured: false,
+          });
+        }
+      }
       if (h.user && shareToken)
         preview(
           await api("previewShare", {
@@ -1595,21 +1614,24 @@ function App() {
               disabled={busy}
               onClick={() =>
                 run(async () => {
+                  let savedId = shared.savedId;
                   if (!shared.saved) {
                     const body = {
                       token: shareToken,
                       expectedName: user?.name,
                     };
                     try {
-                      await api("copyShare", body);
+                      savedId = (await api("copyShare", body)).id;
                     } catch (error) {
                       const check = await api("previewShare", body).catch(
                         () => undefined,
                       );
                       if (!check?.saved) throw error;
+                      savedId = check.savedId;
                     }
                   }
-                  go();
+                  history.replaceState({ savedDeck: savedId }, "", "/");
+                  location.reload();
                 })
               }
             >
