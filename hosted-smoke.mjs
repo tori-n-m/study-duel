@@ -114,6 +114,14 @@ try {
     duel: true,
     casual: true,
   });
+  const lookup = () =>
+    user("enablePhones", { code, online: true, lookupOnly: true });
+  assert.equal(await lookup(), null);
+  const firstPin = (await user("enablePhones", { code, online: true })).pin;
+  assert.equal((await lookup()).pin, firstPin);
+  await user("enablePhones", { code, online: true, disable: true });
+  assert.equal(await lookup(), null);
+  await send("/api/phone", { action: "preview", code: firstPin }, "", {}, 400);
   const { pin, url } = await user("enablePhones", { code, online: true });
   assert.equal(url, origin + "/join");
   assert.match(pin, /^\d{6}$/);
@@ -194,6 +202,7 @@ try {
   await stop();
   await start();
   assert.equal((await user("home")).room.code, code);
+  assert.equal((await lookup()).pin, pin);
   const phone = (action) =>
     send("/api/phone", { action, code: pin }, guest).then((r) => r.data);
   assert.equal((await phone("profile")).resume, pin);

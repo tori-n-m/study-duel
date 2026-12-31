@@ -35,9 +35,19 @@ export function phoneRooms(
     closeAt = Infinity;
     origin = "";
     links.clear();
+    pinsByRoom.clear();
     old?.stop();
   }
   const links = new Map<string, { code: string; expires: number }>();
+  const pinsByRoom = new Map<string, string>();
+  function rememberPin(pin: string, code: string, expires: number) {
+    links.set(pin, { code, expires });
+    pinsByRoom.set(code, pin);
+  }
+  function availablePin(code: string) {
+    const pin = pinsByRoom.get(code);
+    return pin && (links.get(pin)?.expires ?? 0) > Date.now() ? pin : undefined;
+  }
   let server: Server | undefined,
     origin = hostedOrigin,
     prefix = "";
@@ -51,20 +61,19 @@ export function phoneRooms(
     for (const row of db
       .prepare("SELECT pin,code,expires FROM join_pins WHERE expires>?")
       .all(Date.now()))
-      links.set(String(row.pin), {
-        code: String(row.code),
-        expires: Number(row.expires),
-      });
+      rememberPin(String(row.pin), String(row.code), Number(row.expires));
     db.prepare("DELETE FROM join_pins WHERE expires<=?").run(Date.now());
   }
   function removePin(pin: string) {
     if (hostedOrigin) db.prepare("DELETE FROM join_pins WHERE pin=?").run(pin);
+    const link = links.get(pin);
+    if (link) pinsByRoom.delete(link.code);
     links.delete(pin);
   }
   const digest = (key: string) =>
     createHash("sha256").update(key).digest("hex");
   function pinFor(code: string, deadline: number) {
-    let pin = [...links].find(([, v]) => v.code === code)?.[0];
+    let pin = pinsByRoom.get(code);
     if (!pin) {
       do {
         pin = String(randomInt(100000, 1000000));
@@ -75,7 +84,7 @@ export function phoneRooms(
           code,
           deadline + 900000,
         );
-      links.set(pin, { code, expires: deadline + 900000 });
+      rememberPin(pin, code, deadline + 900000);
     }
     return pin;
   }
@@ -157,10 +166,6 @@ export function phoneRooms(
         if (!name) return res.json({});
         const active = live.current(name);
         const last = live.latest(name);
-        const availablePin = (code: string) =>
-          [...links].find(
-            ([, link]) => link.code === code && link.expires > Date.now(),
-          )?.[0];
         const recent = last && availablePin(String(last.code));
         const resume = active && availablePin(String(active.code));
         return res.json({
@@ -401,12 +406,12 @@ export function phoneRooms(
         )
         .get(code);
       if (joined) throw Error("Guest still connected");
-      for (const [key, link] of links) if (link.code === code) removePin(key);
+      const pin = pinsByRoom.get(code);
+      if (pin) removePin(pin);
       if (!hostedOrigin && !links.size && !opening) shutdown();
       return null;
     }
-    if (lookupOnly && ![...links.values()].some((link) => link.code === code))
-      return null;
+    if (lookupOnly && !availablePin(code)) return null;
     if (!hostedOrigin && !server && !opening) {
       owner = name;
       opening = (async () => {
