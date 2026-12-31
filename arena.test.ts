@@ -933,3 +933,18 @@ it("indexes open searches by subject, difficulty and mode and matches omitted fl
     game.play("d", { ...search, duel: false, casual: false }, 4).code,
   ).toBe(host);
 });
+
+it("refreshes existing friend lists and invitations on a read-only connection", () => {
+  const { db } = setup();
+  const social = friends(db);
+  const code = social("a", { action: "list" }).code;
+  expect(code).toMatch(/^[A-F0-9]{10}$/);
+  social("b", { action: "request", target: code });
+  db.exec("PRAGMA query_only=ON");
+  expect(social("a", { action: "list" })).toMatchObject({
+    code,
+    people: [{ name: "b", incoming: 1, accepted: 0 }],
+    invites: [],
+  });
+  db.close();
+});

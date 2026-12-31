@@ -5,13 +5,28 @@ import { z } from "zod";
 
 export function ensureInvitations(db: DatabaseSync) {
   db.exec(
-    "CREATE TABLE IF NOT EXISTS invitations(sender TEXT,recipient TEXT,room TEXT,PRIMARY KEY(recipient,room))",
+    "CREATE TABLE IF NOT EXISTS invitations(sender TEXT,recipient TEXT,room TEXT,PRIMARY KEY(recipient,room)); CREATE INDEX IF NOT EXISTS invitations_room_sender ON invitations(room,sender)",
   );
 }
 export function friends(db: DatabaseSync) {
   ensureInvitations(db);
   db.exec(`CREATE TABLE IF NOT EXISTS friend_codes(name TEXT PRIMARY KEY,code TEXT UNIQUE);
- CREATE TABLE IF NOT EXISTS friendships(sender TEXT,recipient TEXT,accepted INTEGER,PRIMARY KEY(sender,recipient));`);
+ CREATE TABLE IF NOT EXISTS friendships(sender TEXT,recipient TEXT,accepted INTEGER,PRIMARY KEY(sender,recipient));
+ CREATE INDEX IF NOT EXISTS friendships_recipient ON friendships(recipient,sender);`);
+  const lookupCode = db.prepare("SELECT code FROM friend_codes WHERE name=?");
+  const issueCode = db.prepare(
+    "INSERT OR IGNORE INTO friend_codes VALUES(?,?)",
+  );
+  function friendCode(name: string) {
+    // Existing players poll for invites frequently. Keep those reads write-free.
+    let code = lookupCode.get(name)?.code;
+    for (let attempt = 0; !code && attempt < 3; attempt++) {
+      issueCode.run(name, randomBytes(5).toString("hex").toUpperCase());
+      code = lookupCode.get(name)?.code;
+    }
+    if (!code) throw new Error("Could not assign a friend code.");
+    return code;
+  }
   return (name: string, input: unknown) => {
     const { action, target, room } = z
       .object({
@@ -30,13 +45,7 @@ export function friends(db: DatabaseSync) {
         room: z.string().max(20).default(""),
       })
       .parse(input);
-    db.prepare("INSERT OR IGNORE INTO friend_codes VALUES(?,?)").run(
-      name,
-      randomBytes(5).toString("hex").toUpperCase(),
-    );
-    const code = db
-      .prepare("SELECT code FROM friend_codes WHERE name=?")
-      .get(name)?.code;
+    const code = friendCode(name);
     const peer =
       action === "request"
         ? String(
@@ -49,9 +58,9 @@ export function friends(db: DatabaseSync) {
       return { error: "Enter another player’s friend code." };
     const pair = "(sender=? AND recipient=?) OR (sender=? AND recipient=?)";
     const args = [name, peer, peer, name];
-    const relation = db
-      .prepare("SELECT * FROM friendships WHERE " + pair)
-      .get(...args);
+    const relation = !peer
+      ? undefined
+      : db.prepare("SELECT * FROM friendships WHERE " + pair).get(...args);
     if (action === "request" && !relation) {
       db.prepare("INSERT INTO friendships VALUES(?,?,0)").run(name, peer);
     }
