@@ -150,7 +150,10 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.keyboard.press("Escape");
   await expect(playerProfile).toBeFocused();
   await page.route("**/api/board", (route) => route.abort(), { times: 1 });
-  await page.getByText("Our solar system", { exact: true }).first().click();
+  await playerProfile.click();
+  await page.getByText("Subject ratings (1)").click();
+  await page.getByRole("button", { name: "Open Astronomy deck" }).click();
+  await expect(page.locator(".deckPanel")).toContainText("Our solar system");
   await page.getByRole("button", { name: "Retry standings" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(2);
   await expect(page.locator(".deckRecord")).toContainText(

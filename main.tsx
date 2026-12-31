@@ -1361,6 +1361,25 @@ function App() {
     (g.untimed || seconds > 0);
   const previousPick =
     accepting && attempted?.index === g?.index ? attempted?.choice : undefined;
+  const openSubject =
+    home &&
+    page === "home" &&
+    !selected &&
+    !daily &&
+    !challenge &&
+    !quick &&
+    !roomCode &&
+    !match
+      ? (subject: string) => {
+          const deck = home.decks.find(
+            (d) => d.levels && d.subject === subject,
+          );
+          if (deck) {
+            rememberPosition(undefined);
+            D(deck);
+          }
+        }
+      : undefined;
   function chooseByKey(e: React.KeyboardEvent) {
     if (!accepting || !g?.choices) return;
     const choice = answerKey(e, g.choices.length);
@@ -1383,12 +1402,7 @@ function App() {
                   key={user.name}
                   expectedName={user.name}
                   classes={
-                    home &&
-                    page === "home" &&
-                    !selected &&
-                    !daily &&
-                    !challenge &&
-                    !quick
+                    home && openSubject
                       ? {
                           personal: home.decks.filter(
                             (d) => d.subject === "My notes",
@@ -1402,14 +1416,7 @@ function App() {
                               ...body,
                               expectedName: user.name,
                             }),
-                          choose: (subject) => {
-                            rememberPosition(undefined);
-                            D(
-                              home.decks.find(
-                                (d) => d.levels && d.subject === subject,
-                              ),
-                            );
-                          },
+                          choose: openSubject,
                         }
                       : undefined
                   }
@@ -1440,6 +1447,7 @@ function App() {
                 user={user}
                 preferences={home?.preferences}
                 ratings={home?.subjectRatings}
+                openSubject={openSubject}
                 subjects={
                   home?.decks
                     .filter((d) => d.levels)

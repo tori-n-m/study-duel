@@ -11,6 +11,7 @@ export function PlayerProfile({
   user,
   preferences,
   ratings,
+  openSubject,
   subjects,
   save,
   logout,
@@ -18,6 +19,7 @@ export function PlayerProfile({
 }: {
   user: { name: string; rating: number; games: number; streak: number };
   preferences?: Preferences;
+  openSubject?: (subject: string) => void;
   ratings?: SubjectRating[];
   subjects: string[];
   save: (next: Preferences) => Promise<void>;
@@ -148,7 +150,25 @@ export function PlayerProfile({
               </p>
               {ratings?.map((row) => (
                 <div key={row.deck} className="subjectStat">
-                  <strong>{row.deck}</strong>
+                  {openSubject &&
+                  subjects.includes(row.deck) &&
+                  draft.avatar === current.avatar &&
+                  draft.subject === current.subject ? (
+                    <button
+                      type="button"
+                      className="font-bold underline min-h-11"
+                      aria-label={"Open " + row.deck + " deck"}
+                      disabled={busy || saving}
+                      onClick={() => {
+                        modal.current?.close();
+                        openSubject(row.deck);
+                      }}
+                    >
+                      {row.deck}
+                    </button>
+                  ) : (
+                    <strong>{row.deck}</strong>
+                  )}
                   <div>
                     {row.rating} Elo · {row.games}{" "}
                     {row.games === 1 ? "game" : "games"}
