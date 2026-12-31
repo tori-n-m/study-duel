@@ -9,7 +9,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const dir = mkdtempSync(join(tmpdir(), "study-duel-smoke-"));
 const origin = "https://study.example";
 let child;
-async function start() {
+async function start(restored = false) {
   child = spawn(
     process.execPath,
     ["--import", "tsx", "server.ts", "--production", "--hosted"],
@@ -17,6 +17,7 @@ async function start() {
       env: {
         ...process.env,
         DUEL_CONTAINER: "0",
+        DUEL_REQUIRE_RESTORE: restored ? "1" : "0",
         PUBLIC_ORIGIN: origin,
         DUEL_DB: join(dir, "test.sqlite"),
         PORT: "5398",
@@ -227,7 +228,7 @@ try {
   await send("/api/phone", { action: "enter", code: pin }, guest);
   await send("/api/arena", { action: "join", code }, shared, {}, 400);
   await stop();
-  await start();
+  await start(true);
   assert.equal((await user("challenge", dailyView)).index, 1);
   assert.deepEqual((await user("home")).preferences, preference);
   assert.equal((await user("home")).room.code, code);

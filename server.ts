@@ -1,3 +1,4 @@
+import { verifyRestore } from "./snapshot";
 import { deckVersion, communityLibrary, publishedDeck } from "./community";
 import { classGroups } from "./classGroups";
 import { dailyChallenge } from "./dailyChallenge";
@@ -66,6 +67,7 @@ if (hosted) {
     throw Error(
       "Set DUEL_DB to a separate absolute database path outside dist.",
     );
+  if (process.env.DUEL_REQUIRE_RESTORE === "1") verifyRestore(file);
   mkdirSync(dirname(file), { recursive: true });
 }
 if (!hosted && existsSync(".env")) process.loadEnvFile();

@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { snapshot } from "./snapshot";
+import { snapshot, verifyRestore } from "./snapshot";
 it("takes independent consistent snapshots of an open database without overwriting earlier copies", async () => {
   const dir = mkdtempSync(join(tmpdir(), "duel-test-"));
   const src = join(dir, "source.sqlite");
@@ -29,6 +29,28 @@ it("takes independent consistent snapshots of an open database without overwriti
     }
   } finally {
     db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("refuses a missing, empty or incomplete migration before seeding", () => {
+  const dir = mkdtempSync(join(tmpdir(), "restore-test-"));
+  const file = join(dir, "game.sqlite");
+  try {
+    expect(() => verifyRestore(file)).toThrow();
+    const db = new DatabaseSync(file);
+    try {
+      expect(() => verifyRestore(file)).toThrow();
+      db.exec(
+        "CREATE TABLE users(name,rating,games);CREATE TABLE decks(id,owner,cards);CREATE TABLE matches(id,state);CREATE TABLE exposure(player,deck,question)",
+      );
+      expect(() => verifyRestore(file)).toThrow(/built-in/);
+      db.exec("INSERT INTO decks VALUES('Synthetic',NULL,'[]')");
+      expect(() => verifyRestore(file)).not.toThrow();
+    } finally {
+      db.close();
+    }
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -27,3 +27,23 @@ export async function snapshot(source: string, destination: string) {
     db.close();
   }
 }
+
+// Check the restored file before startup can create tables or seed decks.
+export function verifyRestore(path: string) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    if (db.prepare("PRAGMA quick_check").get()?.quick_check !== "ok")
+      throw Error("SQLite quick check failed.");
+    for (const query of [
+      "SELECT name,rating,games FROM users LIMIT 0",
+      "SELECT id,owner,cards FROM decks LIMIT 0",
+      "SELECT id,state FROM matches LIMIT 0",
+      "SELECT player,deck,question FROM exposure LIMIT 0",
+    ])
+      db.prepare(query).get();
+    if (!db.prepare("SELECT 1 FROM decks WHERE owner IS NULL LIMIT 1").get())
+      throw Error("No built-in decks found in the restored database.");
+  } finally {
+    db.close();
+  }
+}

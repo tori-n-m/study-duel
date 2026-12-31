@@ -4,6 +4,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
+      DUEL_REQUIRE_RESTORE: "1"
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?Set the public HTTPS origin}
     volumes:
       - type: bind
