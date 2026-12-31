@@ -95,6 +95,9 @@ try {
     assert.match((await send(page)).data, /<title>Study Duel/);
   await send("/api/home", {}, "", { origin: "https://other.example" }, 403);
   await send("/api/home", {}, "", { "x-forwarded-proto": "http" }, 403);
+  const warmup = (await send("/api/warmup", {})).data;
+  assert.equal(warmup.length, 7);
+  assert.ok(warmup.every((card) => card.choices.includes(card.answer)));
   const { cookie } = await send("/api/auth", {
     name: "smokeuser",
     password: "synthetic-only",

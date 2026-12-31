@@ -1,3 +1,4 @@
+import { Division } from "./Division";
 import { InviteTimer } from "./InviteTimer";
 import { searchPreview } from "./liveTiming";
 import { useFavorites } from "./useFavorites";
@@ -595,6 +596,9 @@ export function PhoneJoin() {
                   {recentChange} Elo
                 </b>
               </summary>
+              {profile.games != null && profile.rating != null && (
+                <Division games={profile.games} rating={profile.rating} />
+              )}
               {profile.games != null && profile.streak != null && (
                 <dl
                   aria-label="Competitive career"

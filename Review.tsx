@@ -345,7 +345,15 @@ function practiceCards(items: ReviewItem[]) {
   });
 }
 
-function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
+export function Retry({
+  items,
+  close,
+  daily = false,
+}: {
+  items: ReviewItem[];
+  close: () => void;
+  daily?: boolean;
+}) {
   const [index, move] = useState(0);
   const [pick, select] = useState<string>();
   const [batch, setBatch] = useState(() => practiceCards(items));
@@ -375,7 +383,11 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
         if (i !== undefined) answer(card.choices[i]);
       }}
     >
-      <small>Untimed practice · No Elo change</small>
+      <small>
+        {daily
+          ? "Daily warm-up · No timer or rating change"
+          : "Untimed practice · No Elo change"}
+      </small>
       <div className="mt-2 text-sm font-semibold">
         Pass {attempt} · {solved} of {total} solved
         <progress
@@ -492,7 +504,9 @@ function Retry({ items, close }: { items: ReviewItem[]; close: () => void }) {
           )}
         </>
       )}
-      <button onClick={close}>Back to results</button>
+      <button className="min-h-11" onClick={close}>
+        {daily ? "Back to play" : "Back to results"}
+      </button>
     </section>
   );
 }

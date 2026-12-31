@@ -209,12 +209,14 @@ export function Library<T extends Deck>({
   position,
   choose,
   create,
+  play,
 }: {
   decks: T[];
   favorites: string[];
   position?: LibraryPosition;
   choose: (d: T, position: LibraryPosition) => void;
   create: () => void;
+  play: React.ReactNode;
 }) {
   const [sort, setSort] = useState(position?.sort ?? "Default order");
   const hasFavorites = decks.some((d) => favorites.includes(d.id));
@@ -276,33 +278,36 @@ export function Library<T extends Deck>({
   const emptyPersonal = group === "My decks" && !searching && !list.length;
   return (
     <>
-      <section className="hero">
-        <div className="intro">
-          <small>7 questions &nbsp; / &nbsp; up to 16 players</small>
-          <h1>
-            Pick a deck.
-            <br />
-            <i>Play to win.</i>
-          </h1>
-          <p>Practice solo, duel a friend or join a live Knockout.</p>
-          <button className="primary" onClick={create}>
-            <Plus size={19} />
-            New deck
-          </button>
-          <a
-            href="#library"
-            onClick={(e) => {
-              e.preventDefault();
-              G("All");
-              Q("");
-              document.getElementById("library")?.scrollIntoView();
-            }}
-          >
-            Browse all <ArrowDown size={17} />
-          </a>
-        </div>
-        <Arena />
-      </section>
+      <div className="playLayout">
+        <section className="hero">
+          <div className="intro">
+            <small>7 questions &nbsp; / &nbsp; up to 16 players</small>
+            <h1>
+              Study together.
+              <br />
+              <i>Play to win.</i>
+            </h1>
+            <p>Practice solo, duel a friend or join a live Knockout.</p>
+            <button className="primary" onClick={create}>
+              <Plus size={19} />
+              New deck
+            </button>
+            <a
+              href="#library"
+              onClick={(e) => {
+                e.preventDefault();
+                G("All");
+                Q("");
+                document.getElementById("library")?.scrollIntoView();
+              }}
+            >
+              Browse all <ArrowDown size={17} />
+            </a>
+          </div>
+          <Arena />
+        </section>
+        {play}
+      </div>
       {picks.length > 0 && (
         <>
           <h2 className="titleRow">

@@ -1,3 +1,4 @@
+import { dailyWarmup } from "./warmup";
 import { deckStandings } from "./standings";
 import {
   checkJoin,
@@ -107,6 +108,7 @@ const run = (sql: string, ...args: (string | number | Buffer | null)[]) =>
 const get = (sql: string, ...args: (string | number)[]) =>
   db.prepare(sql).get(...args) as any;
 // Merge by prompt so saved choice order, question ratings and active matches remain intact.
+const easyCards: Card[][] = [];
 const sizes = new Map<string, Record<string, number>>();
 for (const [subject, title, source] of [...starters, ...courses]) {
   const saved = get(
@@ -139,6 +141,7 @@ for (const [subject, title, source] of [...starters, ...courses]) {
       subject,
       encoded,
     );
+  easyCards.push(cards.filter((c) => c.level === "Easy"));
   sizes.set(subject, counts(cards));
 }
 db.exec(
@@ -271,6 +274,7 @@ app.post("/api/:op", async (req, res) => {
     ![
       "auth",
       "home",
+      "warmup",
       "logout",
       "friends",
       "arena",
@@ -329,6 +333,7 @@ app.post("/api/:op", async (req, res) => {
   }
   if (b?.expectedName !== undefined && b.expectedName !== name)
     return fail("Player session changed. Reload this page before continuing.");
+  if (op === "warmup") return res.json(dailyWarmup(easyCards, Date.now()));
   if (op === "logout") {
     run("DELETE FROM sessions WHERE token=?", token);
     return res.clearCookie("duel").json({});

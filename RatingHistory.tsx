@@ -1,3 +1,4 @@
+import { Division } from "./Division";
 import { elo, initialGames } from "./elo";
 import { useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
@@ -224,6 +225,7 @@ export function RatingHistory({
                 points. A draw can move your rating too. Casual games and solo
                 practice never change Elo.
               </p>
+              <Division {...report.user} />
               <DuelEstimate user={report.user} />
               {report.history.length === 0 ? (
                 <b>

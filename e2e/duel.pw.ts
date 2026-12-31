@@ -296,6 +296,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     /T/,
   );
   await expect(ratings.locator(".rankNumbers")).toContainText("Games");
+  await ratings.getByText(/Career badges/).click();
+  await expect(ratings.getByText("First match")).toBeVisible();
   await ratings.getByText("Preview your next duel’s Elo").click();
   await expect(
     ratings.getByText("Win +16 · Draw 0 · Loss -16 Elo"),
@@ -3169,7 +3171,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await history.getByText("Recent competitive games").click();
   const career = history.getByLabel("Competitive career");
   await expect(career.locator("dd")).toHaveText(["18", "0"]);
-  await expect(history.locator("summary")).toContainText("+4 Elo");
+  await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
   await expect(history.locator("li")).toContainText([
     "Hard · Opponent · 1330 Elo",
     "Mixed · Opponent average · 1090 Elo",
@@ -3194,7 +3196,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     await expect(history.locator("li")).toHaveCount(1);
     await expect(history.getByRole("status")).toContainText(delta);
     await expect(career.locator("dd")).toHaveText(["18", "0"]);
-    await expect(history.locator("summary")).toContainText("+4 Elo");
+    await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
   }
   await history.getByRole("button", { name: "Clear history filters" }).click();
   await expect(history.getByRole("button", { name: "All" })).toBeFocused();
@@ -3207,7 +3209,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     .selectOption("Chemistry");
   await expect(history.locator("li")).toHaveCount(1);
   await expect(history.getByRole("status")).toContainText("-8 Elo");
-  await expect(history.locator("summary")).toContainText("+4 Elo");
+  await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
   await history.getByRole("button", { name: "Duels" }).click();
   await expect(history.getByRole("status")).toContainText(
     "No games match both filters.",
@@ -3412,4 +3414,47 @@ test("active guest membership restores resume even with an older profile", async
   await expect.poll(() => actions.length).toBeGreaterThan(0);
   expect(actions[0]).toBe("resume");
   expect(actions).not.toContain("enter");
+});
+test("mobile quick play needs no account for the daily round and keeps friend duels casual", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const daily = page.getByRole("button", { name: /Daily warm-up/ });
+  await expect(daily).toBeInViewport();
+  await expect(
+    page.getByRole("button", { name: "Play a friend" }),
+  ).toBeInViewport();
+  await daily.click();
+  const panel = page.getByRole("region", { name: "Answer practice" });
+  for (let i = 1; i <= 7; i++) {
+    await expect(panel.getByRole("heading")).toContainText(
+      "Practice " + i + " of 7",
+    );
+    await panel.locator(".choice").first().click();
+    await panel
+      .getByText(i === 7 ? "Finish practice" : "Next practice question")
+      .click();
+  }
+  await expect(panel.getByRole("heading")).toContainText("Practice complete");
+  await panel.getByText("Back to play").click();
+  await expect(daily).toBeFocused();
+  await page.getByLabel("Duel subject").selectOption("Chemistry");
+  await page.getByRole("button", { name: "Play a friend" }).click();
+  await register(page, "quickstudy");
+  await expect(
+    page.getByRole("heading", { name: "Chemistry · Casual duel" }),
+  ).toBeVisible();
+  const launch = page.waitForRequest(
+    (r) =>
+      r.url().endsWith("/api/arena") && r.postDataJSON().action === "create",
+  );
+  await page.getByText("Create friend lobby").click();
+  expect((await launch).postDataJSON()).toMatchObject({
+    deck: "Chemistry",
+    duel: true,
+    casual: true,
+    level: "Mixed",
+  });
+  await expect(page).toHaveURL(/room=/);
 });

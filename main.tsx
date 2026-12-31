@@ -1,10 +1,11 @@
+import { QuickPlay } from "./QuickPlay";
 import { duelRatingReason } from "./roundSummary";
 import { useFavorites } from "./useFavorites";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
-import { Review, type ReviewItem } from "./Review";
+import { Retry, Review, type ReviewItem } from "./Review";
 import { Arena, MatchHelp } from "./ArenaPanel";
 const roomCode = new URLSearchParams(location.search).get("room");
 import {
@@ -106,7 +107,8 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "home" ||
+      (op === "warmup" ||
+        op === "home" ||
         op === "arena" ||
         op === "phone" ||
         op === "share" ||
@@ -638,6 +640,8 @@ function ChallengeLink() {
   );
 }
 function App() {
+  const [daily, showDaily] = useState<ReviewItem[]>();
+  const [quick, confirmQuick] = useState<{ deck: Listing; host: boolean }>();
   const [unfinishedOnly, filterRounds] = useState(false);
   const roundsHeading = useRef<HTMLHeadingElement>(null);
   const [shared, preview] = useState<{ title: string; count: number }>();
@@ -1116,7 +1120,11 @@ function App() {
       <p>
         {match || roomCode
           ? "Sign in or create a player to open your invitation."
-          : "Save your decks, scores and win streak."}
+          : quick
+            ? "Sign in or create a player for your casual " +
+              quick.deck.subject +
+              " duel."
+            : "Save your decks, scores and win streak."}
       </p>
       <label htmlFor="playerName">Player name</label>
       <input
@@ -1151,8 +1159,53 @@ function App() {
       <button type="button" disabled={busy} onClick={() => S(!signup)}>
         {signup ? "Already playing? Sign in" : "Create an account"}
       </button>
+      {quick && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            confirmQuick(undefined);
+            P("home");
+            E("");
+          }}
+        >
+          Back to play
+        </button>
+      )}
     </form>
   );
+  function launchLive(
+    deck: Listing,
+    action: string,
+    duel: boolean,
+    casual: boolean,
+    level: string,
+  ) {
+    if (!user) return P("login");
+    run(async () => {
+      try {
+        const { code } = await api("arena", {
+          expectedName: user.name,
+          action,
+          deck: deck.id,
+          level,
+          duel,
+          casual,
+        });
+        location.href = "/?room=" + code;
+      } catch (error) {
+        await recoverLobby(error);
+      }
+    });
+  }
+  function quickDuel(deck: Listing, host: boolean) {
+    if (!user) {
+      confirmQuick({ deck, host });
+      P("login");
+      return;
+    }
+    launchLive(deck, host ? "create" : "random", true, true, "Mixed");
+  }
   function start(d: Listing, ranked: boolean, untimed = false) {
     if (!user) return P("login");
     run(async () =>
@@ -1250,7 +1303,9 @@ function App() {
           !match &&
           !roomCode &&
           page === "home" &&
-          !selected && (
+          !selected &&
+          !daily &&
+          !quick && (
             <p className="mb-4 text-center">
               <a className="font-bold underline" href="/join">
                 {user ? "Join by game code" : "Join by game code as a guest"}
@@ -1563,7 +1618,43 @@ function App() {
               </>
             )}
           </article>
-        ) : match ? null : selected ? (
+        ) : match ? null : daily ? (
+          <article>
+            <Retry
+              daily
+              items={daily}
+              close={() => {
+                showDaily(undefined);
+                requestAnimationFrame(() =>
+                  document.getElementById("dailyStart")?.focus(),
+                );
+              }}
+            />
+          </article>
+        ) : quick && user && !home.room ? (
+          <article>
+            <h2>{quick.deck.subject} · Casual duel</h2>
+            <p>7 mixed questions · 15 seconds each · No rating change</p>
+            {unconfirmed ? (
+              lobbyCheck
+            ) : (
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => quickDuel(quick.deck, quick.host)}
+              >
+                {quick.host ? "Create friend lobby" : "Find a rival"}
+              </button>
+            )}
+            <button
+              className="block min-h-11"
+              disabled={busy}
+              onClick={() => confirmQuick(undefined)}
+            >
+              Back to play
+            </button>
+          </article>
+        ) : selected ? (
           <article
             className={selected.levels ? "deckPanel sharedDeck" : "deckPanel"}
           >
@@ -1689,24 +1780,9 @@ function App() {
                           className={"mode liveMode " + action}
                           aria-describedby="liveRules"
                           disabled={busy}
-                          onClick={() => {
-                            if (!user) return P("login");
-                            run(async () => {
-                              try {
-                                const { code } = await api("arena", {
-                                  expectedName: user.name,
-                                  action,
-                                  deck: selected.id,
-                                  level,
-                                  duel,
-                                  casual,
-                                });
-                                location.href = "/?room=" + code;
-                              } catch (error) {
-                                await recoverLobby(error);
-                              }
-                            });
-                          }}
+                          onClick={() =>
+                            launchLive(selected, action, duel, casual, level)
+                          }
                         >
                           {action === "random" ? <Shuffle /> : <Users />}
                           <div>
@@ -1881,6 +1957,40 @@ function App() {
               </button>
             )}
             <Library
+              play={
+                <QuickPlay
+                  decks={home.decks}
+                  busy={busy}
+                  signedIn={!!user}
+                  available={!home.room && !unconfirmed}
+                  last={
+                    home.decks.find(
+                      (d) =>
+                        d.levels &&
+                        d.title ===
+                          (home.matches[0]?.title ?? home.latest?.title),
+                    )?.id ??
+                    favorites[0] ??
+                    ""
+                  }
+                  warmup={() =>
+                    run(async () => {
+                      const items = await api("warmup");
+                      if (!Array.isArray(items) || items.length !== 7)
+                        throw Error(
+                          "Daily warm-up unavailable. Try a deck below.",
+                        );
+                      rememberPosition(undefined);
+                      showDaily(items);
+                    })
+                  }
+                  live={quickDuel}
+                  more={(deck) => {
+                    rememberPosition(undefined);
+                    D(deck);
+                  }}
+                />
+              }
               favorites={favorites}
               decks={home.decks}
               position={position}
