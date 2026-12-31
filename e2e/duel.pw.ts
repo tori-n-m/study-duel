@@ -1198,6 +1198,23 @@ test("mobile course filters and distinct popularity", async ({
   await expect(page.getByText("Featured decks")).toBeVisible();
   await page.getByRole("button", { name: "Math", exact: true }).click();
   await expect(page.locator("#library .tile")).toHaveCount(3);
+  const tiles = page.locator("#library .tile");
+  await tiles.first().press("ArrowDown");
+  await expect(tiles.nth(1)).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(tiles.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(tiles.first()).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByRole("link", { name: "Browse all" }).click();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await expect(tiles.nth(3)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(tiles.nth(4)).toBeFocused();
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole("button", { name: "Math", exact: true }).click();
   await page.getByRole("searchbox").fill("derivatives");
   await page.getByRole("button", { name: "Business", exact: true }).click();
   await expect(page.locator(".libraryMatches")).toContainText(

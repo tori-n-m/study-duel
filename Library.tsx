@@ -298,7 +298,8 @@ export function Library<T extends Deck>({
                 e.preventDefault();
                 G("All");
                 Q("");
-                document.getElementById("library")?.scrollIntoView();
+                search.current?.focus({ preventScroll: true });
+                library.current?.scrollIntoView();
               }}
             >
               Browse all <ArrowDown size={17} />
@@ -374,7 +375,8 @@ export function Library<T extends Deck>({
         </div>
         <span id="deckSearchKeys" className="sr-only">
           Press Enter to focus the first result or filter action. Press Escape
-          there to return to search.
+          there to return to search. Use arrow keys to move between decks or
+          Home and End to jump to the first and last.
         </span>
         <div className="filters">
           {[
@@ -441,7 +443,51 @@ export function Library<T extends Deck>({
             </button>
           </div>
         )}
-        <div className="shelf">
+        <div
+          className="shelf"
+          onKeyDown={(e) => {
+            if (
+              e.defaultPrevented ||
+              e.nativeEvent.isComposing ||
+              e.altKey ||
+              e.ctrlKey ||
+              e.metaKey ||
+              e.shiftKey ||
+              ![
+                "ArrowLeft",
+                "ArrowRight",
+                "ArrowDown",
+                "ArrowUp",
+                "Home",
+                "End",
+              ].includes(e.key)
+            )
+              return;
+            const tiles = Array.from(
+              e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                "button.tile",
+              ),
+            );
+            const index = tiles.indexOf(e.target as HTMLButtonElement);
+            if (index < 0) return;
+            e.preventDefault();
+            // Read the actual layout so zoom and viewport changes follow the visible rows.
+            const columns = getComputedStyle(
+              e.currentTarget,
+            ).gridTemplateColumns.split(" ").length;
+            const last = tiles.length - 1;
+            const next = {
+              ArrowLeft: index - 1,
+              ArrowRight: index + 1,
+              ArrowUp: index - columns,
+              ArrowDown: index + columns,
+              Home: 0,
+              End: last,
+            }[e.key];
+            if (next !== undefined)
+              tiles[Math.max(0, Math.min(last, next))]?.focus();
+          }}
+        >
           {list.map((d) => (
             <Tile key={d.id} d={d} open={() => open(d)} />
           ))}
