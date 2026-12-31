@@ -1890,6 +1890,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   ).toBe(404);
   const input = phone.getByLabel("Game code");
   await expect(input).toHaveAccessibleDescription("3 digits left");
+  await input.press("Escape");
+  await expect(input).toHaveValue("");
+  await expect(input).toBeFocused();
   await input.fill("00123");
   await expect(input).toHaveAccessibleDescription("1 digit left");
   await input.fill(pin);
@@ -1919,7 +1922,10 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await pasteCode(url + "?pin=123456 Game code: 654321");
   await expect(input).toHaveValue("");
   await expect(phone.getByRole("alert")).toContainText("different game codes");
+  await expect(input).toHaveAccessibleDescription(/different game codes/);
+  await expect(input).toHaveAttribute("aria-invalid", "true");
   await pasteCode("Game code: ٠٠١‑٢٣٤");
+  await expect(input).not.toHaveAttribute("aria-invalid", "true");
   await expect(input).toHaveValue("001234");
   await pasteCode("Game code: 001-234");
   await expect(input).toHaveValue("001234");

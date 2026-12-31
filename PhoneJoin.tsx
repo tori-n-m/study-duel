@@ -257,6 +257,11 @@ export function PhoneJoin() {
   }, [pin, player, busy, revision, random, pendingAccount]);
 
   const digitsLeft = 6 - pin.length;
+  function clearCode() {
+    updateCode("");
+    history.replaceState(null, "", "/join");
+    pinInput.current?.focus();
+  }
   function updateCode(raw: string, pasted = false) {
     initialResume.current = "";
     if (location.search) history.replaceState(null, "", "/join");
@@ -781,9 +786,7 @@ export function PhoneJoin() {
                 className="underline"
                 onClick={(e) => {
                   e.preventDefault();
-                  updateCode("");
-                  history.replaceState(null, "", "/join");
-                  pinInput.current?.focus();
+                  clearCode();
                 }}
               >
                 Clear code
@@ -798,6 +801,11 @@ export function PhoneJoin() {
               className="joinPin"
               enterKeyHint="next"
               onKeyDown={(e) => {
+                if (e.key === "Escape" && pin && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  clearCode();
+                  return;
+                }
                 if (
                   e.key !== "Enter" ||
                   e.nativeEvent.isComposing ||
@@ -820,12 +828,17 @@ export function PhoneJoin() {
                 next?.focus();
               }}
               aria-describedby={
-                previewError && !error && !resumeByCode
-                  ? "codeNotice"
-                  : pin && digitsLeft
-                    ? "codeProgress"
-                    : undefined
+                !pin && error
+                  ? "invalidInvitation"
+                  : pin && stalePin === pin
+                    ? "staleLobby"
+                    : previewError && !error && !resumeByCode
+                      ? "codeNotice"
+                      : pin && digitsLeft
+                        ? "codeProgress"
+                        : undefined
               }
+              aria-invalid={!pin && error ? true : undefined}
               inputMode="numeric"
               disabled={!!busy}
               required
@@ -839,6 +852,11 @@ export function PhoneJoin() {
               onChange={(e) => updateCode(e.target.value)}
             />
           </label>
+          {!pin && error && (
+            <p role="alert" id="invalidInvitation">
+              {error}
+            </p>
+          )}
           <small id="codeProgress" role="status" className="block">
             {pin && digitsLeft > 0
               ? digitsLeft === 1
@@ -1117,7 +1135,7 @@ export function PhoneJoin() {
                         : "Join game"}
             </button>
           )}
-          {error && <p role="alert">{error}</p>}
+          {pin && error && <p role="alert">{error}</p>}
           {error && friendCandidate && profile.name && (
             <button
               type="button"
