@@ -163,6 +163,34 @@ try {
     code: pin,
   });
   assert.ok(guest);
+  const shared = rival + "; " + guest;
+  await send("/api/phone", { action: "leave", code: pin }, guest);
+  const random = {
+    action: "random",
+    deck: "Calculus",
+    duel: true,
+    casual: false,
+  };
+  const queued = (await send("/api/phone", random, shared)).data.code;
+  const accountLobby = (await send("/api/arena", random, shared)).data.code;
+  assert.equal(
+    (await send("/api/phone", { action: "preview", code: queued }, shared)).data
+      .occupancy,
+    1,
+  );
+  await send("/api/arena", { action: "leave", code: accountLobby }, shared);
+  await send("/api/phone", { action: "leave", code: queued }, shared);
+  const second = (await send("/api/arena", random, shared)).data.code;
+  const guestLobby = (await send("/api/phone", random, shared)).data.code;
+  assert.equal(
+    (await send("/api/arena", { action: "view", code: second }, shared)).data
+      .players.length,
+    1,
+  );
+  await send("/api/arena", { action: "leave", code: second }, shared);
+  await send("/api/phone", { action: "leave", code: guestLobby }, shared);
+  await send("/api/phone", { action: "enter", code: pin }, guest);
+  await send("/api/arena", { action: "join", code }, shared, {}, 400);
   await stop();
   await start();
   assert.equal((await user("home")).room.code, code);

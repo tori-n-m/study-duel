@@ -185,10 +185,19 @@ export function phoneRooms(
           })),
         });
       }
+      const accountToken =
+        hostedOrigin && req.headers.cookie?.match(/(?:^|; )duel=([\w-]+)/)?.[1];
+      const account = accountToken
+        ? (db
+            .prepare("SELECT name FROM sessions WHERE token=? AND expires>?")
+            .get(accountToken, Date.now())?.name as string | undefined)
+        : undefined;
       if (name && b.action === "random") {
         const result = live.play(
           name,
           request.parse({ ...b, action: "random" }),
+          Date.now(),
+          account,
         );
         if (!result.code) return fail(result.error ?? "Could not match.");
         return res.json({ code: pinFor(result.code, Date.now() + 1800000) });
@@ -199,13 +208,6 @@ export function phoneRooms(
         return fail("Check the six-digit code. This game may have closed.");
       // A hosted browser can have both a guest cookie and an account session.
       // Keep the room identifier private until the account actually joins.
-      const accountToken =
-        hostedOrigin && req.headers.cookie?.match(/(?:^|; )duel=([\w-]+)/)?.[1];
-      const account = accountToken
-        ? (db
-            .prepare("SELECT name FROM sessions WHERE token=? AND expires>?")
-            .get(accountToken, Date.now())?.name as string | undefined)
-        : undefined;
       if (b.action === "joinAccount" || b.action === "resumeAccount") {
         if (!account || account !== b.account)
           return fail("Account changed. Refresh before joining.");
@@ -319,7 +321,7 @@ export function phoneRooms(
         parsed.data.action === "join"
       )
         return fail("Invalid phone action.");
-      const result = live.play(name, parsed.data);
+      const result = live.play(name, parsed.data, Date.now(), account);
       if ("error" in result) return fail(result.error!);
       if ("nextRoom" in result && result.nextRoom) {
         const deadline = db
@@ -499,6 +501,16 @@ export function phoneRooms(
   }
   return Object.assign(enable, {
     app,
+    guestIdentity(cookie: string | undefined) {
+      const token = cookie?.match(/(?:^|; )phone=([a-f0-9]{64})/)?.[1];
+      return token
+        ? (db
+            .prepare(
+              "SELECT name FROM phone_players WHERE token=? AND expires>?",
+            )
+            .get(digest(token), Date.now())?.name as string | undefined)
+        : undefined;
+    },
     running: () => Boolean(server || opening),
     status(name: string) {
       if (!name || name !== owner || !online || !server?.listening || opening)

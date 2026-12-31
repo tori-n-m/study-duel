@@ -235,9 +235,18 @@ export function arena(
       if (now >= r.until) transaction(() => advance(r, now));
     }
   }
-  function play(name: string, b: Input, now = Date.now()) {
+  function play(
+    name: string,
+    b: Input,
+    now = Date.now(),
+    otherIdentity?: string,
+  ) {
     return transaction(() => {
       const player = { name, lives: 3, score: 0 };
+      // The server supplies the other authenticated identity on this browser.
+      const occupied = (room: Room) =>
+        !!otherIdentity && room.players.some((p) => p.name === otherIdentity);
+      const duplicate = "This browser already has a player in that room.";
       if (b.action === "create" || b.action === "random") {
         if (current(name, now))
           return {
@@ -261,6 +270,7 @@ export function arena(
             .map((row) => JSON.parse(String(row.state)) as Room)
             .filter(
               (r) =>
+                !occupied(r) &&
                 !r.skipSearch?.some(
                   (entry) => entry.name === name && entry.until > now,
                 ) &&
@@ -392,6 +402,7 @@ export function arena(
             "UPDATE rooms SET state=json_set(state,'$.rematch',?) WHERE code=?",
           ).run(next.code, r.code);
         }
+        if (occupied(next)) return { error: duplicate };
         if (next.players.length >= (next.duel ? 2 : 16))
           return { error: "The rematch is full." };
         joinLobby(next, player);
@@ -416,6 +427,7 @@ export function arena(
             duel: r.duel,
             casual: r.casual,
           };
+        if (b.action === "join" && occupied(r)) return { error: duplicate };
         if (b.action !== "join") return { error: "Join the room first." };
         if (current(name, now))
           return {

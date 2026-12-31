@@ -408,7 +408,12 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
     );
   }
   if (op === "arena") {
-    const result = live.play(name, arenaRequest.parse(b));
+    const input = arenaRequest.parse(b);
+    const guest =
+      hosted && ["join", "random", "rematch"].includes(input.action)
+        ? onlinePhones.guestIdentity(req.headers.cookie)
+        : undefined;
+    const result = live.play(name, input, Date.now(), guest);
     return "error" in result ? fail(result.error!) : res.json(result);
   }
   if (op === "ratings") {
