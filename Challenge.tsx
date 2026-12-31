@@ -1,6 +1,6 @@
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
-import type { ReviewItem } from "./Review";
+import { Retry, type ReviewItem } from "./Review";
 type State = {
   day: number;
   index: number;
@@ -22,6 +22,16 @@ export function Challenge({
   const [round, set] = useState<State>();
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
+  const [practice, study] = useState<ReviewItem[]>();
+  const practiceButton = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+  const missed = round?.items?.filter((item) => !item.correct) ?? [];
+  useEffect(() => {
+    if (!practice && returning.current) {
+      returning.current = false;
+      practiceButton.current?.focus();
+    }
+  }, [practice]);
   const sync = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -52,6 +62,19 @@ export function Challenge({
       lock(false);
     }
   }
+  if (practice)
+    return (
+      <>
+        <p>Practice only. Your daily score of {round?.score}/7 is locked.</p>
+        <Retry
+          items={practice}
+          close={() => {
+            returning.current = true;
+            study(undefined);
+          }}
+        />
+      </>
+    );
   return (
     <section
       aria-label="Daily challenge"
@@ -92,6 +115,17 @@ export function Challenge({
               {r.score}/7
             </div>
           ))}
+          <button
+            type="button"
+            className="studyCards mt-3"
+            ref={practiceButton}
+            disabled={busy || !!error}
+            onClick={() => study(missed.length ? missed : round.items)}
+          >
+            {missed.length
+              ? "Practice missed questions (" + missed.length + ")"
+              : "Practice all seven"}
+          </button>
           <details>
             <summary className="cursor-pointer py-3 font-bold">
               Review answers

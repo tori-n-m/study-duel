@@ -3558,6 +3558,31 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await expect(challenge.getByText("#1 · You")).toBeVisible();
   await challenge.getByText("Review answers").click();
   await expect(challenge.locator("details strong")).toHaveCount(7);
+  const score = await heading.innerText();
+  const misses = 7 - Number(score[0]);
+  const practice = challenge.getByRole("button", {
+    name: misses
+      ? "Practice missed questions (" + misses + ")"
+      : "Practice all seven",
+  });
+  let writes = 0;
+  page.on("request", (request) => {
+    if (
+      request.url().endsWith("/api/challenge") &&
+      request.postDataJSON().action === "answer"
+    )
+      writes++;
+  });
+  await practice.click();
+  const retry = page.getByRole("region", { name: "Answer practice" });
+  await expect(retry.getByRole("heading")).toContainText(
+    "Practice 1 of " + (misses || 7),
+  );
+  await retry.locator(".choice").first().click();
+  await retry.getByText("Back to results").click();
+  await expect(practice).toBeFocused();
+  await expect(heading).toHaveText(score);
+  expect(writes).toBe(0);
   expect(
     (await (await page.request.post("/api/home", { data: {} })).json()).user
       .games,
