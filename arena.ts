@@ -69,6 +69,14 @@ export const request = z.object({
   choice: z.number().int().min(0).max(3).optional(),
 });
 type Input = z.infer<typeof request>;
+// Older competitive Knockout rooms omit both optional mode flags.
+export const randomRoomQuery = `SELECT state FROM rooms
+  WHERE active=0 AND json_extract(state,'$.phase')='waiting'
+  AND json_extract(state,'$.deck')=? AND json_extract(state,'$.level')=?
+  AND coalesce(json_extract(state,'$.duel'),0)=?
+  AND coalesce(json_extract(state,'$.casual'),0)=?
+  AND json_extract(state,'$.queueUntil')>? AND json_extract(state,'$.until')>?`;
+
 export function arena(
   db: DatabaseSync,
   orderChoices: (indices: number[]) => number[] = shuffle,
@@ -78,9 +86,15 @@ export function arena(
   );
   // Keep completed games out of the scheduler and waiting-room indexes.
   db.exec(`
+    CREATE INDEX IF NOT EXISTS rooms_random ON rooms(
+      json_extract(state,'$.deck'), json_extract(state,'$.level'),
+      coalesce(json_extract(state,'$.duel'),0), coalesce(json_extract(state,'$.casual'),0),
+      json_extract(state,'$.queueUntil')
+    ) WHERE active=0 AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.queueUntil') IS NOT NULL;
     CREATE INDEX IF NOT EXISTS rooms_due ON rooms(json_extract(state,'$.until')) WHERE active=1;
     CREATE INDEX IF NOT EXISTS rooms_waiting ON rooms(json_extract(state,'$.until')) WHERE json_extract(state,'$.phase')='waiting';
   `);
+  const randomRooms = db.prepare(randomRoomQuery);
   const dueRooms = db.prepare(
     "SELECT state FROM rooms WHERE active=1 AND json_extract(state,'$.until')<=?",
   );
@@ -267,11 +281,14 @@ export function arena(
         );
         if (cards.length < 7) return { error: "Choose another difficulty." };
         if (b.action === "random") {
-          const candidates = db
-            .prepare(
-              `SELECT state FROM rooms WHERE active=0 AND json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.queueUntil')>? AND json_extract(state,'$.until')>? AND json_extract(state,'$.deck')=? AND json_extract(state,'$.level')=?`,
-            )
-            .all(now, now + minimumLobbyTime, b.deck!, b.level);
+          const candidates = randomRooms.all(
+            b.deck!,
+            b.level,
+            Number(!!b.duel),
+            Number(!!b.casual),
+            now,
+            now + minimumLobbyTime,
+          );
           const options = candidates
             .map((row) => JSON.parse(String(row.state)) as Room)
             .filter(
@@ -280,8 +297,6 @@ export function arena(
                 !r.skipSearch?.some(
                   (entry) => entry.name === name && entry.until > now,
                 ) &&
-                !!r.duel === !!b.duel &&
-                !!r.casual === !!b.casual &&
                 r.players.length < (r.duel ? 2 : 16),
             );
           if (options.length) {

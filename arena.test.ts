@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { arena, request } from "./arena";
+import { arena, request, randomRoomQuery } from "./arena";
 function setup(size = 7) {
   const db = new DatabaseSync(":memory:");
   db.exec(`CREATE TABLE users(name TEXT,rating INTEGER,games INTEGER,streak INTEGER);
@@ -913,4 +913,23 @@ it("advances only due games at the exact deadline and excludes completed history
     db.prepare("SELECT count(*) AS total FROM rooms WHERE active=0").get()
       ?.total,
   ).toBe(500);
+});
+
+it("indexes open searches by subject, difficulty and mode and matches omitted flags to false", () => {
+  const { game, db, act } = setup();
+  act("a", "leave");
+  act("b", "leave");
+  const search = request.parse({ action: "random", deck: "x" });
+  const host = game.play("a", search, 1).code;
+  expect(game.play("b", { ...search, duel: true }, 2).code).not.toBe(host);
+  expect(game.play("c", { ...search, level: "Hard" }, 3).code).not.toBe(host);
+  expect(
+    db
+      .prepare("EXPLAIN QUERY PLAN " + randomRoomQuery)
+      .all("x", "Mixed", 0, 0, 4, 30004)
+      .some((row) => String(row.detail).includes("rooms_random")),
+  ).toBe(true);
+  expect(
+    game.play("d", { ...search, duel: false, casual: false }, 4).code,
+  ).toBe(host);
 });
