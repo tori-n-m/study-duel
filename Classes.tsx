@@ -1,5 +1,5 @@
 import { classCodeInput } from "./invitation";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 type Group = {
   id: string;
   owner: string;
@@ -10,7 +10,9 @@ type Group = {
 type Preview = { subject: string; owner: string; member: boolean };
 export type ClassActions = {
   subjects: string[];
-  request: (body: object) => Promise<{ groups: Group[]; preview?: Preview }>;
+  request: (
+    body: object,
+  ) => Promise<{ groups: Group[] } | { preview: Preview }>;
   choose: (subject: string) => void;
 };
 function ClassCode({ code, subject }: { code: string; subject: string }) {
@@ -64,6 +66,25 @@ export function Classes({ subjects, request, choose }: ClassActions) {
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
   const [open, show] = useState(false);
+  const entry = useRef<HTMLInputElement>(null);
+  const prompt = useRef<HTMLDivElement>(null);
+  const nextGroup = useRef<string | undefined>(undefined);
+  const cards = useRef(new Map<string, HTMLButtonElement>());
+  const retryCode = useRef(false);
+  useEffect(() => {
+    if (busy) return;
+    if (
+      open &&
+      (document.activeElement === document.body ||
+        document.activeElement === entry.current)
+    ) {
+      if (retryCode.current) entry.current?.focus();
+      else if (preview) prompt.current?.focus();
+      else if (nextGroup.current) cards.current.get(nextGroup.current)?.focus();
+    }
+    nextGroup.current = undefined;
+    retryCode.current = false;
+  }, [busy, open, preview, groups]);
   async function run(action: string, id?: string, target?: string) {
     if (busy) return;
     lock(true);
@@ -76,16 +97,25 @@ export function Classes({ subjects, request, choose }: ClassActions) {
         code: action === "join" || action === "preview" ? code : undefined,
         subject,
       });
-      if (result.preview) {
+      if ("preview" in result) {
         inspect(result.preview);
         return;
       }
       inspect(undefined);
+      if (action === "join" && preview)
+        nextGroup.current = result.groups.find(
+          (g) => g.owner === preview.owner && g.subject === preview.subject,
+        )?.id;
+      if (action === "create")
+        nextGroup.current = result.groups.find(
+          (g) => g.code && g.subject === subject,
+        )?.id;
       set(result.groups);
       if (action === "join") edit("");
       if (action === "create") pick("");
     } catch (e) {
       inspect(undefined);
+      retryCode.current = action === "preview" || action === "join";
       warn((e as Error).message || "Refresh your classes.");
     } finally {
       lock(false);
@@ -115,6 +145,7 @@ export function Classes({ subjects, request, choose }: ClassActions) {
             }}
           >
             <input
+              ref={entry}
               aria-label="Class code"
               placeholder="Class code"
               aria-describedby="classHint"
@@ -132,7 +163,7 @@ export function Classes({ subjects, request, choose }: ClassActions) {
           </form>
           {preview && (
             <div className="classGroup">
-              <div role="status">
+              <div ref={prompt} tabIndex={-1} role="status">
                 {preview.subject} · Organized by {preview.owner}.{" "}
                 {preview.member
                   ? "You’re already in this class."
@@ -153,9 +184,7 @@ export function Classes({ subjects, request, choose }: ClassActions) {
                 onClick={() => {
                   inspect(undefined);
                   edit("");
-                  document
-                    .querySelector<HTMLInputElement>(".classGroups input")
-                    ?.focus();
+                  entry.current?.focus();
                 }}
               >
                 Clear code
@@ -197,6 +226,11 @@ export function Classes({ subjects, request, choose }: ClassActions) {
               <button
                 type="button"
                 disabled={busy}
+                ref={(node) => {
+                  if (node) cards.current.set(g.id, node);
+                  else cards.current.delete(g.id);
+                }}
+                aria-description={"Organized by " + g.owner}
                 onClick={() => choose(g.subject)}
               >
                 Open {g.subject} deck

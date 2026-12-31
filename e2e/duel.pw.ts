@@ -3590,6 +3590,7 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
 });
 test("private classes open a shared subject from Friends on mobile", async ({
   page,
+  browser,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
@@ -3631,6 +3632,34 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await expect(page.getByRole("button", { name: "Join class" })).toHaveCount(0);
   await page.getByText("Clear code", { exact: true }).click();
   await expect(entry).toBeFocused();
+  const student = await browser.newPage({
+    viewport: { width: 360, height: 740 },
+  });
+  await student.goto("/");
+  await student.getByRole("button", { name: "Sign in" }).click();
+  await student.getByText("Create an account").click();
+  await register(student, "classstudent");
+  await student.locator(".compactFriends > summary").click();
+  await student.getByRole("button", { name: /Private classes/ }).click();
+  const studentEntry = student.getByLabel("Class code", { exact: true });
+  await studentEntry.fill(code);
+  await student.route("**/api/classes", (route) => route.abort(), { times: 1 });
+  await studentEntry.press("Enter");
+  await expect(student.locator(".classGroups [role=alert]")).toBeVisible();
+  await expect(studentEntry).toBeFocused();
+  await expect(studentEntry).toHaveValue(code);
+  await studentEntry.press("Enter");
+  await expect(
+    student.getByText(/Physics · Organized by classowner/),
+  ).toBeFocused();
+  await student.keyboard.press("Tab");
+  await expect(
+    student.getByRole("button", { name: "Join class" }),
+  ).toBeFocused();
+  await student.keyboard.press("Enter");
+  await expect(student.getByText("Open Physics deck")).toBeFocused();
+  await expect(student.getByText("Classmates (2)")).toBeVisible();
+  await student.close();
   await page.getByText("Open Physics deck").click();
   await expect(page.locator(".deckBanner")).toContainText("Physics");
 });
