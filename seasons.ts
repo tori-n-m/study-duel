@@ -21,3 +21,24 @@ export function seasons(db: DatabaseSync, player: string, now: number) {
     };
   });
 }
+
+// Compare only accepted friends. Rank before truncating so ties and the
+// viewer's place remain accurate outside the first five rows.
+export function friendSeason(db: DatabaseSync, player: string, now: number) {
+  const date = new Date(now);
+  const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+  return db
+    .prepare(
+      `WITH peers(name) AS (
+ SELECT ? UNION SELECT sender FROM friendships WHERE recipient=? AND accepted=1
+ UNION SELECT recipient FROM friendships WHERE sender=? AND accepted=1
+ ), scores AS (
+ SELECT name,max(r.after) best FROM peers JOIN ratings r ON r.player=peers.name
+ WHERE r.finished>=? AND r.finished<=? GROUP BY name HAVING count(*)>=3
+ ), standings AS (
+ SELECT name,best,rank() OVER (ORDER BY best DESC) place,
+ row_number() OVER (ORDER BY best DESC,name) position FROM scores
+ ) SELECT name,best,place FROM standings WHERE position<=5 OR name=? ORDER BY position`,
+    )
+    .all(player, player, player, start, now, player);
+}

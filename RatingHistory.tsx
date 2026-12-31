@@ -49,6 +49,7 @@ export function useHistorySubject(
   return { subject, picker, clearFilters, reset: () => choose("") };
 }
 type Report = {
+  friendSeason?: { name: string; best: number; place: number }[];
   seasons?: {
     start: number;
     games: number;
@@ -266,6 +267,28 @@ export function RatingHistory({
                     All competitive games count. Seasons start on the first of
                     each month at midnight UTC. Your rating carries over.
                   </div>
+                  {report.friendSeason && (
+                    <section aria-label="Friends this month" className="mt-3">
+                      <strong>Friends this month</strong>
+                      <p>
+                        Play three competitive games to qualify. The top five
+                        and your place are ranked by highest post-game Elo this
+                        month. Ties share a rank.
+                      </p>
+                      {report.friendSeason.map((row) => (
+                        <div key={row.name} className="subjectStat">
+                          <strong>
+                            #{row.place} ·{" "}
+                            {row.name === report.user.name ? "You" : row.name}
+                          </strong>
+                          <div>{row.best} Elo</div>
+                        </div>
+                      ))}
+                      {!report.friendSeason.length && (
+                        <div>No qualifying scores yet.</div>
+                      )}
+                    </section>
+                  )}
                 </details>
               )}
               <DuelEstimate user={report.user} />

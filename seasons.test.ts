@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { it, expect } from "vitest";
-import { seasons } from "./seasons";
+import { seasons, friendSeason } from "./seasons";
 it("counts the full season across New Year, isolating players and excluding future results", () => {
   const db = new DatabaseSync(":memory:");
   db.exec("CREATE TABLE ratings(player,before,after,finished)");
@@ -19,5 +19,52 @@ it("counts the full season across New Year, isolating players and excluding futu
     change: 0,
     peak: null,
   });
+  db.close();
+});
+
+it("ranks accepted friends only, preserving ties and a viewer below the top five", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(
+    "CREATE TABLE ratings(player,after,finished);CREATE TABLE friendships(sender,recipient,accepted)",
+  );
+  const now = Date.UTC(2027, 0, 2);
+  const add = db.prepare("INSERT INTO ratings VALUES(?,?,?)");
+  for (const [i, name] of [
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "pending",
+    "stranger",
+    "new",
+  ].entries()) {
+    if (name !== "stranger")
+      db.prepare("INSERT INTO friendships VALUES(?,?,?)").run(
+        ...(i % 2 ? [name, "me"] : ["me", name]),
+        Number(name !== "pending"),
+      );
+    for (let j = 0; j < 3; j++)
+      add.run(
+        name,
+        1200 + Math.floor(i / 2),
+        name === "new" && j === 0 ? now - 86400001 : now,
+      );
+  }
+  for (let j = 0; j < 3; j++) add.run("me", 1100, now);
+  add.run("me", 2000, now + 1);
+  expect(friendSeason(db, "me", now).map((r) => [r.name, r.place])).toEqual([
+    ["e", 1],
+    ["f", 1],
+    ["c", 3],
+    ["d", 3],
+    ["a", 5],
+    ["me", 7],
+  ]);
+  db.exec("DELETE FROM friendships");
+  expect(friendSeason(db, "me", now)).toEqual([
+    { name: "me", best: 1100, place: 1 },
+  ]);
   db.close();
 });

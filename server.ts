@@ -1,4 +1,4 @@
-import { seasons } from "./seasons";
+import { seasons, friendSeason } from "./seasons";
 import { updateSubject } from "./subjectRatings";
 import { avatarNames } from "./preferences";
 import { dailyWarmup } from "./warmup";
@@ -471,10 +471,12 @@ json_extract(m.state,'$.rounds.'||(CASE WHEN m.host=r.player THEN m.guest ELSE m
 FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.code=r.match_id WHERE r.player=? ORDER BY r.rowid DESC LIMIT 20`,
       )
       .all(name);
+    const seasonTime = Date.now();
     return res.json({
       history,
       user: profile(name),
-      seasons: seasons(db, name, Date.now()),
+      seasons: seasons(db, name, seasonTime),
+      friendSeason: friendSeason(db, name, seasonTime),
     });
   }
   if (op === "share" || op === "revoke") {
