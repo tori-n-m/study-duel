@@ -8,6 +8,7 @@ import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
+  subject?: string;
   rivalScored?: boolean;
   questionStats?: { total: number; correct: number; timedOut: number };
   number: number;
@@ -349,11 +350,13 @@ export function Retry({
   items,
   close,
   daily = false,
+  openSubject,
   challenge,
 }: {
   items: ReviewItem[];
   close: () => void;
   daily?: boolean;
+  openSubject?: (subject: string) => void;
   challenge?: () => void;
 }) {
   const [index, move] = useState(0);
@@ -402,7 +405,9 @@ export function Retry({
       {card ? (
         <>
           <h3 tabIndex={-1} key={index} ref={focusQuestion}>
-            Practice {index + 1} of {batch.length} · {card.prompt}
+            Practice {index + 1} of {batch.length} ·{" "}
+            {card.subject && card.subject + " · "}
+            {card.prompt}
           </h3>
           {pick === undefined && <small>Choose with A–D or 1–4</small>}
           {card.choices.map((choice, i) => (
@@ -505,6 +510,23 @@ export function Retry({
             <p>All questions answered correctly.</p>
           )}
         </>
+      )}
+      {!card && daily && openSubject && items.every((item) => item.subject) && (
+        <select
+          aria-label="Explore a warm-up subject"
+          className="w-full min-h-11 rounded-lg border p-2 my-3"
+          value=""
+          onChange={(e) => openSubject(e.target.value)}
+        >
+          <option disabled value="">
+            Explore a warm-up subject…
+          </option>
+          {items.map((item) => (
+            <option key={item.number} value={item.subject}>
+              {item.subject}
+            </option>
+          ))}
+        </select>
       )}
       {challenge &&
         (!card || (!index && pick === undefined && attempt === 1)) && (

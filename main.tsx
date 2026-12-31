@@ -1981,6 +1981,20 @@ function App() {
             <Retry
               daily
               items={daily}
+              openSubject={(subject) => {
+                const deck = home.decks.find(
+                  (d) => d.levels && d.subject === subject,
+                );
+                if (!deck) return;
+                showDaily(undefined);
+                rememberPosition({
+                  group: "All",
+                  query: "",
+                  featured: false,
+                  id: deck.id,
+                });
+                D(deck);
+              }}
               challenge={
                 user
                   ? () => {

@@ -3652,6 +3652,8 @@ test("mobile quick play needs no account for the daily round and keeps friend du
       .click();
   }
   await expect(panel.getByRole("heading")).toContainText("Practice complete");
+  const subjects = panel.getByLabel("Explore a warm-up subject");
+  await expect(subjects.locator("option")).toHaveCount(8);
   await panel.getByText("Back to play").click();
   await expect(daily).toBeFocused();
   await expect(subject).toHaveValue("Physics");
@@ -4106,4 +4108,28 @@ test("practice again starts seven more questions at the same difficulty without 
     (await (await page.request.post("/api/home", { data: {} })).json()).user
       .games,
   ).toBe(0);
+});
+
+test("a guest can explore any subject from the completed warm-up", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /Daily warm-up/ }).click();
+  const panel = page.getByRole("region", { name: "Answer practice" });
+  const prompts = [];
+  for (let i = 0; i < 7; i++) {
+    prompts.push(await panel.getByRole("heading").innerText());
+    await panel.locator(".choice").first().click();
+    await panel
+      .getByText(i === 6 ? "Finish practice" : "Next practice question")
+      .click();
+  }
+  const picker = panel.getByLabel("Explore a warm-up subject");
+  const subjects = (await picker.locator("option").allTextContents()).slice(1);
+  subjects.forEach((subject, i) => expect(prompts[i]).toContain(subject));
+  await picker.selectOption(subjects[2]);
+  await expect(page.locator(".deckBanner small")).toHaveText(subjects[2]);
+  await expect(
+    page.getByRole("button", { name: "Untimed practice" }),
+  ).toBeVisible();
 });
