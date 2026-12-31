@@ -998,7 +998,14 @@ test("owner can share a deck copy and invalidate the link without affecting copi
     await route.fetch();
     await route.abort();
   });
+  await page.route("**/api/home", (route) => route.abort(), { times: 1 });
   await page.getByText("Revoke link").click();
+  await expect(page.getByText("Check sharing status")).toBeVisible();
+  await expect(page.getByLabel("Deck link")).toHaveCount(0);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("online"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   await expect(page.getByText("No active link.")).toBeVisible();
   await expect(page.getByLabel("Deck link")).toHaveCount(0);
   expect(writes).toBe(2);

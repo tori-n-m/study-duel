@@ -594,7 +594,8 @@ function QuestionStats({
     </details>
   );
 }
-function ShareDeck({ deck }: { deck: Listing }) {
+function ShareDeck({ deck, name }: { deck: Listing; name: string }) {
+  const checking = useRef(false);
   const [token, set] = useState(deck.share);
   const [pending, busy] = useState(false);
   const [message, status] = useState("");
@@ -603,7 +604,8 @@ function ShareDeck({ deck }: { deck: Listing }) {
   const url = location.origin + "/#deck/" + token;
   async function checkLink() {
     try {
-      const home: Home = await api("home");
+      const home: Home = await api("home", { expectedName: name });
+      if (home.user?.name !== name) throw Error();
       const current = home.decks.find((d) => d.id === deck.id);
       if (!current) throw Error();
       deck.share = current.share;
@@ -615,7 +617,27 @@ function ShareDeck({ deck }: { deck: Listing }) {
       status("Couldn’t confirm sharing. A link may still be active.");
     }
   }
+  useEffect(() => {
+    if (!uncertain || pending) return;
+    const reconnect = () => {
+      if (document.hidden || !navigator.onLine || checking.current) return;
+      checking.current = true;
+      busy(true);
+      void checkLink().finally(() => {
+        checking.current = false;
+        busy(false);
+      });
+    };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, [uncertain, pending, deck.id, name]);
   async function toggle() {
+    if (checking.current) return;
+    checking.current = true;
     busy(true);
     status("");
     try {
@@ -623,13 +645,17 @@ function ShareDeck({ deck }: { deck: Listing }) {
         await checkLink();
         return;
       }
-      const result = await api(token ? "revoke" : "share", { id: deck.id });
+      const result = await api(token ? "revoke" : "share", {
+        id: deck.id,
+        expectedName: name,
+      });
       deck.share = result.token;
       set(result.token);
       status(result.token ? "Link ready." : "Link revoked.");
     } catch {
       await checkLink();
     } finally {
+      checking.current = false;
       busy(false);
     }
   }
@@ -654,6 +680,7 @@ function ShareDeck({ deck }: { deck: Listing }) {
             onFocus={(e) => e.target.select()}
           />
           <button
+            disabled={pending}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(url);
@@ -2348,7 +2375,7 @@ function App() {
             </div>
             {user && selected.subject === "My notes" && (
               <>
-                <ShareDeck key={selected.id} deck={selected} />
+                <ShareDeck key={selected.id} deck={selected} name={user.name} />
                 <Community
                   key={"community" + selected.id}
                   deck={selected.id}
