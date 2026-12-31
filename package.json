@@ -14,6 +14,7 @@
     "start": "node --use-system-ca --import tsx server.ts --production",
     "stats": "tsx report.ts",
     "backup": "tsx backup.ts",
+    "hosted:backup": "tsx backup.ts --public-pc",
     "check": "npm test && npm run build && playwright test",
     "preview": "node --use-system-ca --import tsx server.ts --production --preview"
   },

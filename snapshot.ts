@@ -1,5 +1,11 @@
 import { DatabaseSync, backup } from "node:sqlite";
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  createReadStream,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+} from "node:fs";
 import { join } from "node:path";
 
 export async function snapshot(source: string, destination: string) {
@@ -46,4 +52,20 @@ export function verifyRestore(path: string) {
   } finally {
     db.close();
   }
+}
+
+export async function publicSnapshot(root: string) {
+  // Never fall back to the desktop database, even when DUEL_DB is set.
+  const file = await snapshot(
+    join(root, "public", "game.sqlite"),
+    join(root, "backups", "public"),
+  );
+  verifyRestore(file);
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(file)) hash.update(chunk);
+  writeFileSync(file + ".sha256", hash.digest("hex") + "  game.sqlite\n", {
+    flag: "wx",
+    mode: 0o600,
+  });
+  return file;
 }

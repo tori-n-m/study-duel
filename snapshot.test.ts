@@ -1,9 +1,10 @@
 import { expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { snapshot, verifyRestore } from "./snapshot";
+import { publicSnapshot, snapshot, verifyRestore } from "./snapshot";
 it("takes independent consistent snapshots of an open database without overwriting earlier copies", async () => {
   const dir = mkdtempSync(join(tmpdir(), "duel-test-"));
   const src = join(dir, "source.sqlite");
@@ -52,5 +53,38 @@ it("refuses a missing, empty or incomplete migration before seeding", () => {
     }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it("backs up only the public database and creates a portable checksum", async () => {
+  const root = mkdtempSync(join(tmpdir(), "public-backup-"));
+  try {
+    const db = new DatabaseSync(join(root, "game.sqlite"));
+    db.exec(
+      "CREATE TABLE users(name,rating,games);CREATE TABLE decks(id,owner,cards);CREATE TABLE matches(id,state);CREATE TABLE exposure(player,deck,question);INSERT INTO decks VALUES ('local',NULL,'[]')",
+    );
+    db.close();
+    await expect(publicSnapshot(root)).rejects.toThrow();
+    mkdirSync(join(root, "public"));
+    const pub = new DatabaseSync(join(root, "public", "game.sqlite"));
+    pub.exec(
+      "CREATE TABLE users(name,rating,games);CREATE TABLE decks(id,owner,cards);CREATE TABLE matches(id,state);CREATE TABLE exposure(player,deck,question);INSERT INTO decks VALUES ('public',NULL,'[]')",
+    );
+    pub.close();
+    const file = await publicSnapshot(root);
+    const copy = new DatabaseSync(file, { readOnly: true });
+    try {
+      expect(copy.prepare("SELECT id FROM decks").get()?.id).toBe("public");
+    } finally {
+      copy.close();
+    }
+    const expected = createHash("sha256")
+      .update(readFileSync(file))
+      .digest("hex");
+    expect(readFileSync(file + ".sha256", "utf8")).toBe(
+      expected + "  game.sqlite\n",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
