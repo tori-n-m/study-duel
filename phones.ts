@@ -79,6 +79,20 @@ export function phoneRooms(
     }
     return pin;
   }
+  // A PIN already identifies one indexed room. Check its roster directly
+  // so periodic previews don't scan unrelated games or match history.
+  const previewRoom = db.prepare(`
+    SELECT json_extract(state,'$.title') AS title,
+      json_extract(state,'$.level') AS level,
+      json_extract(state,'$.casual') AS casual,
+      json_extract(state,'$.duel') AS duel,
+      json_extract(state,'$.queueUntil') AS queueUntil,
+      json_array_length(state,'$.players') AS occupancy,
+      json_extract(state,'$.until') AS deadline, active,
+      EXISTS(SELECT 1 FROM json_each(state,'$.players') p WHERE json_extract(p.value,'$.name')=?) AS hasAccount,
+      EXISTS(SELECT 1 FROM json_each(state,'$.players') p WHERE json_extract(p.value,'$.name')=?) AS hasGuest
+    FROM rooms WHERE code=? AND (active=1 OR
+      (json_extract(state,'$.phase')='waiting' AND json_extract(state,'$.until')>?))`);
   const social = friends(db);
   const app = express();
   app.disable("x-powered-by");
@@ -226,33 +240,19 @@ export function phoneRooms(
       }
       if (b.action === "preview") {
         // Only current members may recover an active room from a PIN.
-        const accountRoom =
-          account && live.current(account)?.code === room.code
-            ? room.code
-            : undefined;
-        const guestMember =
-          name && live.current(name)?.code === room.code ? name : undefined;
-        const lobby = db
-          .prepare(
-            `SELECT json_extract(state,'$.title') AS title,
-          json_extract(state,'$.level') AS level,
-          json_extract(state,'$.casual') AS casual,
-          json_extract(state,'$.duel') AS duel,
-          json_extract(state,'$.queueUntil') AS queueUntil,
-          json_array_length(state,'$.players') AS occupancy, json_extract(state,'$.until') AS deadline, active
-          FROM rooms WHERE code=? AND ((json_extract(state,'$.phase')='waiting'
-          AND json_extract(state,'$.until')>?) OR (active=1 AND code=?))`,
-          )
-          .get(
-            room.code,
-            Date.now(),
-            guestMember ? room.code : (accountRoom ?? null),
-          );
-        if (!lobby) return fail("Lobby unavailable.");
+        const now = Date.now();
+        const lobby = previewRoom.get(
+          account ?? null,
+          name ?? null,
+          room.code,
+          now,
+        );
+        if (!lobby || (lobby.active && !lobby.hasAccount && !lobby.hasGuest))
+          return fail("Lobby unavailable.");
         return res.json({
           account,
-          accountRoom,
-          guestMember,
+          accountRoom: lobby.hasAccount ? room.code : undefined,
+          guestMember: lobby.hasGuest ? name : undefined,
           active: !!lobby.active,
           title: lobby.title,
           level: lobby.level,
@@ -261,13 +261,13 @@ export function phoneRooms(
           ...searchStatus(
             lobby.queueUntil == null ? null : Number(lobby.queueUntil),
             Number(lobby.deadline),
-            Date.now(),
+            now,
           ),
           occupancy: lobby.occupancy,
           deadline: lobby.active ? undefined : lobby.deadline,
           remaining: lobby.active
             ? undefined
-            : Math.max(0, Number(lobby.deadline) - Date.now()),
+            : Math.max(0, Number(lobby.deadline) - now),
           capacity: lobby.duel ? 2 : 16,
         });
       }

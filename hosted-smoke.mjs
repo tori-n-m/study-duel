@@ -197,6 +197,14 @@ try {
   const phone = (action) =>
     send("/api/phone", { action, code: pin }, guest).then((r) => r.data);
   assert.equal((await phone("profile")).resume, pin);
+  const waitingGuest = (await send("/api/phone", preview, shared)).data;
+  assert.equal(waitingGuest.guestMember, (await phone("profile")).name);
+  assert.equal(waitingGuest.accountRoom, undefined);
+  assert.equal(waitingGuest.active, false);
+  assert.equal(waitingGuest.occupancy, 2);
+  assert.ok(waitingGuest.remaining > 0);
+  for (const field of ["hasGuest", "hasAccount", "players", "code"])
+    assert.equal(waitingGuest[field], undefined);
   await phone("ready");
   const room = await user("arena", { action: "start", code });
   assert.equal(room.phase, "question");
