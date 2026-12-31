@@ -24,6 +24,7 @@ import { Fragment, useEffect, useState, useRef } from "react";
 import {
   Star,
   ArrowLeft,
+  ArrowDown,
   Shuffle,
   Users,
   Radio,
@@ -2048,9 +2049,24 @@ function App() {
             <div className="modes">
               {selected.levels && (
                 <section className="liveSetup">
-                  <h3>
-                    <Radio /> Play live
-                  </h3>
+                  <div className="liveHeading">
+                    <h3>
+                      <Radio /> Play live
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const heading =
+                          document.getElementById("ownPaceHeading");
+                        heading?.focus({ preventScroll: true });
+                        heading?.parentElement?.scrollIntoView({
+                          block: "start",
+                        });
+                      }}
+                    >
+                      Practice <ArrowDown size={16} aria-hidden />
+                    </button>
+                  </div>
                   <div className="battleLabels">
                     <span>Format</span>
                     <span>Stakes</span>
@@ -2148,7 +2164,7 @@ function App() {
                 </section>
               )}
               <section className="ownPace">
-                <h3>
+                <h3 id="ownPaceHeading" tabIndex={-1}>
                   <Gamepad2 /> Play on your schedule
                 </h3>
                 {(!selected.levels || !casual) && (

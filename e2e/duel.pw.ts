@@ -4015,6 +4015,17 @@ test("beginners can back out of account setup without losing deck choices or sta
   await page.locator("#library").getByText("Our solar system").click();
   const hard = page.getByRole("button", { name: /^Hard/ });
   await hard.click();
+  await page
+    .locator(".liveHeading")
+    .getByRole("button", { name: "Practice" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Play on your schedule" }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Untimed practice" }),
+  ).toBeInViewport();
+  await expect(hard).toHaveAttribute("aria-pressed", "true");
   for (const mode of ["Solo practice", "Untimed practice", "Random battle"]) {
     const button = page.getByRole("button", { name: new RegExp("^" + mode) });
     await button.click();

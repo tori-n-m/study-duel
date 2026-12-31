@@ -1823,7 +1823,32 @@ section button:focus-visible {
   font-size: 14px;
   margin-top: 15px;
 }
+.liveHeading button {
+  display: none;
+}
 @media (max-width: 970px) {
+  .liveHeading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .liveHeading h3 {
+    margin: 0;
+  }
+  .liveHeading button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--violet);
+    min-height: 44px;
+  }
+  .ownPace {
+    scroll-margin-top: 12px;
+  }
   .sharedDeck .modes,
   .hostRoom {
     grid-template-columns: 1fr;
