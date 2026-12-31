@@ -66,6 +66,7 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
         : "";
   const [subject, pick] = useState("");
   const [busy, lock] = useState(false);
+  const [notice, tell] = useState("");
   const [error, warn] = useState("");
   const [open, show] = useState(false);
   const entry = useRef<HTMLInputElement>(null);
@@ -90,6 +91,7 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
   async function run(action: string, id?: string, target?: string) {
     if (busy) return;
     lock(true);
+    tell("");
     warn("");
     try {
       const result = await request({
@@ -112,6 +114,15 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
         nextGroup.current = result.groups.find(
           (g) => g.code && g.subject === subject,
         )?.id;
+      if (action === "pin" || action === "unpin") {
+        const group = result.groups.find((g) => g.id === id);
+        if (group)
+          tell(
+            group.pinned
+              ? group.pinned.title + " is now pinned for " + group.subject + "."
+              : "Deck unpinned. Classmates keep their saved copies.",
+          );
+      }
       set(result.groups);
       if (action === "join") edit("");
       if (action === "create") pick("");
@@ -217,6 +228,7 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
           </form>
           {busy && <div role="status">Updating classes…</div>}
           {error && <div role="alert">{error}</div>}
+          <div role="status">{notice}</div>
           {groups?.map((g) => (
             <div key={g.id} className="classGroup">
               <strong>

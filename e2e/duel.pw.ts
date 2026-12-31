@@ -3772,6 +3772,7 @@ test("private classes open a shared subject from Friends on mobile", async ({
   ).toBe(400);
   expect((await preview()).ok()).toBeTruthy();
   await page.getByText("Unpin deck").click();
+  await expect(page.getByText(/Deck unpinned. Classmates/)).toBeVisible();
   await expect(pinnedLink).toHaveCount(0);
   expect((await preview()).status()).toBe(400);
   expect(

@@ -27,7 +27,18 @@ it("keeps class rosters and organizer codes private and invalidates removed memb
   expect(act("b", pin)).toHaveProperty("error");
   const pinned = act("a", pin).groups![0].pinned;
   expect(pinned?.title).toBe("Test");
-  expect(act("b", { action: "list" }).groups![0].pinned).toEqual(pinned);
+  expect(act("a", pin).groups![0].pinned).toEqual(pinned);
+  db.exec("INSERT INTO decks VALUES('second','Other','[]','a')");
+  const second = { ...pin, target: "second" };
+  expect(act("a", second)).toHaveProperty("error");
+  const unpin = { action: "unpin", id, target: pinned?.access };
+  expect(act("a", unpin).groups![0].pinned).toBeUndefined();
+  expect(act("a", unpin).groups![0].pinned).toBeUndefined();
+  const fresh = act("a", second).groups![0].pinned;
+  expect(act("a", unpin)).toHaveProperty("error");
+  expect(act("a", pin)).toHaveProperty("error");
+  expect(act("b", { action: "list" }).groups![0].pinned).toEqual(fresh);
+
   db.exec("UPDATE decks SET title='Edited'");
   expect(act("b", { action: "list" }).groups![0].pinned).toBeUndefined();
   const updated = act("a", { action: "remove", id, target: "b" }).groups![0];

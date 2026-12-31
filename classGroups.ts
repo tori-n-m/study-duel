@@ -114,14 +114,29 @@ export function classGroups(db: DatabaseSync, subjects: Set<string>) {
               .get(target, name)
           )
             return { error: "Choose one of your own decks." };
+          // A delayed retry must never replace another tab's newer selection.
           db.prepare(
-            "INSERT INTO class_decks VALUES(?,?,?) ON CONFLICT(group_id) DO UPDATE SET deck=excluded.deck,access=excluded.access WHERE deck<>excluded.deck",
+            "INSERT INTO class_decks VALUES(?,?,?) ON CONFLICT(group_id) DO NOTHING",
           ).run(id, target, "class-" + token() + token());
+          if (
+            db.prepare("SELECT deck FROM class_decks WHERE group_id=?").get(id)
+              ?.deck !== target
+          )
+            return {
+              error:
+                "Another deck is pinned. Refresh classes before changing it.",
+            };
         }
-        if (action === "unpin")
-          db.prepare(
-            "DELETE FROM class_decks WHERE group_id=? AND access=?",
-          ).run(id, target);
+        if (action === "unpin") {
+          const removed = db
+            .prepare("DELETE FROM class_decks WHERE group_id=? AND access=?")
+            .run(id, target);
+          if (!removed.changes && pinned.get(id))
+            return {
+              error:
+                "The pinned deck has changed. Refresh classes before removing it.",
+            };
+        }
         if (action === "close") {
           db.exec("BEGIN");
           try {
