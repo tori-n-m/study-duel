@@ -3783,6 +3783,14 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await expect(page.getByRole("button", { name: "Join class" })).toHaveCount(0);
   await page.getByText("Clear code", { exact: true }).click();
   await expect(entry).toBeFocused();
+  await entry.fill(code);
+  await entry.press("Enter");
+  await page.getByRole("button", { name: "Go to class" }).click();
+  await expect(page.getByText("Open Physics deck")).toBeFocused();
+  await expect(entry).toHaveValue("");
+  await expect(page.getByRole("button", { name: "Go to class" })).toHaveCount(
+    0,
+  );
   const student = await browser.newPage({
     viewport: { width: 360, height: 740 },
   });

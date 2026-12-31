@@ -106,10 +106,21 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
         return;
       }
       inspect(undefined);
-      if (action === "join" && preview)
+      if (
+        (action === "join" || (action === "list" && preview?.member)) &&
+        preview
+      ) {
         nextGroup.current = result.groups.find(
           (g) => g.owner === preview.owner && g.subject === preview.subject,
         )?.id;
+        if (nextGroup.current) edit("");
+        else {
+          retryCode.current = true;
+          warn(
+            "This class is no longer in your list. Check the code with the organizer.",
+          );
+        }
+      }
       if (action === "create")
         nextGroup.current = result.groups.find(
           (g) => g.code && g.subject === subject,
@@ -124,7 +135,6 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
           );
       }
       set(result.groups);
-      if (action === "join") edit("");
       if (action === "create") pick("");
     } catch (e) {
       inspect(undefined);
@@ -141,7 +151,8 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
         aria-expanded={open}
         onClick={() => {
           show(!open);
-          if (!open) void run("list");
+          if (open) inspect(undefined);
+          else void run("list");
         }}
       >
         Private classes {open ? "−" : "+"}
@@ -182,7 +193,15 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
                   ? "You’re already in this class."
                   : "Your player name will be visible to classmates."}
               </div>
-              {!preview.member && (
+              {preview.member ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run("list")}
+                >
+                  Go to class
+                </button>
+              ) : (
                 <button
                   type="button"
                   disabled={busy}
