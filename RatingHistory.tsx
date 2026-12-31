@@ -65,6 +65,7 @@ type Report = {
     tied?: number;
     entrants?: number;
     roomCode?: string;
+    matchId?: string;
     duel?: number;
     level?: string;
     rivalRating: number;
@@ -142,9 +143,11 @@ export function DuelEstimate({
 }
 export function RatingHistory({
   rating,
+  review,
   refresh,
 }: {
   rating: number;
+  review: (id: string) => void;
   refresh: () => Promise<Report>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -354,6 +357,21 @@ export function RatingHistory({
                               timeStyle: "short",
                             })}
                           </time>
+                          {row.matchId && !row.place && !row.roomCode && (
+                            <button
+                              type="button"
+                              className="block underline font-bold min-h-11 text-left"
+                              aria-label={
+                                "Review duel on " +
+                                row.title +
+                                " against " +
+                                row.rival
+                              }
+                              onClick={() => review(row.matchId!)}
+                            >
+                              Review duel
+                            </button>
+                          )}
                           {row.roomCode && (
                             <a
                               className="block underline font-bold"

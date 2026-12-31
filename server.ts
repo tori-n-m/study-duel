@@ -497,7 +497,7 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
   if (op === "ratings") {
     const history = db
       .prepare(
-        `SELECT a.code AS roomCode,json_extract(a.state,'$.duel') AS duel,coalesce(json_extract(m.state,'$.level'),json_extract(a.state,'$.level')) AS level,coalesce(m.title,json_extract(a.state,'$.title')) AS title,
+        `SELECT m.id AS matchId,a.code AS roomCode,json_extract(a.state,'$.duel') AS duel,coalesce(json_extract(m.state,'$.level'),json_extract(a.state,'$.level')) AS level,coalesce(m.title,json_extract(a.state,'$.title')) AS title,
 ${finishColumns}, r.before, r.after,r.finished,r.rival_rating AS rivalRating,
 CASE WHEN m.host=r.player THEN m.guest ELSE m.host END AS rival,
 json_extract(m.state,'$.rounds.'||r.player||'.score') AS score,

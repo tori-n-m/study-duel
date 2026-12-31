@@ -1568,6 +1568,7 @@ function App() {
                 />
               )}
               <RatingHistory
+                review={go}
                 rating={user.rating}
                 refresh={async () => {
                   const latest = await api("ratings", {

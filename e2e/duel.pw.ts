@@ -48,6 +48,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   );
   await page.getByText("Start ranked duel").click();
   const prompts = await round(page, "Hard");
+  const reviewedURL = page.url();
   await expect(page.getByText("Waiting for your rival")).toBeVisible();
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
@@ -399,7 +400,14 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(formats).toBeFocused();
   await expect(formats).toHaveValue("All formats");
   await expect(ratings.locator(".rankEntry")).toHaveCount(3);
-  await page.keyboard.press("Escape");
+  await ratings
+    .getByRole("button", {
+      name: /Review duel on Our solar system against playertwo/,
+    })
+    .click();
+  await expect(page).toHaveURL(reviewedURL);
+  await expect(page.locator(".roundRecap > ol button")).toHaveCount(7);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await other.close();
 });
 test("imports glossary text, edits a question and practices without rating changes", async ({
