@@ -1,3 +1,4 @@
+import { snapshot } from "./snapshot.ts";
 import { spawn } from "node:child_process";
 import { request } from "node:http";
 import { once } from "node:events";
@@ -9,7 +10,8 @@ import { setTimeout as delay } from "node:timers/promises";
 const dir = mkdtempSync(join(tmpdir(), "study-duel-smoke-"));
 const origin = "https://study.example";
 let child;
-async function start(restored = false) {
+const source = join(dir, "test.sqlite");
+async function start(database = source) {
   child = spawn(
     process.execPath,
     ["--import", "tsx", "server.ts", "--production", "--hosted"],
@@ -17,9 +19,9 @@ async function start(restored = false) {
       env: {
         ...process.env,
         DUEL_CONTAINER: "0",
-        DUEL_REQUIRE_RESTORE: restored ? "1" : "0",
+        DUEL_REQUIRE_RESTORE: database === source ? "0" : "1",
         PUBLIC_ORIGIN: origin,
-        DUEL_DB: join(dir, "test.sqlite"),
+        DUEL_DB: database,
         PORT: "5398",
       },
       stdio: ["ignore", "pipe", "inherit"],
@@ -227,9 +229,21 @@ try {
   await send("/api/phone", { action: "leave", code: guestLobby }, shared);
   await send("/api/phone", { action: "enter", code: pin }, guest);
   await send("/api/arena", { action: "join", code }, shared, {}, 400);
+  // Restore a real snapshot into a separate server. A later source write
+  // must not leak into the restored database.
+  const restored = await snapshot(source, join(dir, "backups"));
+  assert.notEqual(restored, source);
+  const changed = await user("preferences", {
+    ...payload,
+    subject: "Chemistry",
+  });
+  assert.equal(changed.subject, "Chemistry");
   await stop();
-  await start(true);
-  assert.equal((await user("challenge", dailyView)).index, 1);
+  await start(restored);
+  const resumed = await user("challenge", dailyView);
+  // A UTC rollover opens a fresh challenge, even during a cutover.
+  assert.ok([dailyFirst.day, dailyFirst.day + 1].includes(resumed.day));
+  assert.equal(resumed.index, resumed.day === dailyFirst.day ? 1 : 0);
   assert.deepEqual((await user("home")).preferences, preference);
   assert.equal((await user("home")).room.code, code);
   assert.equal((await lookup()).pin, pin);
@@ -272,7 +286,7 @@ try {
   await send("/api/phone", preview, "", {}, 400);
   assert.equal((await phone("view")).prompt, room.prompt);
   console.log(
-    "Hosted smoke passed including restart, session recovery and phone duel.",
+    "Hosted smoke passed including backup restore, session recovery and phone duel.",
   );
 } finally {
   await stop();

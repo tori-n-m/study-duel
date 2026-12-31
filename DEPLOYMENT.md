@@ -1,6 +1,6 @@
 # Study Duel public beta
 
-Use Node 24. Run `npm ci`, `npm run check` and `npm run test:hosted` first. The hosted test creates its own temporary database and simulates the HTTPS proxy on loopback. It registers a test player, joins a phone guest, restarts the process and starts a duel. It never opens a tunnel.
+Use Node 24. Run `npm ci`, `npm run check` and `npm run test:hosted` first. The hosted test creates its own temporary database and simulates the HTTPS proxy on loopback. It registers a test player, joins a phone guest, takes a verified SQLite snapshot, changes the original profile and restarts from the snapshot. It checks the restored profile, session, daily progress and phone lobby before starting a duel. It never opens a tunnel.
 
 ## Free PC hosting
 
