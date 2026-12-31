@@ -95,11 +95,18 @@ export function Community({
       ref={panel}
       onKeyDown={(e) => {
         if (
-          !deck &&
-          e.key === "Escape" &&
-          e.currentTarget.open &&
-          !e.nativeEvent.isComposing
-        ) {
+          deck ||
+          !e.currentTarget.open ||
+          e.nativeEvent.isComposing ||
+          e.altKey ||
+          e.ctrlKey ||
+          e.metaKey ||
+          e.shiftKey ||
+          e.defaultPrevented
+        )
+          return;
+        const fromSearch = e.target === input.current;
+        if (e.key === "Escape") {
           e.preventDefault();
           if (e.target !== input.current) input.current?.focus();
           else if (query || applied || error) {
@@ -108,7 +115,33 @@ export function Community({
             e.currentTarget.open = false;
             e.currentTarget.querySelector("summary")?.focus();
           }
+          return;
         }
+        if (
+          busy ||
+          !entries?.length ||
+          (fromSearch && query.trim() !== applied)
+        )
+          return;
+        const links = Array.from(e.currentTarget.querySelectorAll("a"));
+        const index = links.indexOf(e.target as HTMLAnchorElement);
+        if (!fromSearch && index < 0) return;
+        const end = links.length - 1;
+        const next =
+          e.key === "ArrowDown"
+            ? Math.min(index + 1, end)
+            : e.key === "ArrowUp"
+              ? fromSearch
+                ? end
+                : index - 1
+              : !fromSearch && e.key === "Home"
+                ? 0
+                : !fromSearch && e.key === "End"
+                  ? end
+                  : undefined;
+        if (next === undefined) return;
+        e.preventDefault();
+        (next < 0 ? input.current : links[next])?.focus();
       }}
       className="my-4"
       onToggle={(e) => {
@@ -162,6 +195,8 @@ export function Community({
               value={query}
               placeholder="Search community decks"
               aria-label="Search community decks"
+              enterKeyHint="search"
+              aria-description="After searching, use Down or Up to reach results. Use Home and End within results, or Escape to return."
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
