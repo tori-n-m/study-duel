@@ -1190,6 +1190,13 @@ function App() {
     if (error) alertRef.current?.focus();
   }, [error]);
   const [unconfirmed, checkLobby] = useState(false);
+  const recoveredRoom = useRef("");
+  const resumeRoom = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    if (!recoveredRoom.current || busy) return;
+    if (recoveredRoom.current === home?.room?.code) resumeRoom.current?.focus();
+    recoveredRoom.current = "";
+  }, [home?.room?.code, busy]);
   useEffect(() => {
     if (!unconfirmed || page !== "home" || !user || busy) return;
     const reconnect = () => {
@@ -1241,7 +1248,8 @@ function App() {
     rememberPosition(undefined);
     fromQuick.current = false;
     D(undefined);
-    E("You already have a live game. Resume it below to continue.");
+    recoveredRoom.current = latest.room.code;
+    confirmQuick(undefined);
   }
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
@@ -2348,7 +2356,11 @@ function App() {
             )}
             {unconfirmed && lobbyCheck}
             {home.room && (
-              <a className="resumeKnockout" href={"/?room=" + home.room.code}>
+              <a
+                ref={resumeRoom}
+                className="resumeKnockout"
+                href={"/?room=" + home.room.code}
+              >
                 <Swords />
                 <span>
                   <strong>Resume {home.room.duel ? "duel" : "Knockout"}</strong>

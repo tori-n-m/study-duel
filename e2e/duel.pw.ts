@@ -2382,11 +2382,12 @@ test("casual live duel invites a friend and online mode isolates the game server
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
-  await expect(page.getByRole("alert")).toContainText("Resume it below");
+  await expect(page.getByRole("link", { name: /Resume duel/ })).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveCount(0);
   await expect(checkLobby).toHaveCount(0);
   expect(creations).toBe(1);
   await page.unroute("**/api/arena");
-  await page.getByRole("link", { name: /Resume duel/ }).click();
+  await page.keyboard.press("Enter");
   await page.getByText("Enable online joining").click();
   await expect(page.locator(".phoneInvite output")).toHaveText(/^\d{6}$/);
   const pin = await page.locator(".phoneInvite output").innerText();
