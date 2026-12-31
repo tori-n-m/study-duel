@@ -83,7 +83,11 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     });
     Object.defineProperty(navigator, "share", {
       configurable: true,
-      value: async ({ files }: ShareData) => {
+      value: async ({ files, text }: ShareData) => {
+        if (text) {
+          document.body.dataset.sharedText = text;
+          return;
+        }
         const bitmap = await createImageBitmap(files![0]);
         document.body.dataset.sharedCard = [
           files![0].type,
@@ -231,8 +235,17 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   );
   await other.getByText("Share result card").click();
   await expect(
-    other.getByText(/Download the card to share it manually/),
+    other.getByText(/download the card to share it manually/i),
   ).toBeVisible();
+  await expect(other.locator("body")).not.toHaveAttribute(
+    "data-shared-text",
+    /.+/,
+  );
+  await other.getByRole("button", { name: "Share result text" }).click();
+  await expect(other.locator("body")).toHaveAttribute(
+    "data-shared-text",
+    copied,
+  );
   const card = await other.locator("body").getAttribute("data-card");
   expect(card).toContain("You");
   expect(card).toContain("Opponent");

@@ -40,14 +40,24 @@ export function ResultDownload({
     }
   }, [preview, player, card]);
   const summary = resultText(player, card);
+  const [textOnly, setTextOnly] = useState(
+    typeof navigator.canShare !== "function",
+  );
   async function share() {
     lock(true);
     tell("");
     try {
-      await shareResult(player, card);
+      if (textOnly) await navigator.share({ text: summary });
+      else await shareResult(player, card);
     } catch (error) {
-      if ((error as Error).name !== "AbortError")
-        tell("Sharing unavailable. Download the card to share it manually.");
+      if ((error as Error)?.name === "AbortError") return;
+      if (textOnly) tell("Sharing unavailable. Use Copy result text instead.");
+      else {
+        setTextOnly(true);
+        tell(
+          "Image sharing unavailable. Share the text instead or download the card to share it manually.",
+        );
+      }
     } finally {
       lock(false);
     }
@@ -70,17 +80,17 @@ export function ResultDownload({
       >
         <Download size={18} aria-hidden="true" /> Download result card
       </button>
-      {typeof navigator.share === "function" &&
-        typeof navigator.canShare === "function" && (
-          <button
-            type="button"
-            className="localLink min-h-11"
-            disabled={sharing}
-            onClick={share}
-          >
-            <Share2 size={18} aria-hidden="true" /> Share result card
-          </button>
-        )}
+      {typeof navigator.share === "function" && (
+        <button
+          type="button"
+          className="localLink min-h-11"
+          disabled={sharing}
+          onClick={share}
+        >
+          <Share2 size={18} aria-hidden="true" />{" "}
+          {textOnly ? "Share result text" : "Share result card"}
+        </button>
+      )}
       <button
         type="button"
         className="localLink min-h-11"
