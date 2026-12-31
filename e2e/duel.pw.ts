@@ -3652,6 +3652,7 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
     else await challenge.locator(".choice").first().click();
   }
   await expect(challenge.getByText("#1 · You")).toBeVisible();
+  await expect(challenge.getByText(/Day 1 complete/)).toBeVisible();
   await challenge.getByText("Review answers").click();
   await expect(challenge.locator("details strong")).toHaveCount(7);
   const score = await heading.innerText();

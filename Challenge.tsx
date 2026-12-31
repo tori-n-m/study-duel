@@ -8,6 +8,7 @@ type State = {
   prompt: string;
   choices: string[];
   score?: number;
+  streak?: number;
   items?: ReviewItem[];
   standings?: { name: string; place: number; score: number }[];
 };
@@ -112,6 +113,14 @@ export function Challenge({
         </p>
       ) : round.items ? (
         <>
+          {round.streak && (
+            <p className="mb-3">
+              {round.streak === 1
+                ? "Day 1 complete. Play tomorrow to build your streak."
+                : round.streak +
+                  " days in a row! Keep your streak going tomorrow."}
+            </p>
+          )}
           <h3>Friends today</h3>
           {round.standings?.map((r) => (
             <div className="subjectStat" key={r.name}>

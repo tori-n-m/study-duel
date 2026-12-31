@@ -35,6 +35,7 @@ it("locks picks across tabs, keeps answers private and ranks completed friends o
   }
   expect(game("a", view, 1)).toMatchObject({
     score: 7,
+    streak: 1,
     standings: [
       { name: "a", place: 1 },
       { name: "b", place: 1 },
@@ -42,5 +43,15 @@ it("locks picks across tabs, keeps answers private and ranks completed friends o
   });
   expect(game("a", answer, 86400000)).toHaveProperty("error");
   expect(game("a", view, 86400000)).toMatchObject({ day: 1, index: 0 });
+  const restarted = dailyChallenge(db, pools);
+  for (const day of [1, 2, 3, 4, 6]) {
+    const now = day * 86400000;
+    for (let index = 0; index < (day === 2 ? 6 : 7); index++) {
+      restarted("a", { ...answer, day, index }, now);
+    }
+    const result = restarted("a", view, now);
+    if (day === 2) expect(result).not.toHaveProperty("streak");
+    else expect(result.streak).toBe(day === 1 || day === 4 ? 2 : 1);
+  }
   db.close();
 });

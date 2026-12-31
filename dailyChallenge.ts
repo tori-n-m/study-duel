@@ -70,6 +70,16 @@ export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
       const { prompt, choices } = cards[index];
       return { day, index, prompt, choices };
     }
+    // Walk the existing (day, player) key only until the first incomplete day.
+    const streak = db
+      .prepare(
+        `WITH RECURSIVE run(day) AS (
+        SELECT ? UNION ALL
+        SELECT e.day FROM run JOIN challenge_entries e ON e.day=run.day-1
+        WHERE e.player=? AND json_array_length(e.picks)=7
+      ) SELECT count(*) AS days FROM run`,
+      )
+      .get(day, name);
     const standings = db
       .prepare(
         `WITH peers(name) AS (
@@ -86,6 +96,7 @@ export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
       index,
       score: Number(entry!.score),
       standings,
+      streak: Number(streak!.days),
       items: cards.map((c, i) => ({
         number: i + 1,
         prompt: c.prompt,
