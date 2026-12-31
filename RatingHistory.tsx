@@ -28,15 +28,18 @@ export function useHistorySubject(
       ))}
     </select>
   );
-  const clearFilters = (resetFormat: () => void) =>
-    subject && (
+  const clearFilters = (
+    resetFormat: () => void,
+    activeFormat?: React.RefObject<HTMLElement | null>,
+  ) =>
+    (subject || activeFormat) && (
       <button
         type="button"
         className="block py-3 font-bold underline"
         onClick={() => {
           choose("");
           resetFormat();
-          subjectSelect.current?.focus();
+          (subject ? subjectSelect : activeFormat)?.current?.focus();
         }}
       >
         Clear history filters
@@ -139,6 +142,7 @@ export function RatingHistory({
   const dialog = useRef<HTMLDialogElement>(null);
   const [report, set] = useState<Report>();
   const [error, fail] = useState(false);
+  const formatSelect = useRef<HTMLSelectElement>(null);
   const [format, chooseFormat] = useState("All formats");
   const history = report?.history ?? [];
   const category = (row: Report["history"][number]) =>
@@ -231,6 +235,7 @@ export function RatingHistory({
                 <>
                   {formats.length > 1 && (
                     <select
+                      ref={formatSelect}
                       aria-label="Filter competitive results"
                       className="w-full rounded-lg border p-3 mb-2 font-bold"
                       value={format}
@@ -242,7 +247,10 @@ export function RatingHistory({
                     </select>
                   )}
                   {picker}
-                  {clearFilters(() => chooseFormat("All formats"))}
+                  {clearFilters(
+                    () => chooseFormat("All formats"),
+                    format !== "All formats" ? formatSelect : undefined,
+                  )}
                   <small role="status">
                     {!shown.length && "No games match both filters. "}
                     {shown.length} of the last {history.length}{" "}

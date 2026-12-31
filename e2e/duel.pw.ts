@@ -344,7 +344,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(ratings.getByRole("status")).toContainText("+10 Elo");
   await formats.selectOption("On-demand duels");
   await expect(ratings.locator(".rankEntry")).toContainText("playertwo");
-  await formats.selectOption("All formats");
+  await ratings.getByRole("button", { name: "Clear history filters" }).click();
+  await expect(formats).toBeFocused();
+  await expect(formats).toHaveValue("All formats");
   await expect(ratings.locator(".rankEntry")).toHaveCount(3);
   await page.keyboard.press("Escape");
   await other.close();
@@ -3181,7 +3183,11 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     await expect(career.locator("dd")).toHaveText(["18", "0"]);
     await expect(history.locator("summary")).toContainText("+4 Elo");
   }
-  await history.getByRole("button", { name: "All" }).click();
+  await history.getByRole("button", { name: "Clear history filters" }).click();
+  await expect(history.getByRole("button", { name: "All" })).toBeFocused();
+  await expect(
+    history.getByRole("button", { name: "Clear history filters" }),
+  ).toBeHidden();
   await expect(history.locator("li")).toHaveCount(2);
   await history
     .getByLabel("Filter results by subject")

@@ -284,6 +284,7 @@ export function PhoneJoin() {
       );
     }
   }
+  const allFormats = useRef<HTMLButtonElement>(null);
   const [format, filterHistory] = useState("All");
   const recent = profile.history ?? [];
   const mixed = recent.some((g) => g.duel) && recent.some((g) => !g.duel);
@@ -619,6 +620,7 @@ export function PhoneJoin() {
                     <button
                       type="button"
                       key={label}
+                      ref={label === "All" ? allFormats : undefined}
                       aria-pressed={format === label}
                       onClick={() => filterHistory(label)}
                     >
@@ -628,7 +630,10 @@ export function PhoneJoin() {
                 </div>
               )}
               {picker}
-              {clearFilters(() => filterHistory("All"))}
+              {clearFilters(
+                () => filterHistory("All"),
+                mixed && format !== "All" ? allFormats : undefined,
+              )}
               <small role="status">
                 {!visibleGames.length && "No games match both filters. "}
                 {visibleGames.length} of {recent.length} recent{" "}
