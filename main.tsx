@@ -1,3 +1,4 @@
+import { Community } from "./CommunityLibrary";
 import { Challenge } from "./Challenge";
 import { PlayerProfile } from "./PlayerProfile";
 import type { Preferences, SubjectRating } from "./preferences";
@@ -111,7 +112,8 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "classes" ||
+      (op === "community" ||
+        op === "classes" ||
         op === "previewShare" ||
         op === "copyShare" ||
         op === "preferences" ||
@@ -2059,6 +2061,13 @@ function App() {
             {user && selected.subject === "My notes" && (
               <>
                 <ShareDeck key={selected.id} deck={selected} />
+                <Community
+                  key={"community" + selected.id}
+                  deck={selected.id}
+                  request={(body) =>
+                    api("community", { ...body, expectedName: user.name })
+                  }
+                />
                 <QuestionStats
                   key={"stats" + selected.id}
                   id={selected.id}
@@ -2197,6 +2206,13 @@ function App() {
                 P(user ? "create" : "login");
               }}
             />
+            {user && (
+              <Community
+                request={(body) =>
+                  api("community", { ...body, expectedName: user.name })
+                }
+              />
+            )}
             {!!home.matches.length && (
               <>
                 <h2 tabIndex={-1} ref={roundsHeading}>

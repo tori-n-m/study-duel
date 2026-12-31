@@ -1,3 +1,4 @@
+import { communityLibrary, publishedDeck } from "./community";
 import { classGroups } from "./classGroups";
 import { dailyChallenge } from "./dailyChallenge";
 import { seasons, friendSeason } from "./seasons";
@@ -250,6 +251,7 @@ const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
 const social = friends(db);
+const community = communityLibrary(db);
 const classes = classGroups(db, new Set(sizes.keys()));
 const challenge = dailyChallenge(db, mediumCards);
 // Count a player once across modes. A lobby seat alone is not participation.
@@ -291,6 +293,7 @@ app.post("/api/:op", async (req, res) => {
       "logout",
       "friends",
       "classes",
+      "community",
       "arena",
       "enablePhones",
       "ratings",
@@ -422,6 +425,12 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
     );
     return res.json({ avatar, subject });
   }
+  if (op === "community") {
+    if (b.expectedName !== name)
+      return fail("Reload your profile before continuing.");
+    const result = community(name, b);
+    return result.error ? fail(result.error) : res.json(result);
+  }
   if (op === "classes") {
     if (b.expectedName !== name)
       return fail("Reload your profile before continuing.");
@@ -511,16 +520,18 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
   }
   if (op === "previewShare" || op === "copyShare") {
     const source =
-      typeof b.token === "string" && b.token.startsWith("class-")
-        ? get(
-            "SELECT d.title,d.cards FROM class_decks c JOIN group_members m ON m.group_id=c.group_id JOIN decks d ON d.id=c.deck WHERE c.access=? AND m.player=?",
-            b.token,
-            name,
-          )
-        : get(
-            "SELECT title,cards FROM decks JOIN shares ON shares.deck=decks.id WHERE shares.token=?",
-            b.token,
-          );
+      typeof b.token === "string" && b.token.startsWith("public-")
+        ? publishedDeck(db, b.token.slice(7))
+        : typeof b.token === "string" && b.token.startsWith("class-")
+          ? get(
+              "SELECT d.title,d.cards FROM class_decks c JOIN group_members m ON m.group_id=c.group_id JOIN decks d ON d.id=c.deck WHERE c.access=? AND m.player=?",
+              b.token,
+              name,
+            )
+          : get(
+              "SELECT title,cards FROM decks JOIN shares ON shares.deck=decks.id WHERE shares.token=?",
+              b.token,
+            );
     if (!source) return fail("This link has expired or was revoked.");
     // A lost response or a second tab must not duplicate an unchanged copy.
     const existing = get(
@@ -654,13 +665,11 @@ FROM ratings r LEFT JOIN matches m ON m.id=r.match_id LEFT JOIN rooms a ON a.cod
         (subject) => !Array.isArray(b.pins) || !b.pins.includes(subject),
       )
     )
-      return res
-        .status(400)
-        .json({
-          error:
-            "This deck was shared while you were editing. Review sharing before saving.",
-          sharingChanged: { linked, pins },
-        });
+      return res.status(400).json({
+        error:
+          "This deck was shared while you were editing. Review sharing before saving.",
+        sharingChanged: { linked, pins },
+      });
     run(
       "UPDATE decks SET title=?,cards=? WHERE id=? AND owner=?",
       title,

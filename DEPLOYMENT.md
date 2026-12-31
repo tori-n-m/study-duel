@@ -34,3 +34,18 @@ The hosted service accepts open registration and plain TXT, CSV and TSV glossary
 The server creates the player_preferences and subject_ratings tables in the existing game database on startup. Include both in backups and restore checks. After an upgrade, check that a synthetic player can save an avatar and Quick play subject, sign out from the profile, then sign back in and see both choices.
 
 Subject Elo starts at 1,000 for each built-in subject. The server records new competitive results alongside overall Elo in the same transaction. It leaves earlier results alone. A rollback to a build without subject ratings will leave a gap in subject history for games completed on that build. Overall Elo continues to determine matchmaking and divisions.
+
+## Community review
+
+The Community decks section below the signed-in library shows up to 50 recently submitted, approved decks. Players must explicitly submit their own deck under Community publishing. Sharing a link or pinning a class deck does not submit it.
+
+Review runs locally with database access. Set DUEL_DB to the absolute path of the intended database for the operator process. Use the following commands from the project directory, replacing REVISION with the submission identifier.
+
+```sh
+node --import tsx moderate.ts list
+node --import tsx moderate.ts review REVISION
+node --import tsx moderate.ts approve REVISION
+node --import tsx moderate.ts decline REVISION
+```
+
+Inspect every prompt, choice, answer and explanation before approval. Decline material with private information, inappropriate content, inaccurate answers or unclear sharing rights. Treat submitted content as untrusted text. Keep review output private. Declining an approved revision removes it from circulation immediately. Edits and withdrawals also invalidate community previews and copies going forward. Independent copies and separate share links are unaffected by withdrawal.
