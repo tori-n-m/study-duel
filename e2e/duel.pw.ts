@@ -4114,21 +4114,46 @@ test("a guest can explore any subject from the completed warm-up", async ({
   page,
 }) => {
   await page.goto("/");
+  const warmup = page.waitForResponse("**/api/warmup");
   await page.getByRole("button", { name: /Daily warm-up/ }).click();
   const panel = page.getByRole("region", { name: "Answer practice" });
-  const prompts = [];
+  const cards: { subject: string; answer: string; choices: string[] }[] =
+    await (await warmup).json();
   for (let i = 0; i < 7; i++) {
-    prompts.push(await panel.getByRole("heading").innerText());
-    await panel.locator(".choice").first().click();
+    const card = cards[i];
+    await expect(panel.getByRole("heading")).toContainText(card.subject);
+    const pick =
+      i === 2 || i === 5
+        ? card.choices.find((choice) => choice !== card.answer)!
+        : card.answer;
+    await panel.getByRole("button", { name: pick, exact: true }).click();
     await panel
       .getByText(i === 6 ? "Finish practice" : "Next practice question")
       .click();
   }
   const picker = panel.getByLabel("Explore a warm-up subject");
-  const subjects = (await picker.locator("option").allTextContents()).slice(1);
-  subjects.forEach((subject, i) => expect(prompts[i]).toContain(subject));
-  await picker.selectOption(subjects[2]);
-  await expect(page.locator(".deckBanner small")).toHaveText(subjects[2]);
+  const remaining = picker.locator(
+    'optgroup[label="Still to practice"] option',
+  );
+  await expect(remaining).toHaveText([cards[2].subject, cards[5].subject]);
+  await panel.getByText("Retry remaining (2)").click();
+  await panel
+    .getByRole("button", { name: cards[2].answer, exact: true })
+    .click();
+  await panel.getByText("Next practice question").click();
+  await panel
+    .getByRole("button", {
+      name: cards[5].choices.find((c) => c !== cards[5].answer)!,
+      exact: true,
+    })
+    .click();
+  await panel.getByText("Finish practice").click();
+  await expect(remaining).toHaveText([cards[5].subject]);
+  await expect(picker.locator('optgroup[label="Solved"] option')).toHaveCount(
+    6,
+  );
+  await picker.selectOption(cards[5].subject);
+  await expect(page.locator(".deckBanner small")).toHaveText(cards[5].subject);
   await expect(
     page.getByRole("button", { name: "Untimed practice" }),
   ).toBeVisible();

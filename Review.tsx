@@ -365,6 +365,15 @@ export function Retry({
   const [missed, addMiss] = useState<ReviewItem[]>([]);
   const [total] = useState(items.length);
   const [attempt, setAttempt] = useState(1);
+  const solvedSubjects =
+    daily && index === batch.length
+      ? items.filter((item) => !missed.some((m) => m.number === item.number))
+      : [];
+  const subjectOption = (item: ReviewItem) => (
+    <option key={item.number} value={item.subject}>
+      {item.subject}
+    </option>
+  );
   const score = batch.length - missed.length;
   const solved =
     total - batch.length + index + Number(pick !== undefined) - missed.length;
@@ -521,11 +530,20 @@ export function Retry({
           <option disabled value="">
             Explore a warm-up subject…
           </option>
-          {items.map((item) => (
-            <option key={item.number} value={item.subject}>
-              {item.subject}
-            </option>
-          ))}
+          {missed.length ? (
+            <>
+              <optgroup label="Still to practice">
+                {missed.map(subjectOption)}
+              </optgroup>
+              {solvedSubjects.length > 0 && (
+                <optgroup label="Solved">
+                  {solvedSubjects.map(subjectOption)}
+                </optgroup>
+              )}
+            </>
+          ) : (
+            items.map(subjectOption)
+          )}
         </select>
       )}
       {challenge &&
