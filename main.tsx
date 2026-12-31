@@ -770,6 +770,53 @@ function DeckSample({ cards }: { cards: Card[] }) {
     </details>
   );
 }
+function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
+  const [visible, reveal] = useState(false);
+  useEffect(() => {
+    reveal(false);
+  }, [signup, busy]);
+  useEffect(() => {
+    if (!visible) return;
+    function hide() {
+      if (document.hidden) reveal(false);
+    }
+    document.addEventListener("visibilitychange", hide);
+    return () => document.removeEventListener("visibilitychange", hide);
+  }, [visible]);
+  return (
+    <>
+      <label htmlFor="playerPassword">Password</label>
+      <div className="flex items-center gap-2">
+        <input
+          className="min-w-0"
+          id="playerPassword"
+          required
+          maxLength={128}
+          name="password"
+          type={visible && !busy ? "text" : "password"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          minLength={8}
+          placeholder="Password · 8+ characters"
+          aria-label="Password"
+          autoComplete={signup ? "new-password" : "current-password"}
+        />
+
+        <button
+          type="button"
+          aria-controls="playerPassword"
+          disabled={busy}
+          className="min-h-11 min-w-12 items-center font-bold"
+          onClick={() => reveal(!visible)}
+        >
+          {visible ? "Hide" : "Show"}
+          <span className="sr-only"> password</span>
+        </button>
+      </div>
+    </>
+  );
+}
 function App() {
   const [challenge, openChallenge] = useState(false);
   const [daily, showDaily] = useState<ReviewItem[]>();
@@ -1317,18 +1364,7 @@ function App() {
       <div className="text-sm text-gray-600 mb-2" id="nameRules">
         Use 3 to 20 letters, numbers or underscores.
       </div>
-      <label htmlFor="playerPassword">Password</label>
-      <input
-        id="playerPassword"
-        required
-        maxLength={128}
-        name="password"
-        type="password"
-        minLength={8}
-        placeholder="Password · 8+ characters"
-        aria-label="Password"
-        autoComplete={signup ? "new-password" : "current-password"}
-      />
+      <PlayerPassword signup={signup} busy={busy} />
       <button className="primary" disabled={busy}>
         {signup ? "Create account" : "Sign in"} <ArrowRight />
       </button>

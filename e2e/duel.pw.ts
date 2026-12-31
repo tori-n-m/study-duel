@@ -4040,6 +4040,17 @@ test("beginners can back out of account setup without losing deck choices or sta
   await expect(login).toBeFocused();
   await login.click();
   await page.getByText("Create an account").click();
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("synthetic-only");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await page.getByRole("button", { name: "Hide password" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await page.getByText("Already playing? Sign in").click();
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toHaveValue("synthetic-only");
+  await page.getByText("Create an account").click();
   await register(page, "cancelnewdeck");
   await expect(page.getByLabel("Duel subject")).toBeVisible();
   await expect(page.getByLabel("Deck title")).toHaveCount(0);
