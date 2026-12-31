@@ -1,3 +1,4 @@
+import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 import type { ReviewItem } from "./Review";
 type State = {
@@ -21,10 +22,13 @@ export function Challenge({
   const [round, set] = useState<State>();
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
+  const sync = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    heading.current?.focus();
-  }, [round]);
+    if (busy) return;
+    if (error) sync.current?.focus();
+    else heading.current?.focus();
+  }, [round, error, busy]);
   async function load(choice?: number) {
     if (busy) return;
     lock(true);
@@ -49,9 +53,22 @@ export function Challenge({
     }
   }
   return (
-    <section aria-label="Daily challenge">
+    <section
+      aria-label="Daily challenge"
+      onKeyDown={(e) => {
+        if (!round || round.items || busy || error) return;
+        const i = answerKey(e, round.choices.length);
+        if (i !== undefined) void load(i);
+      }}
+    >
       <small>Daily challenge · No Elo change</small>
-      <h2 ref={heading} tabIndex={-1}>
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        aria-describedby={
+          round && !round.items ? "challengePrompt challengeKeys" : undefined
+        }
+      >
         {!round
           ? "Challenge your friends"
           : round.items
@@ -93,11 +110,13 @@ export function Challenge({
         </>
       ) : (
         <>
-          <h3>{round.prompt}</h3>
+          <h3 id="challengePrompt">{round.prompt}</h3>
+          <small id="challengeKeys">Choose with A–D or 1–4</small>
           {round.choices.map((c, i) => (
             <button
               key={i}
               disabled={busy || !!error}
+              aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
               className="choice"
               onClick={() => load(i)}
             >
@@ -107,9 +126,15 @@ export function Challenge({
           ))}
         </>
       )}
+      {busy && <p role="status">Syncing progress…</p>}
       {error && <p role="alert">{error}</p>}
       {(!round || error || round.items) && (
-        <button disabled={busy} className="primary" onClick={() => load()}>
+        <button
+          ref={sync}
+          disabled={busy}
+          className="primary"
+          onClick={() => load()}
+        >
           {error
             ? "Sync progress"
             : round

@@ -3539,11 +3539,21 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
     },
     { times: 1 },
   );
-  await challenge.locator(".choice").first().click();
-  await challenge.getByText("Sync progress").click();
+  const heading = challenge.getByRole("heading", { level: 2 });
+  await expect(heading).toBeFocused();
+  await expect(heading).toHaveAccessibleDescription(/Choose with A–D or 1–4/);
+  await expect(challenge.locator(".choice").first()).toHaveAttribute(
+    "aria-keyshortcuts",
+    "A 1",
+  );
+  await page.keyboard.press("a");
+  await expect(challenge.getByText("Sync progress")).toBeFocused();
+  await page.keyboard.press("Enter");
   for (let n = 2; n <= 7; n++) {
     await expect(challenge.getByText("Question " + n + " of 7")).toBeVisible();
-    await challenge.locator(".choice").first().click();
+    await expect(heading).toBeFocused();
+    if (n === 2) await page.keyboard.press("1");
+    else await challenge.locator(".choice").first().click();
   }
   await expect(challenge.getByText("#1 · You")).toBeVisible();
   await challenge.getByText("Review answers").click();
