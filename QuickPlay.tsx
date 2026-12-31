@@ -6,6 +6,7 @@ export function QuickPlay<
   decks,
   busy,
   last,
+  remember,
   live,
   more,
   warmup,
@@ -15,6 +16,7 @@ export function QuickPlay<
   decks: T[];
   busy: boolean;
   last: string;
+  remember: (id: string) => void;
   live: (deck: T, host: boolean) => void;
   more: (deck: T) => void;
   warmup: () => void;
@@ -57,7 +59,10 @@ export function QuickPlay<
             aria-label="Duel subject"
             disabled={busy}
             value={current.id}
-            onChange={(e) => pick(e.target.value)}
+            onChange={(e) => {
+              pick(e.target.value);
+              remember(e.target.value);
+            }}
           >
             {options.map((d) => (
               <option value={d.id} key={d.id}>
@@ -66,16 +71,25 @@ export function QuickPlay<
             ))}
           </select>
           <div className="quickActions">
-            <button disabled={busy} onClick={() => live(current, false)}>
+            <button
+              id="quickRival"
+              disabled={busy}
+              onClick={() => live(current, false)}
+            >
               <Swords size={19} aria-hidden />
               Find a rival
             </button>
-            <button disabled={busy} onClick={() => live(current, true)}>
+            <button
+              id="quickFriend"
+              disabled={busy}
+              onClick={() => live(current, true)}
+            >
               <Users size={19} aria-hidden />
               Play a friend
             </button>
           </div>
           <button
+            id="quickMore"
             className="quickMore"
             disabled={busy}
             onClick={() => more(current)}

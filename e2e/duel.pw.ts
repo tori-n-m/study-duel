@@ -3512,6 +3512,21 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(
     page.getByRole("button", { name: "Play a friend" }),
   ).toBeInViewport();
+  const subject = page.getByLabel("Duel subject");
+  await subject.selectOption("Physics");
+  const more = page.getByRole("button", {
+    name: "Ranked, Knockout & practice",
+  });
+  await more.click();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(more).toBeFocused();
+  await expect(subject).toHaveValue("Physics");
+  await page.getByRole("button", { name: "Find a rival" }).click();
+  await page.getByText("Back to play").click();
+  await expect(
+    page.getByRole("button", { name: "Find a rival" }),
+  ).toBeFocused();
+  await expect(subject).toHaveValue("Physics");
   await daily.click();
   const panel = page.getByRole("region", { name: "Answer practice" });
   for (let i = 1; i <= 7; i++) {
@@ -3526,6 +3541,7 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(panel.getByRole("heading")).toContainText("Practice complete");
   await panel.getByText("Back to play").click();
   await expect(daily).toBeFocused();
+  await expect(subject).toHaveValue("Physics");
   await page.getByLabel("Duel subject").selectOption("Chemistry");
   await page.getByRole("button", { name: "Play a friend" }).click();
   await register(page, "quickstudy");

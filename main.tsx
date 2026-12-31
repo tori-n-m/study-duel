@@ -733,6 +733,12 @@ function DeckSample({ cards }: { cards: Card[] }) {
 function App() {
   const [challenge, openChallenge] = useState(false);
   const [daily, showDaily] = useState<ReviewItem[]>();
+  // Keep a temporary selection through warm-ups and deck setup. A new
+  // account or a changed profile default takes precedence on the next mount.
+  const quickChoice = useRef<
+    { id: string; player?: string; preferred?: string } | undefined
+  >(undefined);
+  const fromQuick = useRef(false);
   const [quick, confirmQuick] = useState<{ deck: Listing; host: boolean }>();
   const [unfinishedOnly, filterRounds] = useState(false);
   const roundsHeading = useRef<HTMLHeadingElement>(null);
@@ -1099,6 +1105,7 @@ function App() {
       );
     H(latest);
     rememberPosition(undefined);
+    fromQuick.current = false;
     D(undefined);
     E("You already have a live game. Resume it below to continue.");
   }
@@ -1262,15 +1269,7 @@ function App() {
         {signup ? "Already playing? Sign in" : "Create an account"}
       </button>
       {quick && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            confirmQuick(undefined);
-            P("home");
-            E("");
-          }}
-        >
+        <button type="button" disabled={busy} onClick={cancelQuick}>
           Back to play
         </button>
       )}
@@ -1299,6 +1298,13 @@ function App() {
         await recoverLobby(error);
       }
     });
+  }
+  function cancelQuick() {
+    const button = quick?.host ? "quickFriend" : "quickRival";
+    confirmQuick(undefined);
+    P("home");
+    E("");
+    requestAnimationFrame(() => document.getElementById(button)?.focus());
   }
   function quickDuel(deck: Listing, host: boolean) {
     if (!user) {
@@ -1844,7 +1850,7 @@ function App() {
             <button
               className="block min-h-11"
               disabled={busy}
-              onClick={() => confirmQuick(undefined)}
+              onClick={cancelQuick}
             >
               Back to play
             </button>
@@ -1854,7 +1860,18 @@ function App() {
             className={selected.levels ? "deckPanel sharedDeck" : "deckPanel"}
           >
             <div className="flex flex-wrap justify-between items-baseline">
-              <button className="backLink" onClick={() => D(undefined)}>
+              <button
+                className="backLink"
+                onClick={() => {
+                  D(undefined);
+                  if (fromQuick.current) {
+                    fromQuick.current = false;
+                    requestAnimationFrame(() =>
+                      document.getElementById("quickMore")?.focus(),
+                    );
+                  }
+                }}
+              >
                 <ArrowLeft size={17} />
                 Deck library
               </button>
@@ -2166,16 +2183,27 @@ function App() {
                   busy={busy}
                   signedIn={!!user}
                   available={!home.room && !unconfirmed}
+                  remember={(id) => {
+                    quickChoice.current = {
+                      id,
+                      player: user?.name,
+                      preferred: home.preferences?.subject,
+                    };
+                  }}
                   last={
-                    home.preferences?.subject ||
-                    (home.decks.find(
-                      (d) =>
-                        d.levels &&
-                        d.title ===
-                          (home.matches[0]?.title ?? home.latest?.title),
-                    )?.id ??
-                      favorites[0] ??
-                      "")
+                    quickChoice.current &&
+                    quickChoice.current.player === user?.name &&
+                    quickChoice.current.preferred === home.preferences?.subject
+                      ? quickChoice.current.id
+                      : home.preferences?.subject ||
+                        (home.decks.find(
+                          (d) =>
+                            d.levels &&
+                            d.title ===
+                              (home.matches[0]?.title ?? home.latest?.title),
+                        )?.id ??
+                          favorites[0] ??
+                          "")
                   }
                   warmup={() =>
                     run(async () => {
@@ -2190,6 +2218,7 @@ function App() {
                   }
                   live={quickDuel}
                   more={(deck) => {
+                    fromQuick.current = true;
                     rememberPosition(undefined);
                     D(deck);
                   }}
