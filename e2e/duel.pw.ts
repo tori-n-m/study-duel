@@ -3738,6 +3738,9 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await page.getByText("Start challenge").click();
   const challenge = page.getByRole("region", { name: "Daily challenge" });
   await expect(challenge.getByText("Question 1 of 7")).toBeVisible();
+  const topic =
+    (await challenge.locator("#challengePrompt small").textContent()) ?? "";
+  expect(topic.length).toBeGreaterThan(0);
   await page.route(
     "**/api/challenge",
     async (route) => {
@@ -3791,6 +3794,9 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await expect(challenge.getByText(/Day 1 complete/)).toBeVisible();
   await challenge.getByText("Review answers").click();
   await expect(challenge.locator("details strong")).toHaveCount(7);
+  await expect(challenge.locator("details strong").first()).toContainText(
+    topic,
+  );
   const score = await heading.innerText();
   const misses = 7 - Number(score[0]);
   await expect(challenge.getByText(/^Correct answer ·/)).toHaveCount(7);

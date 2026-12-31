@@ -14,7 +14,10 @@ const input = z.discriminatedUnion("action", [
 
 // Separate from the answer-inclusive guest warm-up. Freeze one shared set per
 // UTC day, even if the server restarts or the built-in banks are updated.
-export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
+export function dailyChallenge(
+  db: DatabaseSync,
+  pools: { subject: string; cards: Card[] }[],
+) {
   db.exec(`CREATE TABLE IF NOT EXISTS challenge_days(day INTEGER PRIMARY KEY, cards TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS challenge_entries(day INTEGER,player TEXT,picks TEXT NOT NULL,score INTEGER NOT NULL,PRIMARY KEY(day,player));`);
   return (name: string, body: unknown, now: number) => {
@@ -28,9 +31,12 @@ export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
     const read = db.prepare("SELECT cards FROM challenge_days WHERE day=?");
     let row = read.get(day);
     if (!row) {
-      const selected = shuffle(pools.filter((p) => p.length))
+      const selected = shuffle(pools.filter((p) => p.cards.length))
         .slice(0, 7)
-        .map((pool) => shuffleChoices(shuffle(pool)[0]));
+        .map(({ subject, cards }) => ({
+          ...shuffleChoices(shuffle(cards)[0]),
+          subject,
+        }));
       if (selected.length !== 7)
         return { error: "Daily challenge unavailable." };
       db.prepare("INSERT OR IGNORE INTO challenge_days VALUES(?,?)").run(
@@ -39,7 +45,10 @@ export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
       );
       row = read.get(day);
     }
-    const cards: Card[] = JSON.parse(String(row!.cards));
+    // Older frozen rounds remain playable without subject labels.
+    const cards: (Card & { subject?: string })[] = JSON.parse(
+      String(row!.cards),
+    );
     const state = () =>
       db
         .prepare(
@@ -67,8 +76,8 @@ export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
     }
     const index = picks.length;
     if (index < 7) {
-      const { prompt, choices } = cards[index];
-      return { day, index, prompt, choices };
+      const { prompt, choices, subject } = cards[index];
+      return { day, index, prompt, choices, subject };
     }
     // Walk the existing (day, player) key only until the first incomplete day.
     const streak = db
@@ -99,6 +108,7 @@ export function dailyChallenge(db: DatabaseSync, pools: Card[][]) {
       streak: Number(streak!.days),
       items: cards.map((c, i) => ({
         number: i + 1,
+        subject: c.subject,
         prompt: c.prompt,
         choices: c.choices,
         answer: c.choices[c.answer],

@@ -5,6 +5,7 @@ import { Retry, type ReviewItem } from "./Review";
 type State = {
   day: number;
   index: number;
+  subject?: string;
   prompt: string;
   choices: string[];
   score?: number;
@@ -186,7 +187,8 @@ export function Challenge({
             {(missedOnly ? missed : round.items).map((q) => (
               <div key={q.number} className="border-t py-3">
                 <strong>
-                  {q.number}. {q.prompt}
+                  {q.number}. {q.subject && q.subject + " · "}
+                  {q.prompt}
                 </strong>
                 <div>{q.correct ? "Correct" : "Your pick · " + q.selected}</div>
                 <div className="text-emerald-800 font-bold">
@@ -201,7 +203,12 @@ export function Challenge({
       ) : (
         <>
           {notice && <p role="status">{notice}</p>}
-          <h3 id="challengePrompt">{round.prompt}</h3>
+          <h3 id="challengePrompt">
+            {round.subject && (
+              <small className="block text-sm font-bold">{round.subject}</small>
+            )}
+            {round.prompt}
+          </h3>
           <small id="challengeKeys">Choose with A–D or 1–4</small>
           {round.choices.map((c, i) => (
             <button

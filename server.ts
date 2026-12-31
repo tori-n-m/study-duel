@@ -119,7 +119,7 @@ const get = (sql: string, ...args: (string | number)[]) =>
   db.prepare(sql).get(...args) as any;
 // Merge by prompt so saved choice order, question ratings and active matches remain intact.
 const easyCards: { subject: string; cards: Card[] }[] = [],
-  mediumCards: Card[][] = [];
+  mediumCards: typeof easyCards = [];
 const sizes = new Map<string, Record<string, number>>();
 for (const [subject, title, source] of [...starters, ...courses]) {
   const saved = get(
@@ -152,7 +152,10 @@ for (const [subject, title, source] of [...starters, ...courses]) {
       subject,
       encoded,
     );
-  mediumCards.push(cards.filter((c) => c.level === "Medium"));
+  mediumCards.push({
+    subject,
+    cards: cards.filter((c) => c.level === "Medium"),
+  });
   easyCards.push({ subject, cards: cards.filter((c) => c.level === "Easy") });
   sizes.set(subject, counts(cards));
 }
