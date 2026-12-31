@@ -1,0 +1,28 @@
+import { DatabaseSync } from "node:sqlite";
+import { it, expect } from "vitest";
+import { classGroups } from "./classGroups";
+it("keeps class rosters and organizer codes private and invalidates removed members' codes", () => {
+  const db = new DatabaseSync(":memory:");
+  const act = classGroups(db, new Set(["Physics"]));
+  const create = { action: "create", subject: "Physics" };
+  const group = act("a", create).groups![0];
+  const { id, code } = group;
+  expect(act("a", create).groups).toHaveLength(1);
+  expect(act("outside", { action: "list" }).groups).toEqual([]);
+  const join = { action: "join", code };
+  expect(act("b", join).groups![0]).toMatchObject({
+    code: undefined,
+    players: ["a", "b"],
+  });
+  for (const action of ["remove", "close", "rotate"])
+    expect(act("b", { action, id, target: "a" })).toHaveProperty("error");
+  const updated = act("a", { action: "remove", id, target: "b" }).groups![0];
+  expect(updated.code).not.toBe(code);
+  expect(act("b", join)).toHaveProperty("error");
+  expect(act("b", { action: "list" }).groups).toEqual([]);
+  act("c", { ...join, code: updated.code });
+  expect(act("c", { action: "leave", id }).groups).toEqual([]);
+  expect(act("a", { action: "close", id }).groups).toEqual([]);
+  expect(act("c", { ...join, code: updated.code })).toHaveProperty("error");
+  db.close();
+});

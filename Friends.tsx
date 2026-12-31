@@ -1,3 +1,4 @@
+import { Classes, type ClassActions } from "./Classes";
 import { InviteTimer } from "./InviteTimer";
 import { friendCodeInput, parseInvitation } from "./invitation";
 import { useEffect, useState, useRef } from "react";
@@ -21,6 +22,7 @@ type Social = {
   }[];
 };
 export function Friends({
+  classes,
   expectedName,
   room,
   phone = false,
@@ -32,6 +34,7 @@ export function Friends({
   onCodeLoaded,
   onGameCode,
 }: {
+  classes?: ClassActions;
   expectedName: string;
   onGameCode?: (pin: string) => void;
   incomingCode?: string;
@@ -738,6 +741,15 @@ export function Friends({
               </small>
             )}
           </>
+        )}
+        {open && classes && (
+          <Classes
+            {...classes}
+            choose={(subject) => {
+              if (panel.current) panel.current.open = false;
+              classes.choose(subject);
+            }}
+          />
         )}
         <div role="status">{offline || (busy ? "Saving…" : msg)}</div>
         {offline && (

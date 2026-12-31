@@ -3337,3 +3337,41 @@ nav .playerChip {
     height: 36px;
   }
 }
+.classGroups {
+  border-top: 1px solid #dedbea;
+  margin-top: 12px;
+  padding-top: 6px;
+}
+.classGroups form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  box-shadow: none;
+  padding: 4px 0;
+}
+.classGroups form :is(input, select) {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+}
+.classGroups button,
+.classGroups summary {
+  min-height: 44px;
+  padding: 8px;
+  font-size: 14px;
+  color: #513591;
+}
+.classGroup {
+  border-radius: 12px;
+  background: #f5f3fc;
+  padding: 12px;
+  margin: 8px 0;
+}
+.classGroup details:not([open]) summary:after {
+  content: "+";
+}
+.classGroup details[open] summary:after {
+  content: "−";
+}

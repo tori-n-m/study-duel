@@ -1,3 +1,4 @@
+import { classGroups } from "./classGroups";
 import { dailyChallenge } from "./dailyChallenge";
 import { seasons, friendSeason } from "./seasons";
 import { updateSubject } from "./subjectRatings";
@@ -249,6 +250,7 @@ const fresh = (): Round => ({ score: 0, index: 0, until: 0 });
 const profile = (name: string) =>
   get("SELECT name,rating,games,streak FROM users WHERE name=?", name);
 const social = friends(db);
+const classes = classGroups(db, new Set(sizes.keys()));
 const challenge = dailyChallenge(db, mediumCards);
 // Count a player once across modes. A lobby seat alone is not participation.
 db.exec(`CREATE TEMP VIEW completed_deck_players AS
@@ -288,6 +290,7 @@ app.post("/api/:op", async (req, res) => {
       "preferences",
       "logout",
       "friends",
+      "classes",
       "arena",
       "enablePhones",
       "ratings",
@@ -418,6 +421,12 @@ WHERE (m.host=? OR m.guest=?) AND r.key=? ORDER BY m.rowid DESC LIMIT 30`,
       subject,
     );
     return res.json({ avatar, subject });
+  }
+  if (op === "classes") {
+    if (b.expectedName !== name)
+      return fail("Reload your profile before continuing.");
+    const result = classes(name, b);
+    return result.error ? fail(result.error) : res.json(result);
   }
   if (op === "friends") {
     const result = social(name, b);

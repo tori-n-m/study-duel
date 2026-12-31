@@ -111,7 +111,8 @@ const go = (id = "") => {
 async function api(op: string, body = {}) {
   const res = await fetch("/api/" + op, {
     signal:
-      (op === "preferences" ||
+      (op === "classes" ||
+        op === "preferences" ||
         op === "challenge" ||
         op === "warmup" ||
         op === "home" ||
@@ -1258,7 +1259,39 @@ function App() {
           {user ? (
             <>
               {!roomCode && !match && (
-                <Friends compact key={user.name} expectedName={user.name} />
+                <Friends
+                  compact
+                  key={user.name}
+                  expectedName={user.name}
+                  classes={
+                    home &&
+                    page === "home" &&
+                    !selected &&
+                    !daily &&
+                    !challenge &&
+                    !quick
+                      ? {
+                          subjects: home.decks
+                            .filter((d) => d.levels)
+                            .map((d) => d.subject)
+                            .sort(),
+                          request: (body) =>
+                            api("classes", {
+                              ...body,
+                              expectedName: user.name,
+                            }),
+                          choose: (subject) => {
+                            rememberPosition(undefined);
+                            D(
+                              home.decks.find(
+                                (d) => d.levels && d.subject === subject,
+                              ),
+                            );
+                          },
+                        }
+                      : undefined
+                  }
+                />
               )}
               <RatingHistory
                 rating={user.rating}

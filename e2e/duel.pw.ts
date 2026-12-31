@@ -3588,3 +3588,19 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
       .games,
   ).toBe(0);
 });
+test("private classes open a shared subject from Friends on mobile", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Create an account").click();
+  await register(page, "classowner");
+  await page.locator(".compactFriends > summary").click();
+  await page.getByRole("button", { name: /Private classes/ }).click();
+  await page.getByLabel("New class subject").selectOption("Physics");
+  await page.getByText("Create class", { exact: true }).click();
+  await expect(page.locator(".classGroup b")).toHaveText(/^[A-F0-9]{12}$/);
+  await page.getByText("Open Physics deck").click();
+  await expect(page.locator(".deckBanner")).toContainText("Physics");
+});
