@@ -9,6 +9,8 @@ export function deckVersion(title: string, cards: string) {
 }
 const schema = z.object({
   action: z.enum(["browse", "status", "submit", "withdraw"]),
+  query: z.string().trim().max(70).default(""),
+  before: z.number().int().positive().safe().optional(),
   deck: z.string().max(80).default(""),
   version: z.string().max(64).optional(),
   revision: z.string().max(80).default(""),
@@ -24,14 +26,22 @@ export function communityLibrary(db: DatabaseSync) {
     const parsed = schema.safeParse(body);
     if (!parsed.success) return { error: "Choose a library action." };
     const { action, deck, revision } = parsed.data;
-    if (action === "browse")
+    if (action === "browse") {
+      const { query, before } = parsed.data;
+      const rows = db
+        .prepare(
+          `SELECT p.rowid cursor,d.title,json_array_length(d.cards) count,p.revision
+        FROM publications p JOIN decks d ON d.id=p.deck
+        WHERE p.status='approved' AND p.rowid<? AND instr(lower(d.title),lower(?))>0 ORDER BY p.rowid DESC LIMIT 11`,
+        )
+        .all(before ?? Number.MAX_SAFE_INTEGER, query);
       return {
-        decks: db
-          .prepare(
-            `SELECT d.title,json_array_length(d.cards) count,p.revision FROM publications p JOIN decks d ON d.id=p.deck WHERE p.status='approved' ORDER BY p.rowid DESC LIMIT 50`,
-          )
-          .all(),
+        decks: rows
+          .slice(0, 10)
+          .map(({ title, count, revision }) => ({ title, count, revision })),
+        next: rows.length > 10 ? Number(rows[9].cursor) : undefined,
       };
+    }
     const source = db
       .prepare("SELECT title,cards FROM decks WHERE id=? AND owner=?")
       .get(deck, player);

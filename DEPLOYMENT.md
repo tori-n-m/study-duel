@@ -37,7 +37,7 @@ Subject Elo starts at 1,000 for each built-in subject. The server records new co
 
 ## Community review
 
-The Community decks section below the signed-in library shows up to 50 recently submitted, approved decks. Players must explicitly submit their own deck under Community publishing. Sharing a link or pinning a class deck does not submit it.
+The Community decks section below the signed-in library lists approved submissions ten at a time. Search checks titles across all approved submissions. Players must explicitly submit their own deck under Community publishing. Sharing a link or pinning a class deck does not submit it.
 
 Review runs locally with database access. Set DUEL_DB to the absolute path of the intended database for the operator process. Use the following commands from the project directory, replacing REVISION with the submission identifier.
 

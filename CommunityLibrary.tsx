@@ -9,34 +9,48 @@ export function Community({
   request,
 }: {
   deck?: string;
-  request: (
-    body: object,
-  ) => Promise<{
+  request: (body: object) => Promise<{
     version?: string;
     title?: string;
     listing?: Listing | null;
     decks?: Entry[];
+    next?: number;
   }>;
 }) {
   const [source, remember] = useState<{ title?: string; version?: string }>({});
   const [listing, set] = useState<Listing | null>();
   const [entries, list] = useState<Entry[]>();
+  const [query, search] = useState("");
+  const [applied, filter] = useState("");
+  const [next, more] = useState<number>();
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
-  async function load(action = deck ? "status" : "browse") {
+  async function load(
+    action = deck ? "status" : "browse",
+    text = applied,
+    before?: number,
+  ) {
     if (busy) return;
     lock(true);
     warn("");
     try {
       const response = await request({
         action,
+        query: text,
+        before,
         deck,
         revision: listing?.revision,
         version: source.version,
       });
       remember({ title: response.title, version: response.version });
       set(response.listing);
-      list(response.decks);
+      list(
+        before
+          ? [...(entries ?? []), ...(response.decks ?? [])]
+          : response.decks,
+      );
+      more(response.next);
+      filter(text);
     } catch {
       warn(
         action === "submit"
@@ -92,7 +106,51 @@ export function Community({
             Recently approved decks. Preview questions before saving your own
             copy.
           </p>
-          {entries?.length === 0 && <div>No reviewed decks yet.</div>}
+          <div className="flex flex-wrap gap-2 items-center">
+            <input
+              type="search"
+              className="min-w-0 flex-1"
+              maxLength={70}
+              value={query}
+              placeholder="Search community decks"
+              aria-label="Search community decks"
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void load("browse", query.trim());
+                }
+              }}
+            />
+            <button
+              disabled={busy}
+              onClick={() => load("browse", query.trim())}
+            >
+              Search titles
+            </button>
+            {(query || applied) && (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  search("");
+                  void load("browse", "");
+                }}
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+          {entries && (
+            <div role="status">
+              {entries.length
+                ? entries.length +
+                  " shown" +
+                  (applied ? " for “" + applied + "”" : "")
+                : applied
+                  ? "No titles match “" + applied + "”."
+                  : "No reviewed decks yet."}
+            </div>
+          )}
           {entries?.map((d) => (
             <a
               key={d.revision}
@@ -102,6 +160,14 @@ export function Community({
               {d.title} · {d.count} questions
             </a>
           ))}
+          {next && (
+            <button
+              disabled={busy}
+              onClick={() => load("browse", applied, next)}
+            >
+              Show more decks
+            </button>
+          )}
         </>
       )}
       <button disabled={busy} onClick={() => load()}>
