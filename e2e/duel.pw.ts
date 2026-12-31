@@ -169,6 +169,15 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
       .locator("td")
       .nth(2),
   ).toHaveText("1");
+  const refreshBoard = page.getByRole("button", { name: "Refresh standings" });
+  await page.route("**/api/board", (route) => route.abort(), { times: 1 });
+  await refreshBoard.click();
+  await expect(page.getByText(/Showing the last standings/)).toBeVisible();
+  await expect(refreshBoard).toBeFocused();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await refreshBoard.click();
+  await expect(refreshBoard).toBeEnabled();
+  await expect(page.getByText(/Showing the last standings/)).toHaveCount(0);
   await page.getByRole("button", { name: "Friends and me" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator(".deckRecord")).toContainText("Your record · #1");

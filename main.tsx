@@ -180,19 +180,23 @@ function Board({ deck, name }: { deck: string; name: string }) {
   >();
   const [failed, fail] = useState(false);
   const [attempt, retry] = useState(0);
+  const [refreshing, refresh] = useState(false);
   useEffect(() => {
     let active = true;
-    api("board", { deck, friendsOnly })
+    api("board", { deck, friendsOnly, expectedName: name })
       .then((data) => {
         if (active) set(data);
       })
       .catch(() => {
         if (active) fail(true);
+      })
+      .finally(() => {
+        if (active) refresh(false);
       });
     return () => {
       active = false;
     };
-  }, [deck, attempt, friendsOnly]);
+  }, [deck, attempt, friendsOnly, name]);
   const mine = rows?.find((row) => row.player === name);
   const gap = rows?.length && mine ? rows[0].points - mine.points : 0;
   const sharedFirst = rows?.[1]?.place === 1;
@@ -204,12 +208,15 @@ function Board({ deck, name }: { deck: string; name: string }) {
           type="button"
           className="underline py-2 text-sm font-bold"
           disabled={!rows}
+          aria-disabled={refreshing || !rows}
           onClick={() => {
-            set(undefined);
+            if (refreshing || !rows) return;
+            fail(false);
+            refresh(true);
             retry((n) => n + 1);
           }}
         >
-          Refresh standings
+          {refreshing ? "Refreshing…" : "Refresh standings"}
         </button>
       </div>
       <div className="ratingFilters" role="group" aria-label="Standings scope">
@@ -222,6 +229,7 @@ function Board({ deck, name }: { deck: string; name: string }) {
               if (friendsOnly === !!i) return;
               set(undefined);
               fail(false);
+              refresh(false);
               restrict(!!i);
             }}
           >
@@ -229,6 +237,11 @@ function Board({ deck, name }: { deck: string; name: string }) {
           </button>
         ))}
       </div>
+      {rows && failed && (
+        <p role="alert">
+          Couldn’t refresh. Showing the last standings. Try again in a moment.
+        </p>
+      )}
       {!rows ? (
         failed ? (
           <p role="alert">
@@ -2297,7 +2310,11 @@ function App() {
             )}
             {user && (
               <section className="deckRanks">
-                <Board key={selected.id} deck={selected.id} name={user.name} />
+                <Board
+                  key={JSON.stringify([selected.id, user.name])}
+                  deck={selected.id}
+                  name={user.name}
+                />
               </section>
             )}
           </article>
