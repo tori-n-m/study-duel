@@ -3781,6 +3781,35 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
 });
 
+test("an expired daily pick never carries into the new challenge", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText("Create an account").click();
+  await register(page, "midnightplayer");
+  await page.getByRole("button", { name: /Daily warm-up/ }).click();
+  await page.route(
+    "**/api/challenge",
+    async (route) => {
+      const response = await route.fetch();
+      const state = await response.json();
+      await route.fulfill({ response, json: { ...state, day: state.day - 1 } });
+    },
+    { times: 1 },
+  );
+  await page.getByText(/Daily challenge · Friends leaderboard/).click();
+  await page.getByText("Start challenge").click();
+  const challenge = page.getByRole("region", { name: "Daily challenge" });
+  await challenge.locator(".choice").first().click();
+  await expect(challenge.getByRole("status")).toContainText(
+    "A new daily challenge is ready",
+  );
+  await challenge.getByText("Start challenge").click();
+  await expect(challenge.getByText("Question 1 of 7")).toBeFocused();
+  await expect(challenge.getByRole("status")).toHaveCount(0);
+});
+
 test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged", async ({
   page,
 }) => {

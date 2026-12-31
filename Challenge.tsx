@@ -87,7 +87,12 @@ export function Challenge({
       ).catch(async (err) => {
         if (
           choice === undefined ||
-          !(err instanceof TypeError || err?.name === "TimeoutError")
+          !(
+            err instanceof TypeError ||
+            err?.name === "TimeoutError" ||
+            err?.message ===
+              "A new challenge has started. Reopen the challenge."
+          )
         )
           throw err;
         // The server may already have locked this pick. Never repeat the write.
@@ -98,6 +103,10 @@ export function Challenge({
         return latest;
       });
       if (result.day !== progress?.day) {
+        if (progress)
+          tell(
+            "A new daily challenge is ready. Previous answers don’t count toward today’s score.",
+          );
         showReview(false);
         filter(false);
       }
@@ -148,6 +157,7 @@ export function Challenge({
             ? round.score + " of 7 correct"
             : "Question " + (round.index + 1) + " of 7"}
       </h2>
+      {notice && <p role="status">{notice}</p>}
       {!round ? (
         <p>
           Seven medium questions, one attempt per day. Each pick locks
@@ -233,7 +243,6 @@ export function Challenge({
         </>
       ) : (
         <>
-          {notice && <p role="status">{notice}</p>}
           <h3 id="challengePrompt">
             {round.subject && (
               <small className="block text-sm font-bold">{round.subject}</small>
@@ -262,9 +271,12 @@ export function Challenge({
           ref={sync}
           disabled={busy}
           className="primary"
-          onClick={() =>
-            !started && progress && !error ? begin(true) : load()
-          }
+          onClick={() => {
+            if (!started && progress && !error) {
+              tell("");
+              begin(true);
+            } else void load();
+          }}
         >
           {error
             ? "Sync progress"
