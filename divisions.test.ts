@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { division, careerMilestones } from "./divisions";
+import { division, divisionRanges, careerMilestones } from "./divisions";
 it("keeps new players unranked and reflects promotion and demotion without changing Elo", () => {
   expect(division(1000, 0).title).toBe("Unranked");
   expect(division(999, 1)).toMatchObject({
@@ -17,4 +17,11 @@ it("keeps new players unranked and reflects promotion and demotion without chang
     false,
     false,
   ]);
+});
+
+it("shows the same division boundaries players earn", () => {
+  for (const { title, min, max } of divisionRanges) {
+    for (const rating of [min ?? 0, max ?? 3000])
+      expect(division(rating, 1).title).toBe(title);
+  }
 });

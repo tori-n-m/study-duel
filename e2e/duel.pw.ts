@@ -321,6 +321,10 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await ratings.getByText("Monthly seasons").click();
   await ratings.getByText(/Career badges/).click();
   await expect(ratings.getByText("First match")).toBeVisible();
+  await expect(
+    ratings.locator('.division [aria-current="step"]'),
+  ).toContainText("You");
+  await expect(ratings.getByText("1800+ Elo")).toBeVisible();
   await ratings.getByText("Preview your next duel’s Elo").click();
   await expect(
     ratings.getByText("Win +16 · Draw 0 · Loss -16 Elo"),

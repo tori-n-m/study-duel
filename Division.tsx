@@ -1,5 +1,5 @@
 import { Trophy } from "lucide-react";
-import { division, careerMilestones } from "./divisions";
+import { division, divisionRanges, careerMilestones } from "./divisions";
 export function Division({ rating, games }: { rating: number; games: number }) {
   const rank = division(rating, games);
   const badges = careerMilestones(games);
@@ -15,12 +15,13 @@ export function Division({ rating, games }: { rating: number; games: number }) {
           max={200}
           value={rank.progress}
           aria-label="Division progress"
+          aria-valuetext={rank.hint}
         />
       )}
       <details>
         <summary>
           Career badges ({badges.filter((b) => b.earned).length}/{badges.length}
-          )
+          ) · Divisions
         </summary>
         {badges.map((b) => (
           <div key={b.at} className="badgeRow">
@@ -32,6 +33,28 @@ export function Division({ rating, games }: { rating: number; games: number }) {
         <div>
           Badges count completed competitive games. Your division follows your
           current Elo.
+        </div>
+        <h3 className="mt-3 font-bold">Division requirements</h3>
+        <div role="list" aria-label="Divisions">
+          {divisionRanges.map(({ title, min, max }) => (
+            <div
+              role="listitem"
+              key={title}
+              className="badgeRow"
+              aria-current={rank.title === title ? "step" : undefined}
+            >
+              <strong>
+                {title}
+                {rank.title === title && " · You"}
+              </strong>
+              {min === null
+                ? "Up to " + max
+                : max === null
+                  ? min + "+"
+                  : min + "–" + max}{" "}
+              Elo
+            </div>
+          ))}
         </div>
       </details>
     </section>

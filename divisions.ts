@@ -1,4 +1,9 @@
 const tiers = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master"];
+export const divisionRanges = tiers.map((title, index) => ({
+  title,
+  min: index === 0 ? null : 800 + index * 200,
+  max: index === tiers.length - 1 ? null : 999 + index * 200,
+}));
 export function division(rating: number, games: number) {
   if (!games)
     return {
