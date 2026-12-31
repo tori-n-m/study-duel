@@ -1028,6 +1028,21 @@ test("local CSV import previews quoted values without Gemini", async ({
   await expect(page.getByLabel("Explanation").first()).toHaveValue(
     "a — sample, a",
   );
+  await page.getByLabel("Explanation").first().fill("Keep this edit");
+  await page.getByText("Edit source").click();
+  await expect(page.getByLabel("Import notes")).toBeFocused();
+  await expect(preview).toHaveAccessibleDescription(
+    /replaces your 7 questions/,
+  );
+  await page.route("**/api/draft", (route) => route.abort(), { times: 1 });
+  await preview.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByText("Back to edited questions").click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByText(/Review each question/)).toBeFocused();
+  await expect(page.getByLabel("Explanation").first()).toHaveValue(
+    "Keep this edit",
+  );
   await page.getByText("Edit source").click();
   await expect(preview).toHaveAccessibleDescription(
     /Local preview.*example.CSV/,

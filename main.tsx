@@ -2526,6 +2526,14 @@ function Create({
     focusNext.current = null;
     document.getElementById("edit-question-" + target)?.focus();
   }, [cards.length]);
+  const [editingSource, showSource] = useState(false);
+  const previewHeading = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (editingSource) {
+      if (file) fileInput.current?.focus();
+      else document.getElementById("deckNotes")?.focus();
+    } else if (!editing && cards.length) previewHeading.current?.focus();
+  }, [editingSource, !!cards.length]);
   const [validate, showIssues] = useState(false);
   const issue = validate ? firstDeckIssue(cards) : undefined;
   function validation(i: number, j: number) {
@@ -2562,7 +2570,7 @@ function Create({
         value={title}
         onChange={(e) => L(e.target.value)}
       />
-      {!cards.length ? (
+      {!cards.length || editingSource ? (
         <>
           <p>
             {auto
@@ -2586,6 +2594,7 @@ function Create({
             </label>
           )}
           <textarea
+            id="deckNotes"
             aria-label="Study notes"
             disabled={busy || !!file}
             rows={8}
@@ -2638,9 +2647,26 @@ function Create({
               Remove file
             </button>
           )}
+          {editingSource && (
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => run(async () => showSource(false))}
+              >
+                Back to edited questions
+              </button>
+              <p id="replacePreview">
+                A new preview replaces your {cards.length} questions and any
+                edits.
+              </p>
+            </>
+          )}
           <button
             disabled={busy || (!file && !text.trim())}
-            aria-describedby="importSource"
+            aria-describedby={
+              editingSource ? "importSource replacePreview" : "importSource"
+            }
             className="primary"
             onClick={() =>
               run(async () => {
@@ -2674,6 +2700,9 @@ function Create({
                     mime: format === "docx" ? "docx" : file?.type,
                   }),
                 );
+                remember(undefined);
+                showIssues(false);
+                showSource(false);
               })
             }
           >
@@ -2682,7 +2711,7 @@ function Create({
         </>
       ) : (
         <>
-          <p>
+          <p tabIndex={-1} ref={previewHeading}>
             Review each question and select the correct answer. Keep at least
             seven.
           </p>
@@ -2774,8 +2803,7 @@ function Create({
           ) : (
             <button
               onClick={() => {
-                remember(undefined);
-                K([]);
+                showSource(true);
               }}
             >
               Edit source
