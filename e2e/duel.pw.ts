@@ -4195,8 +4195,13 @@ test("a guest can explore any subject from the completed warm-up", async ({
   const warmup = page.waitForResponse("**/api/warmup");
   await page.getByRole("button", { name: /Daily warm-up/ }).click();
   const panel = page.getByRole("region", { name: "Answer practice" });
-  const cards: { subject: string; answer: string; choices: string[] }[] =
-    await (await warmup).json();
+  const cards: {
+    subject: string;
+    answer: string;
+    choices: string[];
+    prompt: string;
+    why: string;
+  }[] = await (await warmup).json();
   for (let i = 0; i < 7; i++) {
     const card = cards[i];
     await expect(panel.getByRole("heading")).toContainText(card.subject);
@@ -4227,6 +4232,14 @@ test("a guest can explore any subject from the completed warm-up", async ({
     .click();
   await panel.getByText("Finish practice").click();
   await expect(remaining).toHaveText([cards[5].subject]);
+  const solved = panel
+    .locator("details")
+    .filter({ hasText: "Review solved questions (6)" });
+  await expect(solved.locator(".answer-review").first()).toBeHidden();
+  await solved.locator("summary").first().click();
+  await expect(solved).toContainText(cards[2].prompt);
+  await expect(solved).toContainText(cards[2].why);
+  await expect(solved).not.toContainText(cards[5].prompt);
   await expect(picker.locator('optgroup[label="Solved"] option')).toHaveCount(
     6,
   );

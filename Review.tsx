@@ -520,6 +520,24 @@ export function Retry({
           )}
         </>
       )}
+      {solvedSubjects.length > 0 && (
+        <details className="my-4">
+          <summary className="cursor-pointer font-bold py-3">
+            Review solved questions ({solvedSubjects.length})
+          </summary>
+          {solvedSubjects.map((item) => (
+            <div
+              className="answer-review border-t border-gray-200 py-4 space-y-2"
+              key={item.number}
+            >
+              <small>{item.subject}</small>
+              <AnswerReview
+                item={{ ...item, correct: true, selected: item.answer }}
+              />
+            </div>
+          ))}
+        </details>
+      )}
       {!card && daily && openSubject && items.every((item) => item.subject) && (
         <select
           aria-label="Explore a warm-up subject"
