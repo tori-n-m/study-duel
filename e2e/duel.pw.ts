@@ -328,6 +328,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(ratings.getByLabel("Friends this month")).toContainText(
     "No qualifying scores yet.",
   );
+  await expect(ratings.getByLabel("Friends this month")).toContainText(
+    "Play 2 more competitive games to qualify.",
+  );
   await ratings.getByText("Monthly seasons").click();
   await ratings.getByText(/Career badges/).click();
   await expect(ratings.getByText("First match")).toBeVisible();

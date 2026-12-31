@@ -1,3 +1,4 @@
+import { seasonProgress } from "./seasons";
 import { Division } from "./Division";
 import { elo, initialGames } from "./elo";
 import { useRef, useState } from "react";
@@ -274,9 +275,10 @@ export function RatingHistory({
                     <section aria-label="Friends this month" className="mt-3">
                       <strong>Friends this month</strong>
                       <p>
-                        Play three competitive games to qualify. The top five
-                        and your place are ranked by highest post-game Elo this
-                        month. Ties share a rank.
+                        <b>{seasonProgress(report.seasons[0]?.games ?? 0)}</b>{" "}
+                        We show the top five and your place. Each player’s best
+                        post-game Elo this month determines their rank. Ties
+                        share a rank.
                       </p>
                       {report.friendSeason.map((row) => (
                         <div key={row.name} className="subjectStat">

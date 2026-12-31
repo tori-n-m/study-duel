@@ -1,4 +1,17 @@
 import type { DatabaseSync } from "node:sqlite";
+const qualifyingGames = 3;
+export function seasonProgress(games: number) {
+  const remaining = qualifyingGames - games;
+  if (remaining <= 0) return "You qualified this month.";
+  return (
+    "Play " +
+    remaining +
+    (games ? " more" : "") +
+    " competitive " +
+    (remaining === 1 ? "game" : "games") +
+    " to qualify."
+  );
+}
 export function seasons(db: DatabaseSync, player: string, now: number) {
   const date = new Date(now);
   const boundary = (offset: number) =>
@@ -34,11 +47,11 @@ export function friendSeason(db: DatabaseSync, player: string, now: number) {
  UNION SELECT recipient FROM friendships WHERE sender=? AND accepted=1
  ), scores AS (
  SELECT name,max(r.after) best FROM peers JOIN ratings r ON r.player=peers.name
- WHERE r.finished>=? AND r.finished<=? GROUP BY name HAVING count(*)>=3
+ WHERE r.finished>=? AND r.finished<=? GROUP BY name HAVING count(*)>=?
  ), standings AS (
  SELECT name,best,rank() OVER (ORDER BY best DESC) place,
  row_number() OVER (ORDER BY best DESC,name) position FROM scores
  ) SELECT name,best,place FROM standings WHERE position<=5 OR name=? ORDER BY position`,
     )
-    .all(player, player, player, start, now, player);
+    .all(player, player, player, start, now, qualifyingGames, player);
 }

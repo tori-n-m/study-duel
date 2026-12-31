@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { it, expect } from "vitest";
-import { seasons, friendSeason } from "./seasons";
+import { seasons, friendSeason, seasonProgress } from "./seasons";
 it("counts the full season across New Year, isolating players and excluding future results", () => {
   const db = new DatabaseSync(":memory:");
   db.exec("CREATE TABLE ratings(player,before,after,finished)");
@@ -67,4 +67,12 @@ it("ranks accepted friends only, preserving ties and a viewer below the top five
     { name: "me", best: 1100, place: 1 },
   ]);
   db.close();
+});
+
+it("counts down the games left until the player qualifies this month", () => {
+  expect(seasonProgress(0)).toBe("Play 3 competitive games to qualify.");
+  expect(seasonProgress(1)).toBe("Play 2 more competitive games to qualify.");
+  expect(seasonProgress(2)).toBe("Play 1 more competitive game to qualify.");
+  expect(seasonProgress(3)).toBe("You qualified this month.");
+  expect(seasonProgress(10)).toBe(seasonProgress(3));
 });
