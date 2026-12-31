@@ -748,7 +748,11 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.getByText("Showing 1 of 7 questions")).toBeVisible();
   await page.getByLabel("Filter questions").selectOption("new");
   await expect(page.getByText("Showing 0 of 7 questions")).toBeVisible();
-  await page.getByRole("button", { name: "Reset filters" }).click();
+  await search.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Reset filters" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(search).toHaveValue("");
   await expect(search).toBeFocused();
   await page.getByLabel("Sort questions").selectOption("accuracy");
@@ -795,6 +799,15 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(editors.first()).toHaveText("Edit question 5");
   await sort.selectOption("misses");
   await expect(editors.first()).toHaveText("Edit question 6");
+  await search.press("Enter");
+  await expect(editors.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(editors.nth(1)).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(editors.last()).toBeFocused();
+  await expect(editors.last()).toHaveAccessibleDescription(/one in French/);
+  await page.keyboard.press("Escape");
+  await expect(search).toBeFocused();
   await expect(page.getByText("Showing 7 of 7 questions")).toBeVisible();
   await page
     .getByRole("button", { name: "Edit question 6", exact: true })

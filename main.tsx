@@ -379,6 +379,8 @@ function QuestionStats({
   const [filter, choose] = useState("all");
   const [order, sortBy] = useState("deck");
   const searchField = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLOListElement>(null);
+  const resetButton = useRef<HTMLButtonElement>(null);
   const flagged = (q: QuestionStat) =>
     q.attempts >= 5 && q.correct * 4 < q.attempts;
   const questions = (rows ?? []).map((q, index) => ({
@@ -447,6 +449,18 @@ function QuestionStats({
               type="search"
               ref={searchField}
               aria-label="Search questions"
+              enterKeyHint="search"
+              aria-description="Press Enter to focus the first matching question or reset filters. Use arrow keys to move between questions and Escape to return."
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.nativeEvent.isComposing || e.repeat)
+                  return;
+                e.preventDefault();
+                if (!visible.length) resetButton.current?.focus();
+                else
+                  results.current
+                    ?.querySelector<HTMLButtonElement>("button:enabled")
+                    ?.focus();
+              }}
               placeholder="Search questions"
               value={query}
               onChange={(e) => search(e.target.value)}
@@ -499,6 +513,7 @@ function QuestionStats({
             {(filter !== "all" || query || order !== "deck") && (
               <button
                 type="button"
+                ref={resetButton}
                 className="underline py-2"
                 onClick={() => {
                   search("");
@@ -511,10 +526,39 @@ function QuestionStats({
               </button>
             )}
           </div>
-          <ol>
+          <ol
+            ref={results}
+            onKeyDown={(e) => {
+              if (
+                e.nativeEvent.isComposing ||
+                e.altKey ||
+                e.ctrlKey ||
+                e.metaKey ||
+                e.shiftKey
+              )
+                return;
+              const buttons = Array.from(
+                e.currentTarget.querySelectorAll<HTMLButtonElement>(
+                  "button:enabled",
+                ),
+              );
+              const i = buttons.indexOf(e.target as HTMLButtonElement);
+              if (i < 0) return;
+              const next = {
+                ArrowUp: i - 1,
+                ArrowDown: Math.min(i + 1, buttons.length - 1),
+                Home: 0,
+                End: buttons.length - 1,
+                Escape: -1,
+              }[e.key];
+              if (next === undefined) return;
+              e.preventDefault();
+              (next < 0 ? searchField.current : buttons[next])?.focus();
+            }}
+          >
             {visible.map((q) => (
               <li key={q.number} className="border-t border-gray-200 py-3">
-                <b>
+                <b id={"statPrompt-" + q.number}>
                   {q.number}. {q.prompt}
                 </b>
                 <div className="text-sm mt-1">
@@ -537,6 +581,7 @@ function QuestionStats({
                   className="block underline font-bold py-2"
                   type="button"
                   disabled={busy || loading || failed}
+                  aria-describedby={"statPrompt-" + q.number}
                   onClick={() => edit(q.number, q.prompt)}
                 >
                   Edit question {q.number}
