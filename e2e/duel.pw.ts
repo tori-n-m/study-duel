@@ -1203,14 +1203,22 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   });
   await expect(warning).toHaveText("Five seconds or less to answer.");
   await expect(firstChoice).toBeFocused();
-  // Another tab submitted an answer while the original tab was hidden.
+  // Restoring a cached tab must not extend the countdown or move focus.
+  const refreshed = page.waitForResponse("**/api/view");
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  await refreshed;
+  await expect(firstChoice).toBeFocused();
+  await expect(warning).toHaveText("Five seconds or less to answer.");
+  // Another tab submitted an answer while the original tab was offline.
   const elsewhere = await page.request.post("/api/answer", {
     data: { id, index: game.index, choice: 0 },
   });
   expect(elsewhere.ok()).toBe(true);
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(page.locator(".choice").first()).toHaveClass(/wrong|right/);
   await expect(warning).toBeEmpty();
   await page.goto("/");

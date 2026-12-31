@@ -1057,7 +1057,7 @@ function App() {
     }, 100);
     return () => clearInterval(timer);
   }, [game]);
-  // Another tab can answer or advance while this one is hidden.
+  // Another tab can answer or advance while this one is hidden or offline.
   // On wake, shorten a stale countdown without disturbing answer focus.
   useEffect(() => {
     if (!match || !game || game.invite || game.index >= 7 || busy || error)
@@ -1109,9 +1109,16 @@ function App() {
         reading = false;
       }
     };
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) void syncRound();
+    };
+    window.addEventListener("pageshow", restored);
+    window.addEventListener("online", syncRound);
     document.addEventListener("visibilitychange", syncRound);
     return () => {
       disposed = true;
+      window.removeEventListener("pageshow", restored);
+      window.removeEventListener("online", syncRound);
       document.removeEventListener("visibilitychange", syncRound);
     };
   }, [game, busy, error, user?.name]);
