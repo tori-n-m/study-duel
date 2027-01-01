@@ -59,9 +59,17 @@ export function Review({
     );
   }
   const selected = items.filter((item) => marked.includes(item.number));
+  const selectionInputs = useRef(new Map<number, HTMLInputElement>());
+  const focusAfterRemoval = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!selected.length) showSelected(false);
-  }, [selected.length]);
+    const number = focusAfterRemoval.current;
+    if (number !== undefined && (selected.length || !selectedOnly)) {
+      focusAfterRemoval.current = undefined;
+      if (document.activeElement === document.body)
+        selectionInputs.current.get(number)?.focus();
+    }
+  }, [selected.length, selectedOnly]);
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
   const expired = missed.filter((item) => item.selected === null);
@@ -262,22 +270,36 @@ export function Review({
           </button>
         )}
         {misses && !count && <p>Perfect round. Nothing to review!</p>}
-        {(misses ? subset : selectedOnly ? selected : items).map((item) => (
-          <div
-            key={item.number}
-            className="answer-review border-t border-gray-200 py-4 space-y-2"
-          >
-            <AnswerReview item={item} />
-            <label className="markQuestion">
-              <input
-                type="checkbox"
-                checked={marked.includes(item.number)}
-                onChange={() => toggle(item.number)}
-              />
-              Select question {item.number}
-            </label>
-          </div>
-        ))}
+        {(misses ? subset : selectedOnly ? selected : items).map(
+          (item, index) => (
+            <div
+              key={item.number}
+              className="answer-review border-t border-gray-200 py-4 space-y-2"
+            >
+              <AnswerReview item={item} />
+              <label className="markQuestion">
+                <input
+                  type="checkbox"
+                  ref={(node) => {
+                    if (node) selectionInputs.current.set(item.number, node);
+                    else selectionInputs.current.delete(item.number);
+                  }}
+                  checked={marked.includes(item.number)}
+                  onChange={() => {
+                    if (selectedOnly)
+                      focusAfterRemoval.current = (
+                        selected[index + 1] ??
+                        selected[index - 1] ??
+                        item
+                      ).number;
+                    toggle(item.number);
+                  }}
+                />
+                Select question {item.number}
+              </label>
+            </div>
+          ),
+        )}
         {selected.length > 0 && (
           <button className="studyCards" onClick={() => cards.current?.focus()}>
             Go to study options ({selected.length})
