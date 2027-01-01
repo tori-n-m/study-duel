@@ -81,6 +81,7 @@ export function PhoneJoin() {
   const [incomingCode, sendToFriends] = useState("");
   const [previewError, explainPreview] = useState("");
   const [nickname, setNickname] = useState("");
+  const nicknameInput = useRef<HTMLInputElement>(null);
   const nicknameIssue = /[^A-Za-z0-9_]/.test(nickname)
     ? "Remove spaces and symbols. Use A–Z, 0–9 or underscores."
     : nickname.length > 14
@@ -88,6 +89,15 @@ export function PhoneJoin() {
       : nickname.length === 1
         ? "Add at least one more character."
         : "";
+  const suggestedNickname = nicknameIssue
+    ? nickname
+        .normalize("NFKD")
+        .replace(/\p{M}/gu, "")
+        .trim()
+        .replace(/[^A-Za-z0-9_]+/g, "_")
+        .slice(0, 14)
+        .replace(/^_+|_+$/g, "")
+    : "";
   const [stalePin, setStalePin] = useState("");
   const accountJoin = useRef<HTMLButtonElement>(null);
   const accountResume = useRef<HTMLAnchorElement>(null);
@@ -1088,6 +1098,8 @@ export function PhoneJoin() {
               Nickname
               <input
                 name="nickname"
+                ref={nicknameInput}
+                autoCorrect="off"
                 enterKeyHint="go"
                 required
                 pattern="[A-Za-z0-9_]{2,14}"
@@ -1110,6 +1122,20 @@ export function PhoneJoin() {
             <small id="nicknameHelp" role="status" className="block mb-3">
               {nicknameIssue || "Use 2–14 letters, numbers or underscores."}
             </small>
+          )}
+          {needsNickname && suggestedNickname.length >= 2 && (
+            <button
+              type="button"
+              className="localLink min-h-11"
+              disabled={!!busy}
+              onClick={() => {
+                setNickname(suggestedNickname);
+                warn("");
+                nicknameInput.current?.focus();
+              }}
+            >
+              Use {suggestedNickname}
+            </button>
           )}
           {pendingAccount && (
             <p role="status">
