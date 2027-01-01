@@ -248,6 +248,54 @@ export function Library<T extends Deck>({
   function open(d: T, featured = false) {
     choose(d, { query, group, id: d.id, featured, sort });
   }
+  function navigateShelf(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (
+      e.defaultPrevented ||
+      e.nativeEvent.isComposing ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.shiftKey ||
+      ![
+        "ArrowLeft",
+        "ArrowRight",
+        "ArrowDown",
+        "ArrowUp",
+        "Home",
+        "End",
+      ].includes(e.key)
+    )
+      return;
+    const tiles = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>("button.tile"),
+    );
+    const index = tiles.indexOf(e.target as HTMLButtonElement);
+    if (index < 0) return;
+    e.preventDefault();
+    // Read the actual layout so zoom and viewport changes follow the visible rows.
+    const columns = getComputedStyle(e.currentTarget).gridTemplateColumns.split(
+      " ",
+    ).length;
+    const last = tiles.length - 1;
+    if (e.key === "ArrowUp" && index < columns) {
+      if (library.current?.contains(e.currentTarget)) search.current?.focus();
+      return;
+    }
+    if (
+      e.key === "ArrowDown" &&
+      Math.floor(index / columns) === Math.floor(last / columns)
+    )
+      return;
+    const next = {
+      ArrowLeft: index - 1,
+      ArrowRight: index + 1,
+      ArrowUp: index - columns,
+      ArrowDown: index + columns,
+      Home: 0,
+      End: last,
+    }[e.key];
+    if (next !== undefined) tiles[Math.max(0, Math.min(last, next))]?.focus();
+  }
   const popular = decks
     .filter((d) => (d.players ?? 0) >= 2)
     .sort((a, b) => b.players! - a.players!);
@@ -315,7 +363,7 @@ export function Library<T extends Deck>({
             <Flame />
             {trending ? "Popular decks" : "Featured decks"}
           </h2>
-          <div className="shelf">
+          <div className="shelf" onKeyDown={navigateShelf}>
             {picks.map((d) => (
               <Tile key={d.id} d={d} feature open={() => open(d, true)} />
             ))}
@@ -451,51 +499,7 @@ export function Library<T extends Deck>({
             </button>
           </div>
         )}
-        <div
-          className="shelf"
-          onKeyDown={(e) => {
-            if (
-              e.defaultPrevented ||
-              e.nativeEvent.isComposing ||
-              e.altKey ||
-              e.ctrlKey ||
-              e.metaKey ||
-              e.shiftKey ||
-              ![
-                "ArrowLeft",
-                "ArrowRight",
-                "ArrowDown",
-                "ArrowUp",
-                "Home",
-                "End",
-              ].includes(e.key)
-            )
-              return;
-            const tiles = Array.from(
-              e.currentTarget.querySelectorAll<HTMLButtonElement>(
-                "button.tile",
-              ),
-            );
-            const index = tiles.indexOf(e.target as HTMLButtonElement);
-            if (index < 0) return;
-            e.preventDefault();
-            // Read the actual layout so zoom and viewport changes follow the visible rows.
-            const columns = getComputedStyle(
-              e.currentTarget,
-            ).gridTemplateColumns.split(" ").length;
-            const last = tiles.length - 1;
-            const next = {
-              ArrowLeft: index - 1,
-              ArrowRight: index + 1,
-              ArrowUp: index - columns,
-              ArrowDown: index + columns,
-              Home: 0,
-              End: last,
-            }[e.key];
-            if (next !== undefined)
-              tiles[Math.max(0, Math.min(last, next))]?.focus();
-          }}
-        >
+        <div className="shelf" onKeyDown={navigateShelf}>
           {list.map((d) => (
             <Tile key={d.id} d={d} open={() => open(d)} />
           ))}

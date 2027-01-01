@@ -1471,6 +1471,11 @@ test("mobile course filters and distinct popularity", async ({
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   await expect(page.getByText("Featured decks")).toBeVisible();
+  const featuredTiles = page.locator(".shelf .tile.featured");
+  await featuredTiles.first().press("ArrowDown");
+  await expect(featuredTiles.nth(1)).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(featuredTiles.last()).toBeFocused();
   await page.getByRole("button", { name: "Math", exact: true }).click();
   await expect(page.locator("#library .tile")).toHaveCount(3);
   const tiles = page.locator("#library .tile");
@@ -1494,6 +1499,10 @@ test("mobile course filters and distinct popularity", async ({
   await expect(tiles.nth(3)).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(tiles.nth(4)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(tiles.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.getByRole("searchbox")).toBeFocused();
   await page.setViewportSize({ width: 375, height: 800 });
   await page.getByRole("button", { name: "Math", exact: true }).click();
   await page.getByRole("searchbox").fill("derivatives");
