@@ -335,17 +335,27 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   );
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.route("**/api/ratings", (route) => route.abort(), { times: 1 });
+  await page.route("**/api/ratings", (route) => route.abort(), { times: 2 });
   await page.getByRole("button", { name: /Rating history/ }).click();
   const ratings = page.getByRole("dialog");
   await expect(ratings.getByRole("alert")).toContainText("Could not load");
   await expect(ratings.locator(".rankNumbers")).toHaveCount(0);
   await ratings.getByRole("button", { name: "Retry" }).click();
+  await expect(ratings.getByRole("alert")).toContainText("Could not load");
+  let ratingReads = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/ratings")) ratingReads++;
+  });
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("online"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   await expect(ratings.locator(".rankEntry time")).toHaveAttribute(
     "datetime",
     /T/,
   );
   await expect(ratings.locator(".rankNumbers")).toContainText("Games");
+  expect(ratingReads).toBe(1);
   await ratings.getByText("Monthly seasons").click();
   await expect(ratings.getByText(/1 game · .*Elo · Peak/)).toBeVisible();
   await expect(ratings.getByLabel("Friends this month")).toContainText(

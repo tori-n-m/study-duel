@@ -1,7 +1,7 @@
 import { seasonProgress } from "./seasons";
 import { Division } from "./Division";
 import { elo, initialGames } from "./elo";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
 export function useHistorySubject(
   rows: { title: string }[],
@@ -168,6 +168,25 @@ export function RatingHistory({
   );
   const change = shown.reduce((sum, row) => sum + row.after - row.before, 0);
   const request = useRef(0);
+  useEffect(() => {
+    if (!error) return;
+    const failedRequest = request.current;
+    const reconnect = () => {
+      if (
+        dialog.current?.open &&
+        !document.hidden &&
+        navigator.onLine &&
+        request.current === failedRequest
+      )
+        void load();
+    };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, [error, refresh]);
   async function load() {
     const id = ++request.current;
     chooseFormat("All formats");
