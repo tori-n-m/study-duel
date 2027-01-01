@@ -4493,6 +4493,10 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await student.close();
   await page.getByText("Open Physics deck").click();
   await expect(page.locator(".deckBanner")).toContainText("Physics");
+  await page.getByRole("button", { name: "Deck library" }).click();
+  const classDeck = page.locator('#library [data-deck="Physics"]');
+  await expect(classDeck).toBeFocused();
+  await expect(classDeck).toBeInViewport();
 });
 
 test("community search keeps results through a failed page and focuses the first new deck", async ({
@@ -4748,4 +4752,8 @@ test("a guest can explore any subject from the completed warm-up", async ({
   await expect(
     page.getByRole("button", { name: "Untimed practice" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(page.locator("#library .tile:focus small")).toHaveText(
+    cards[5].subject,
+  );
 });

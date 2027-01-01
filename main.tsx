@@ -1719,15 +1719,7 @@ function App() {
     !quick &&
     !roomCode &&
     !match
-      ? (subject: string) => {
-          const deck = home.decks.find(
-            (d) => d.levels && d.subject === subject,
-          );
-          if (deck) {
-            rememberPosition(undefined);
-            D(deck);
-          }
-        }
+      ? exploreSubject
       : undefined;
   function chooseByKey(e: React.KeyboardEvent) {
     if (!accepting || !g?.choices) return;
