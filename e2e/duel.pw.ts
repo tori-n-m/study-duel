@@ -1600,6 +1600,9 @@ test("mobile course filters and distinct popularity", async ({
   await otherTab.goto("/");
   await expect(otherTab.locator("#library")).toBeVisible();
   await favorite.click();
+  const duelSubject = otherTab.getByLabel("Duel subject");
+  await expect(duelSubject).toHaveValue("Calculus");
+  await duelSubject.selectOption("Physics");
   const calculusTiles = otherTab.locator('.tile[data-deck="Calculus"]');
   const otherSort = otherTab.getByLabel("Sort decks");
   await otherSort.selectOption("Favorites first");
@@ -1628,6 +1631,7 @@ test("mobile course filters and distinct popularity", async ({
     otherTab.getByRole("button", { name: "All", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(calculusTiles.locator("small svg")).toHaveCount(0);
+  await expect(duelSubject).toHaveValue("Physics");
   await expect(otherSort).toHaveValue("Default order");
   await expect(
     otherSort.locator("option").filter({ hasText: "Favorites first" }),

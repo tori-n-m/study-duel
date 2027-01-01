@@ -985,8 +985,8 @@ function App() {
   const [challenge, openChallenge] = useState(false);
   const [daily, showDaily] = useState<ReviewItem[]>();
   // Keep a temporary selection through warm-ups and deck setup. A new
-  // account or a changed profile default takes precedence on the next mount.
-  const quickChoice = useRef<
+  // account or a changed profile default takes precedence.
+  const [quickChoice, setQuickChoice] = useState<
     { id: string; player?: string; preferred?: string } | undefined
   >(undefined);
   const [fromQuick, setFromQuick] = useState(false);
@@ -1622,11 +1622,11 @@ function App() {
     // Keep this session's duel choice when returning from confirmation.
     // The account's saved default still applies on the next visit.
     if (quick && user) {
-      quickChoice.current = {
+      setQuickChoice({
         id: quick.deck.id,
         player: user.name,
         preferred: home?.preferences?.subject,
-      };
+      });
     }
     const button = quick
       ? quick.host
@@ -2683,17 +2683,17 @@ function App() {
                   signedIn={!!user}
                   available={!home.room && !unconfirmed}
                   remember={(id) => {
-                    quickChoice.current = {
+                    setQuickChoice({
                       id,
                       player: user?.name,
                       preferred: home.preferences?.subject,
-                    };
+                    });
                   }}
                   last={
-                    quickChoice.current &&
-                    quickChoice.current.player === user?.name &&
-                    quickChoice.current.preferred === home.preferences?.subject
-                      ? quickChoice.current.id
+                    quickChoice &&
+                    quickChoice.player === user?.name &&
+                    quickChoice.preferred === home.preferences?.subject
+                      ? quickChoice.id
                       : quickSubject(
                           home.decks,
                           home.preferences?.subject,

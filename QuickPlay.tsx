@@ -1,5 +1,4 @@
 import { Swords, ArrowRight, Sun, Users, Settings2 } from "lucide-react";
-import { useState } from "react";
 export function QuickPlay<
   T extends { id: string; subject: string; levels?: Record<string, number> },
 >({
@@ -35,9 +34,8 @@ export function QuickPlay<
       {d.subject}
     </option>
   );
-  const [choice, pick] = useState(last);
   const current =
-    options.find((d) => d.id === choice) ??
+    options.find((d) => d.id === last) ??
     options.find((d) => d.id === "Biology") ??
     options[0];
   return (
@@ -72,10 +70,7 @@ export function QuickPlay<
             aria-describedby="quickRules"
             disabled={busy}
             value={current.id}
-            onChange={(e) => {
-              pick(e.target.value);
-              remember(e.target.value);
-            }}
+            onChange={(e) => remember(e.target.value)}
           >
             {saved.length ? (
               <>
