@@ -1,6 +1,6 @@
 import { seasonProgress } from "./seasons";
 import { Division } from "./Division";
-import { division } from "./divisions";
+import { careerMilestones, division } from "./divisions";
 import { elo, initialGames } from "./elo";
 import { useEffect, useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
@@ -383,10 +383,29 @@ export function RatingHistory({
                   </small>
                   {shown.map((row, i) => {
                     const diff = row.after - row.before;
+                    // Filters hide games without changing their career position.
+                    const games = report.user.games - history.indexOf(row);
+                    const badge = careerMilestones(games).find(
+                      (b) => b.at === games,
+                    );
+                    const from = division(row.before, games - 1).title;
+                    const to = division(row.after, games).title;
                     return (
                       <div className="rankEntry" key={i}>
                         <div>
                           <strong>{row.title}</strong>
+                          {games > 0 && from !== to && (
+                            <small className="block font-bold">
+                              {games === 1
+                                ? "First division · " + to
+                                : from + " → " + to}
+                            </small>
+                          )}
+                          {badge && (
+                            <small className="block font-bold">
+                              Badge earned · {badge.name}
+                            </small>
+                          )}
                           <div>
                             {row.place ? (
                               `${row.duel ? "Live duel" : "Knockout"} ${row.tied ? "tied for " : ""}#${row.place} of ${row.entrants}`

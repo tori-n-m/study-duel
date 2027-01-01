@@ -331,6 +331,10 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(page.locator(".rankEntry")).toHaveCount(1);
   await expect(page.locator(".rankEntry")).toContainText("playertwo");
   await expect(page.locator(".rankEntry")).toContainText(
+    "Badge earned · First match",
+  );
+  await expect(page.locator(".rankEntry")).toContainText("First division ·");
+  await expect(page.locator(".rankEntry")).toContainText(
     "1000 " + String.fromCharCode(8594) + " " + profile.rating,
   );
   await page.keyboard.press("Escape");
@@ -366,7 +370,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   );
   await ratings.getByText("Monthly seasons").click();
   await ratings.getByText(/Career badges/).click();
-  await expect(ratings.getByText("First match")).toBeVisible();
+  await expect(ratings.getByText("First match", { exact: true })).toBeVisible();
   const badgeProgress = ratings.getByRole("progressbar", {
     name: "Progress toward Regular",
   });
@@ -402,8 +406,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
         place: 1,
         entrants: 2,
         duel: 1,
-        before: 1000,
-        after: 1010,
+        before: 1195,
+        after: 1205,
       },
       {
         ...report.history[0],
@@ -439,9 +443,14 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(formats).toHaveValue("All formats");
   await formats.selectOption("Knockout");
   await expect(ratings.locator(".rankEntry")).toHaveCount(1);
+  await expect(ratings.locator(".rankEntry")).not.toContainText("Badge earned");
   await expect(ratings.getByRole("status")).toContainText("-6 Elo");
   await formats.selectOption("Live duels");
   await expect(ratings.getByRole("status")).toContainText("+10 Elo");
+  await expect(ratings.locator(".rankEntry")).toContainText("Silver → Gold");
+  await expect(ratings.locator(".rankEntry")).toContainText(
+    "Badge earned · Centurion",
+  );
   await formats.selectOption("On-demand duels");
   await expect(ratings.locator(".rankEntry")).toContainText("playertwo");
   await ratings.getByRole("button", { name: "Clear history filters" }).click();
