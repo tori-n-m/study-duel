@@ -988,7 +988,7 @@ function App() {
   const quickChoice = useRef<
     { id: string; player?: string; preferred?: string } | undefined
   >(undefined);
-  const fromQuick = useRef(false);
+  const [fromQuick, setFromQuick] = useState(false);
   const [quick, confirmQuick] = useState<{ deck: Listing; host: boolean }>();
   const [unfinishedOnly, filterRounds] = useState(false);
   const roundsHeading = useRef<HTMLHeadingElement>(null);
@@ -1410,7 +1410,7 @@ function App() {
       );
     H(latest);
     rememberPosition(undefined);
-    fromQuick.current = false;
+    setFromQuick(false);
     D(undefined);
     recoveredRoom.current = latest.room.code;
     confirmQuick(undefined);
@@ -2294,8 +2294,8 @@ function App() {
                 className="backLink"
                 onClick={() => {
                   D(undefined);
-                  if (fromQuick.current) {
-                    fromQuick.current = false;
+                  if (fromQuick) {
+                    setFromQuick(false);
                     requestAnimationFrame(() =>
                       document.getElementById("quickMore")?.focus(),
                     );
@@ -2303,7 +2303,7 @@ function App() {
                 }}
               >
                 <ArrowLeft size={17} />
-                Deck library
+                {fromQuick ? "Back to Quick play" : "Deck library"}
               </button>
               {selected.levels && (
                 <button
@@ -2716,7 +2716,7 @@ function App() {
                   }
                   live={quickDuel}
                   more={(deck) => {
-                    fromQuick.current = true;
+                    setFromQuick(true);
                     rememberPosition(undefined);
                     D(deck);
                   }}

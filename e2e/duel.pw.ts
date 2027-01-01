@@ -3986,7 +3986,8 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   });
   await more.click();
   await page.getByRole("button", { name: /Favorite on this browser/ }).click();
-  await page.getByRole("button", { name: "Deck library" }).click();
+  const backToQuick = page.getByRole("button", { name: "Back to Quick play" });
+  await backToQuick.click();
   await expect(subject.locator("optgroup").first()).toHaveAttribute(
     "label",
     "Favorites",
@@ -3997,6 +3998,13 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(subject.locator("option")).toHaveCount(totalSubjects);
   await expect(more).toBeFocused();
   await expect(subject).toHaveValue("Physics");
+  await page.reload();
+  await expect(subject).toHaveValue("Physics");
+  await more.click();
+  await page.getByRole("button", { name: /Favorite on this browser/ }).click();
+  await backToQuick.click();
+  await expect(subject).toHaveValue("Physics");
+  await expect(more).toBeFocused();
   await expect(
     page.getByRole("button", { name: "Find a rival" }),
   ).toHaveAccessibleDescription(/casual Physics duel.*Sign in first/);

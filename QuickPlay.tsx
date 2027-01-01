@@ -115,7 +115,10 @@ export function QuickPlay<
             aria-description={`Open game options for ${current.subject}.`}
             className="quickMore"
             disabled={busy}
-            onClick={() => more(current)}
+            onClick={() => {
+              remember(current.id);
+              more(current);
+            }}
           >
             <Settings2 size={17} aria-hidden />
             Ranked, Knockout &amp; practice
