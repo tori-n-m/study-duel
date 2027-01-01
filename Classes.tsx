@@ -137,6 +137,24 @@ export function Classes({
         return;
       }
       inspect(undefined);
+      if (action === "leave" || action === "close") {
+        const previous = groups?.find((g) => g.id === id);
+        if (previous) {
+          tell(
+            action === "close"
+              ? "Closed " + previous.subject + " for everyone."
+              : "You left " +
+                  previous.subject +
+                  " organized by " +
+                  previous.owner +
+                  ".",
+          );
+          const index = groups?.indexOf(previous) ?? 0;
+          nextGroup.current = (result.groups[index] ?? result.groups.at(-1))
+            ?.id;
+          retryCode.current = !nextGroup.current;
+        }
+      }
       if (
         (action === "join" ||
           (action === "list" && !transferring && preview?.member)) &&
@@ -417,8 +435,14 @@ export function Classes({
                     if (
                       confirm(
                         g.code
-                          ? "Close this class for everyone? Games and decks are kept."
-                          : "Leave this class?",
+                          ? "Close " +
+                              g.subject +
+                              " for everyone? Games and decks are kept."
+                          : "Leave " +
+                              g.subject +
+                              " organized by " +
+                              g.owner +
+                              "?",
                       )
                     )
                       void run(g.code ? "close" : "leave", g.id);

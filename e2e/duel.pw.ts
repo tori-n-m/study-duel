@@ -4092,6 +4092,26 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await student.keyboard.press("Enter");
   await expect(student.getByText("Open Physics deck")).toBeFocused();
   await expect(student.getByText("Classmates (2)")).toBeVisible();
+  await student.getByText("Classmates (2)").click();
+  const leave = student.getByRole("button", { name: "Leave class" });
+  let confirmation = "";
+  student.once("dialog", async (dialog) => {
+    confirmation = dialog.message();
+    await dialog.dismiss();
+  });
+  await leave.click();
+  expect(confirmation).toContain("Physics organized by classowner");
+  await expect(leave).toBeVisible();
+  student.once("dialog", (dialog) => dialog.accept());
+  await leave.click();
+  await expect(
+    student.getByText("You left Physics organized by classowner."),
+  ).toBeVisible();
+  await expect(studentEntry).toBeFocused();
+  expect((await preview()).status()).toBe(400);
+  await studentEntry.fill(code);
+  await studentEntry.press("Enter");
+  await student.getByRole("button", { name: "Join class" }).click();
   await student.getByRole("link", { name: /Preview class deck/ }).click();
   await expect(
     student.getByRole("heading", { name: "Private physics" }),
