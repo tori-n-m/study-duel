@@ -459,6 +459,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(ratings.getByRole("status")).toContainText("-6 Elo");
   await formats.selectOption("Live duels");
   await expect(ratings.getByRole("status")).toContainText("+10 Elo");
+  await expect(ratings.getByRole("status")).toContainText(
+    "Duels · 1 win · 0 draws · 0 losses",
+  );
   await expect(ratings.locator(".rankEntry")).toContainText("Silver → Gold");
   await expect(ratings.locator(".rankEntry")).toContainText(
     "Badge earned · Centurion",
@@ -3742,6 +3745,9 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   const career = history.getByLabel("Competitive career");
   await expect(career.locator("dd")).toHaveText(["18", "0"]);
   await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
+  await expect(history.getByRole("status")).toContainText(
+    "Duels · 0 wins · 1 draw · 0 losses",
+  );
   await expect(history.locator("li")).toContainText([
     "Hard · Opponent · 1330 Elo",
     "Mixed · Opponent average · 1090 Elo",
@@ -3765,6 +3771,8 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     await history.getByRole("button", { name }).click();
     await expect(history.locator("li")).toHaveCount(1);
     await expect(history.getByRole("status")).toContainText(delta);
+    if (name === "Knockout")
+      await expect(history.getByRole("status")).not.toContainText("Duels ·");
     await expect(career.locator("dd")).toHaveText(["18", "0"]);
     await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
   }

@@ -82,6 +82,40 @@ type Report = {
     finished: number;
   }[];
 };
+export function DuelRecord({
+  games,
+}: {
+  games: {
+    place?: number;
+    tied?: number;
+    duel?: number;
+    score?: number;
+    opponent?: number;
+  }[];
+}) {
+  let wins = 0,
+    draws = 0,
+    losses = 0;
+  for (const game of games) {
+    let outcome: number;
+    if (game.place && game.duel)
+      outcome = game.tied ? 0 : game.place === 1 ? 1 : -1;
+    else if (!game.place && game.score != null && game.opponent != null)
+      outcome = game.score - game.opponent;
+    else continue;
+    if (outcome > 0) wins++;
+    else if (outcome < 0) losses++;
+    else draws++;
+  }
+  if (!wins && !draws && !losses) return null;
+  return (
+    <span className="block">
+      Duels · {wins} {wins === 1 ? "win" : "wins"} · {draws}{" "}
+      {draws === 1 ? "draw" : "draws"} · {losses}{" "}
+      {losses === 1 ? "loss" : "losses"}
+    </span>
+  );
+}
 export function MatchContext({
   game,
 }: {
@@ -399,6 +433,7 @@ export function RatingHistory({
                     {history.length === 1 ? "game" : "games"} ·{" "}
                     {change > 0 ? "+" : ""}
                     {change} Elo
+                    <DuelRecord games={shown} />
                   </small>
                   {shown.map((row, i) => {
                     const diff = row.after - row.before;

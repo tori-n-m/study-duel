@@ -2,7 +2,12 @@ import { Division } from "./Division";
 import { InviteTimer } from "./InviteTimer";
 import { searchPreview } from "./liveTiming";
 import { useFavorites } from "./useFavorites";
-import { DuelEstimate, MatchContext, useHistorySubject } from "./RatingHistory";
+import {
+  DuelEstimate,
+  DuelRecord,
+  MatchContext,
+  useHistorySubject,
+} from "./RatingHistory";
 import {
   phoneRules,
   friendCodeInput,
@@ -708,6 +713,7 @@ export function PhoneJoin() {
                     </b>
                   </span>
                 )}
+                <DuelRecord games={visibleGames} />
               </small>
               <ol>
                 {visibleGames.map((game, index) => {
