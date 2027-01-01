@@ -4050,6 +4050,34 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(page).toHaveURL(/room=/);
 });
 
+test("backing out after sign-in keeps the quick duel subject without starting matchmaking", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const subject = page.getByLabel("Duel subject");
+  const rival = page.getByRole("button", { name: "Find a rival" });
+  const searches: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.url().endsWith("/api/arena") &&
+      request.postDataJSON().action === "random"
+    )
+      searches.push(request.url());
+  });
+  await subject.selectOption("Astronomy");
+  await rival.click();
+  await register(page, "quickreturn");
+  await expect(
+    page.getByRole("heading", { name: "Astronomy · Casual duel" }),
+  ).toHaveAccessibleDescription(/another player studying Astronomy/);
+  await page.getByText("Back to play").click();
+  await expect(rival).toBeFocused();
+  await expect(subject).toHaveValue("Astronomy");
+  expect(searches).toHaveLength(0);
+  await page.reload();
+  await expect(subject).toHaveValue("Biology");
+});
+
 test("profile saves a preferred subject and avatar without adding a setup step", async ({
   page,
 }) => {

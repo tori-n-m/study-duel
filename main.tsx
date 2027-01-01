@@ -1618,6 +1618,15 @@ function App() {
     });
   }
   function cancelLogin() {
+    // Keep this session's duel choice when returning from confirmation.
+    // The account's saved default still applies on the next visit.
+    if (quick && user) {
+      quickChoice.current = {
+        id: quick.deck.id,
+        player: user.name,
+        preferred: home?.preferences?.subject,
+      };
+    }
     const button = quick
       ? quick.host
         ? "#quickFriend"
