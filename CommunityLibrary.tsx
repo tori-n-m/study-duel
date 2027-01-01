@@ -30,6 +30,8 @@ export function Community({
   const panel = useRef<HTMLDetailsElement>(null);
   const [retry, setRetry] = useState<{ text: string; before?: number }>();
   const added = useRef<number | null>(null);
+  const latest = useRef(0);
+  const [loadingQuery, setLoadingQuery] = useState("");
   const changed = query.trim() !== applied;
   const retryMatches = retry?.text === query.trim();
   useEffect(() => {
@@ -49,7 +51,10 @@ export function Community({
     text = applied,
     before?: number,
   ) {
-    if (busy) return;
+    // A new search may replace a slow read, never a publishing operation.
+    if (busy && (deck || before !== undefined || text === loadingQuery)) return;
+    const sequence = ++latest.current;
+    setLoadingQuery(text);
     lock(true);
     warn("");
     markRecovered(false);
@@ -73,6 +78,7 @@ export function Community({
         markRecovered(true);
         return current;
       });
+      if (sequence !== latest.current) return;
       remember({ title: response.title, version: response.version });
       set(response.listing);
       setRetry(undefined);
@@ -85,6 +91,7 @@ export function Community({
       more(response.next);
       filter(text);
     } catch {
+      if (sequence !== latest.current) return;
       if (!deck) {
         setRetry({ text, before });
         warn(
@@ -100,7 +107,7 @@ export function Community({
           : "Couldn’t confirm the community listing. Refresh to check.",
       );
     } finally {
-      lock(false);
+      if (sequence === latest.current) lock(false);
     }
   }
   return (
@@ -123,7 +130,7 @@ export function Community({
           e.preventDefault();
           if (e.target !== input.current) input.current?.focus();
           else if (query || applied || error) {
-            if (!busy) clearSearch();
+            clearSearch();
           } else {
             e.currentTarget.open = false;
             e.currentTarget.querySelector("summary")?.focus();
@@ -222,15 +229,13 @@ export function Community({
               }}
             />
             <button
-              disabled={busy}
+              disabled={busy && query.trim() === loadingQuery}
               onClick={() => load("browse", query.trim())}
             >
               Search titles
             </button>
             {(query || applied) && (
-              <button disabled={busy} onClick={clearSearch}>
-                Clear search
-              </button>
+              <button onClick={clearSearch}>Clear search</button>
             )}
           </div>
           {error && retryMatches && (

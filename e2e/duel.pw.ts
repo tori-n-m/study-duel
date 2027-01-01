@@ -4560,8 +4560,13 @@ test("community search keeps results through a failed page and focuses the first
   await page.getByText("Create an account").click();
   await register(page, "browsestudent");
   let tries = 0;
+  let release!: () => void;
+  const slow = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   await page.route("**/api/community", async (route) => {
     const { query, before } = route.request().postDataJSON();
+    if (query === "slow") await slow;
     if (before && ++tries === 1) return route.abort();
     return route.fulfill({
       json: {
@@ -4582,8 +4587,19 @@ test("community search keeps results through a failed page and focuses the first
   await page.getByText("Community decks", { exact: true }).click();
   await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
   const search = page.getByLabel("Search community decks");
+  await search.fill("slow");
+  await search.press("Enter");
+  await expect(page.getByText("Checking library…")).toBeVisible();
   await search.fill("cells");
   await search.press("Enter");
+  await expect(page.getByRole("link", { name: /Cells one/ })).toBeVisible();
+  const stale = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/api/community") &&
+      response.request().postDataJSON().query === "slow",
+  );
+  release();
+  await (await stale).finished();
   await page.getByText("Show more decks").click();
   await expect(page.getByText("Retry loading decks")).toBeVisible();
   await expect(page.getByRole("link", { name: /Cells one/ })).toBeVisible();
