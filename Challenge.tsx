@@ -1,7 +1,7 @@
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
-import { Retry, type ReviewItem } from "./Review";
+import { Flashcards, Retry, type ReviewItem } from "./Review";
 type State = {
   day: number;
   index: number;
@@ -36,16 +36,19 @@ export function Challenge({
   const [notice, tell] = useState("");
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
-  const [practice, study] = useState<ReviewItem[]>();
+  const [practice, study] = useState<"cards" | "retry">();
   const [reviewOpen, showReview] = useState(false);
   const [missedOnly, filter] = useState(false);
   const practiceButton = useRef<HTMLButtonElement>(null);
-  const returning = useRef(false);
+  const cardsButton = useRef<HTMLButtonElement>(null);
+  const returning = useRef<typeof practice>(undefined);
   const missed = round?.items?.filter((item) => !item.correct) ?? [];
   useEffect(() => {
     if (!practice && returning.current) {
-      returning.current = false;
-      practiceButton.current?.focus();
+      const target =
+        returning.current === "cards" ? cardsButton : practiceButton;
+      returning.current = undefined;
+      target.current?.focus();
     }
   }, [practice]);
   const sync = useRef<HTMLButtonElement>(null);
@@ -121,19 +124,28 @@ export function Challenge({
   }
   if (!progress && !error)
     return <p role="status">Checking today’s challenge…</p>;
-  if (practice)
+  const reviewItems = missedOnly ? missed : round?.items;
+  if (practice && round?.items && reviewItems) {
+    const Activity = practice === "cards" ? Flashcards : Retry;
     return (
       <>
         <p>Practice only. Your daily score of {round?.score}/7 is locked.</p>
-        <Retry
-          items={practice}
+        <Activity
+          items={
+            practice === "cards"
+              ? reviewItems
+              : missed.length
+                ? missed
+                : round.items
+          }
           close={() => {
-            returning.current = true;
+            returning.current = practice;
             study(undefined);
           }}
         />
       </>
     );
+  }
   const reset = progress && new Date((progress.day + 1) * 86400000);
   const resetTime = reset && (
     <small className="block">
@@ -209,7 +221,7 @@ export function Challenge({
             className="studyCards mt-3"
             ref={practiceButton}
             disabled={busy || !!error}
-            onClick={() => study(missed.length ? missed : round.items)}
+            onClick={() => study("retry")}
           >
             {missed.length
               ? "Practice missed questions (" + missed.length + ")"
@@ -232,7 +244,16 @@ export function Challenge({
                 Missed only ({missed.length})
               </label>
             )}
-            {(missedOnly ? missed : round.items).map((q) => (
+            <button
+              type="button"
+              className="studyCards"
+              ref={cardsButton}
+              disabled={busy || !!error}
+              onClick={() => study("cards")}
+            >
+              Study flashcards ({reviewItems?.length})
+            </button>
+            {reviewItems?.map((q) => (
               <div key={q.number} className="border-t py-3">
                 <strong>
                   {q.number}.{" "}

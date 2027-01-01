@@ -4317,6 +4317,18 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await expect(practice).toBeFocused();
   await expect(challenge.locator("details strong").first()).toBeVisible();
   await expect(challenge.locator("details strong")).toHaveCount(misses || 7);
+  const cardsButton = challenge.getByText(
+    "Study flashcards (" + (misses || 7) + ")",
+  );
+  await cardsButton.click();
+  const cards = page.getByRole("region", { name: "Flashcards" });
+  await expect(
+    cards.getByText("0 of " + (misses || 7) + " learned"),
+  ).toBeVisible();
+  await cards.getByText("Show answer").click();
+  await cards.getByText("Back to results").click();
+  await expect(cardsButton).toBeFocused();
+  await expect(challenge.locator("details strong")).toHaveCount(misses || 7);
   await expect(heading).toHaveText(score);
   await challenge.getByText("Back to play").click();
   await page.getByRole("button", { name: /Daily warm-up/ }).click();

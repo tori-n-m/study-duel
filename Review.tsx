@@ -647,7 +647,7 @@ function focusQuestion(node: HTMLElement | null) {
   node?.focus();
 }
 
-function Flashcards({
+export function Flashcards({
   items,
   close,
 }: {
