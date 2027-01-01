@@ -4263,6 +4263,27 @@ test("an expired daily pick never carries into the new challenge", async ({
   await challenge.getByText("Start challenge").click();
   await expect(challenge.getByText("Question 1 of 7")).toBeFocused();
   await expect(challenge.getByRole("status")).toHaveCount(0);
+  const view = await page.request.post("/api/challenge", {
+    data: { action: "view", expectedName: "midnightplayer" },
+  });
+  const { day } = await view.json();
+  const saved = await page.request.post("/api/challenge", {
+    data: {
+      action: "answer",
+      expectedName: "midnightplayer",
+      day,
+      index: 0,
+      choice: 1,
+    },
+  });
+  expect((await saved.json()).index).toBe(1);
+  const sync = page.waitForRequest("**/api/challenge");
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  expect((await sync).postDataJSON().action).toBe("view");
+  await expect(challenge.getByText("Question 2 of 7")).toBeFocused();
+  await expect(challenge.getByRole("status")).toContainText("Progress synced");
 });
 
 test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged", async ({

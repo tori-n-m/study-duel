@@ -60,7 +60,9 @@ export function Challenge({
   }, [round, error, busy]);
   const syncing = useRef(false);
   useEffect(() => {
-    if (!error || busy) return;
+    // A second tab or device can lock answers while this tab is hidden.
+    // Leave completed reviews and local practice undisturbed.
+    if (busy || practice || (!error && (!progress || progress.items))) return;
     const reconnect = () => {
       if (!document.hidden && navigator.onLine) void load();
     };
@@ -70,7 +72,7 @@ export function Challenge({
       window.removeEventListener("online", reconnect);
       document.removeEventListener("visibilitychange", reconnect);
     };
-  }, [error, busy]);
+  }, [error, busy, practice, progress, started]);
   async function load(choice?: number) {
     if (syncing.current) return;
     syncing.current = true;
@@ -112,6 +114,12 @@ export function Challenge({
           );
         showReview(false);
         filter(false);
+      } else if (
+        choice === undefined &&
+        progress &&
+        result.index > progress.index
+      ) {
+        tell("Progress synced. Your saved answers are already locked.");
       }
       begin(result.index > 0 || (started && progress?.day === result.day));
       set(result);
