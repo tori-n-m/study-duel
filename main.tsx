@@ -2390,6 +2390,7 @@ function App() {
                     <div>
                       Start ranked duel
                       <small>
+                        {selected.levels && level + " · "}
                         {home.hosted
                           ? "Share a link so your rival can play later."
                           : "Your rival plays later. Local links only work on this computer."}
@@ -2401,26 +2402,40 @@ function App() {
                 <button
                   className="mode"
                   aria-label="Solo practice"
+                  aria-description={
+                    (selected.levels ? level + " · " : "") +
+                    "15 seconds per question · No rating change"
+                  }
                   disabled={busy}
                   onClick={() => start(selected, false)}
                 >
                   <Timer />
                   <div>
                     Solo practice
-                    <small>15s per question &middot; No rating change</small>
+                    <small>
+                      {selected.levels && level + " · "}15s per question
+                      &middot; No rating change
+                    </small>
                   </div>
                   <ArrowRight />
                 </button>
                 <button
                   className="mode"
                   aria-label="Untimed practice"
+                  aria-description={
+                    (selected.levels ? level + " · " : "") +
+                    "Take your time · No rating change"
+                  }
                   disabled={busy}
                   onClick={() => start(selected, false, true)}
                 >
                   <Unlimited />
                   <div>
                     Untimed practice
-                    <small>Take your time &middot; No rating change</small>
+                    <small>
+                      {selected.levels && level + " · "}Take your time &middot;
+                      No rating change
+                    </small>
                   </div>
                   <ArrowRight />
                 </button>

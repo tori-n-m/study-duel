@@ -4570,6 +4570,14 @@ test("practice again starts seven more questions at the same difficulty without 
   await page.getByText("Untimed practice").click();
   await register(page, "practicerepeat");
   await page.getByRole("button", { name: /^Hard/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Solo practice", exact: true }),
+  ).toHaveAccessibleDescription(
+    "Hard · 15 seconds per question · No rating change",
+  );
+  await expect(
+    page.getByRole("button", { name: "Untimed practice", exact: true }),
+  ).toContainText("Hard · Take your time");
   await page.getByText("Untimed practice").click();
   const previous = await round(page, "Hard");
   const url = page.url();
