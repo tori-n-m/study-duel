@@ -454,6 +454,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(subjectFilter).toHaveValue("");
   await expect(formats).toHaveValue("All formats");
   await formats.selectOption("Knockout");
+  await expect(ratings.getByRole("status")).toContainText(
+    "Knockout · First place in 0 of 1 · Best #3",
+  );
   await expect(ratings.locator(".rankEntry")).toHaveCount(1);
   await expect(ratings.locator(".rankEntry")).not.toContainText("Badge earned");
   await expect(ratings.getByRole("status")).toContainText("-6 Elo");
@@ -3650,6 +3653,9 @@ test("mobile competitive history totals changes and distinguishes repeat games",
                 {
                   title: "Chemistry",
                   duel: 0,
+                  place: 1,
+                  entrants: 4,
+                  tied: 1,
                   before: 1000,
                   after: 992,
                   finished: 1700000000000,
@@ -3747,6 +3753,9 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
   await expect(history.getByRole("status")).toContainText(
     "Duels · 0 wins · 1 draw · 0 losses",
+  );
+  await expect(history.getByRole("status")).toContainText(
+    "Knockout · First place in 1 of 1 (1 shared)",
   );
   await expect(history.locator("li")).toContainText([
     "Hard · Opponent · 1330 Elo",

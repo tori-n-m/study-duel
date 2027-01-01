@@ -82,7 +82,7 @@ type Report = {
     finished: number;
   }[];
 };
-export function DuelRecord({
+export function CompetitiveRecord({
   games,
 }: {
   games: {
@@ -107,13 +107,27 @@ export function DuelRecord({
     else if (outcome < 0) losses++;
     else draws++;
   }
-  if (!wins && !draws && !losses) return null;
+  const knockout = games.filter((g) => !g.duel && g.place);
+  const first = knockout.filter((g) => g.place === 1);
+  const shared = first.filter((g) => g.tied).length;
   return (
-    <span className="block">
-      Duels · {wins} {wins === 1 ? "win" : "wins"} · {draws}{" "}
-      {draws === 1 ? "draw" : "draws"} · {losses}{" "}
-      {losses === 1 ? "loss" : "losses"}
-    </span>
+    <>
+      {wins + draws + losses > 0 && (
+        <span className="block">
+          Duels · {wins} {wins === 1 ? "win" : "wins"} · {draws}{" "}
+          {draws === 1 ? "draw" : "draws"} · {losses}{" "}
+          {losses === 1 ? "loss" : "losses"}
+        </span>
+      )}
+      {knockout.length > 0 && (
+        <span className="block">
+          Knockout · First place in {first.length} of {knockout.length}
+          {shared > 0 && " (" + shared + " shared)"}
+          {!first.length &&
+            " · Best #" + Math.min(...knockout.map((g) => g.place!))}
+        </span>
+      )}
+    </>
   );
 }
 export function MatchContext({
@@ -433,7 +447,7 @@ export function RatingHistory({
                     {history.length === 1 ? "game" : "games"} ·{" "}
                     {change > 0 ? "+" : ""}
                     {change} Elo
-                    <DuelRecord games={shown} />
+                    <CompetitiveRecord games={shown} />
                   </small>
                   {shown.map((row, i) => {
                     const diff = row.after - row.before;

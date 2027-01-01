@@ -4,7 +4,7 @@ import { searchPreview } from "./liveTiming";
 import { useFavorites } from "./useFavorites";
 import {
   DuelEstimate,
-  DuelRecord,
+  CompetitiveRecord,
   MatchContext,
   useHistorySubject,
 } from "./RatingHistory";
@@ -713,7 +713,7 @@ export function PhoneJoin() {
                     </b>
                   </span>
                 )}
-                <DuelRecord games={visibleGames} />
+                <CompetitiveRecord games={visibleGames} />
               </small>
               <ol>
                 {visibleGames.map((game, index) => {
