@@ -3561,8 +3561,19 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     .selectOption("Chemistry");
   await expect(history.locator("li")).toHaveCount(1);
   await expect(history.getByRole("status")).toContainText("-8 Elo");
+  await expect(
+    history
+      .getByRole("group", { name: "Filter recent games" })
+      .getByRole("button"),
+  ).toHaveText(["All (1)", "Duels (0)", "Knockout (1)"]);
   await expect(history.locator(":scope > summary")).toContainText("+4 Elo");
   await history.getByRole("button", { name: "Duels" }).click();
+  await expect(history.locator('option[value="Chemistry"]')).toHaveText(
+    "Chemistry (0)",
+  );
+  await expect(history.locator('option[value="Algebra"]')).toHaveText(
+    "Algebra (1)",
+  );
   await expect(history.getByRole("status")).toContainText(
     "No games match both filters.",
   );

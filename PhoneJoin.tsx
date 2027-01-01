@@ -297,12 +297,18 @@ export function PhoneJoin() {
   const [format, filterHistory] = useState("All");
   const recent = profile.history ?? [];
   const mixed = recent.some((g) => g.duel) && recent.some((g) => !g.duel);
-  const { subject, picker, clearFilters } = useHistorySubject(recent);
-  const visibleGames = recent.filter(
-    (g) =>
-      (!subject || g.title === subject) &&
-      (format === "All" || !mixed || Boolean(g.duel) === (format === "Duels")),
+  const byFormat = (label: string) => (game: (typeof recent)[number]) =>
+    label === "All" || !mixed || Boolean(game.duel) === (label === "Duels");
+  const matchingFormat = recent.filter(byFormat(format));
+  const { subject, picker, clearFilters } = useHistorySubject(
+    recent,
+    undefined,
+    matchingFormat,
   );
+  const matchingSubject = recent.filter(
+    (game) => !subject || game.title === subject,
+  );
+  const visibleGames = matchingSubject.filter(byFormat(format));
   const formatChange = visibleGames.reduce(
     (sum, g) => sum + g.after - g.before,
     0,
@@ -636,7 +642,7 @@ export function PhoneJoin() {
                       aria-pressed={format === label}
                       onClick={() => filterHistory(label)}
                     >
-                      {label}
+                      {label} ({matchingSubject.filter(byFormat(label)).length})
                     </button>
                   ))}
                 </div>
