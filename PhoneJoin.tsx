@@ -422,6 +422,7 @@ export function PhoneJoin() {
   }, [unconfirmed, busy, random, player, profile.name]);
   const uncertainJoin = useRef("");
   const entering = useRef(false);
+  const searching = useRef(false);
   async function enter(action: "enter" | "resume", nickname?: string) {
     if (entering.current) return;
     entering.current = true;
@@ -1229,8 +1230,15 @@ export function PhoneJoin() {
               onChange={() => queueWarn("")}
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (!selectedSubject && !unconfirmed) return;
+                if (
+                  !random ||
+                  busy ||
+                  searching.current ||
+                  (!selectedSubject && !unconfirmed)
+                )
+                  return;
                 const d = new FormData(e.currentTarget);
+                searching.current = true;
                 lock("queue");
                 queueWarn("");
                 if (!unconfirmed)
@@ -1259,7 +1267,12 @@ export function PhoneJoin() {
                   } catch (err) {
                     queueWarn((err as Error).message);
                   }
-                await checkMembership();
+                // Keep the guard through navigation or until membership is reconciled.
+                try {
+                  await checkMembership();
+                } finally {
+                  searching.current = false;
+                }
               }}
             >
               <h2>Random battle</h2>

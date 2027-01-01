@@ -3231,20 +3231,25 @@ test("one shared join address routes two different live codes", async ({
       );
       expect(stale.status()).toBe(400);
       expect((await stale.json()).error).toContain("Player session changed");
-      await visitor.route("**/api/phone", (route) =>
-        route.request().postDataJSON().action === "random"
-          ? route.abort()
-          : route.continue(),
-      );
-      await visitor
-        .getByRole("button", { name: /^Find (casual|competitive)/ })
-        .click();
+      let searches = 0;
+      await visitor.route("**/api/phone", (route) => {
+        if (route.request().postDataJSON().action !== "random")
+          return route.continue();
+        searches++;
+        return route.abort();
+      });
+      await visitor.locator("form.randomSetup").evaluate((node) => {
+        const form = node as HTMLFormElement;
+        form.requestSubmit();
+        form.requestSubmit();
+      });
       await expect(
         visitor
           .locator("form")
           .filter({ hasText: "Random battle" })
           .getByRole("alert"),
       ).toContainText("Connection lost");
+      expect(searches).toBe(1);
       await expect(
         visitor.getByRole("button", { name: /^Find (casual|competitive)/ }),
       ).toBeEnabled();
