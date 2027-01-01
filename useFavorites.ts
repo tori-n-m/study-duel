@@ -24,15 +24,23 @@ export function useFavorites() {
     return () => window.clearTimeout(timer);
   }, [favoriteNotice, temporaryFavorites]);
   const pending = useRef(new Map<string, boolean>());
+  function withLocalEdits(ids: string[]) {
+    const current = new Set(ids);
+    for (const [subject, saved] of pending.current) {
+      if (saved) current.add(subject);
+      else current.delete(subject);
+    }
+    return [...current];
+  }
   useEffect(() => {
-    if (temporaryFavorites) return;
     function sync(event: StorageEvent) {
-      if (event.key === favoriteKey || event.key === null)
-        setFavorites((current) => readFavorites() ?? current);
+      if (event.key !== favoriteKey && event.key !== null) return;
+      const stored = readFavorites();
+      if (stored) setFavorites(withLocalEdits(stored));
     }
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
-  }, [temporaryFavorites]);
+  }, []);
   function toggleFavorite(id: string) {
     pending.current.set(id, !favorites.includes(id));
     notify("");
@@ -50,12 +58,7 @@ export function useFavorites() {
     if (!pending.current.size) return;
     // Merge only local edits so recovering storage preserves changes from other tabs.
     const stored = readFavorites();
-    const current = new Set(stored ?? favorites);
-    for (const [subject, saved] of pending.current) {
-      if (saved) current.add(subject);
-      else current.delete(subject);
-    }
-    const next = [...current];
+    const next = withLocalEdits(stored ?? favorites);
     setFavorites(next);
     if (!stored) return temporary(true);
     try {

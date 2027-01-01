@@ -1510,6 +1510,13 @@ test("temporary favorites merge with saved changes from another tab", async ({
   await other.goto("/");
   await other.locator('#library [data-deck="Biology"]').click();
   await other.getByRole("button", { name: "Favorite on this browser" }).click();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await expect(page.locator("#library .tile small svg")).toHaveCount(2);
+  await expect(
+    other.getByRole("button", { name: "Favorite on this browser" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.locator('#library [data-deck="Physics"]').click();
+  await expect(page.getByText(/Still unable to save/)).toBeVisible();
   await page.getByRole("button", { name: "Retry saving favorites" }).click();
   await expect(page.getByText(/Favorites are temporary/)).toHaveCount(0);
   await expect(
