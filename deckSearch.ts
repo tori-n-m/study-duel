@@ -1,6 +1,6 @@
 const aliases = new Map([
   ["Anatomy & Physiology", "a&p anat physio human anatomy"],
-  ["Biology", "general biology"],
+  ["Biology", "general biology genbio"],
   ["Chemistry", "general chemistry genchem"],
   ["College Algebra", "math college algebra"],
   ["Calculus", "math calc"],
@@ -9,7 +9,7 @@ const aliases = new Map([
   ["Literature", "english literature literary devices"],
   ["American Government", "us govt political science poli sci polisci pols"],
   ["Financial Accounting", "acct acctg accounting"],
-  ["Statistics", "stats"],
+  ["Statistics", "stats introductory statistics"],
   ["Economics", "econ microeconomics"],
   ["Macroeconomics", "macro econ"],
   ["Programming", "cs comp sci compsci computer science coding"],
@@ -54,6 +54,11 @@ function closeWord(term: string, word: string) {
 }
 
 export function matchesDeck(title: string, subject: string, query: string) {
+  // Phone keyboards and pasted course catalogs can use full-width digits
+  // and nonbreaking dashes. Normalize before checking numeric boundaries.
+  query = query.normalize("NFKC").replace(/[\u2010-\u2013]/g, "-");
+  title = title.normalize("NFKC");
+  subject = subject.normalize("NFKC");
   if (
     !/\d/.test(query) &&
     (title + " " + subject).toLowerCase().includes(query.trim().toLowerCase())

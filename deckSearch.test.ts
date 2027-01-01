@@ -44,6 +44,9 @@ test.each([
   ["Calculus", "math calc 101"],
   ["Literature", "English Lit"],
   ["Anatomy & Physiology", "Human Anatomy"],
+  ["Biology", "ＧＥＮＢＩＯ‑１０１"],
+  ["Sociology", "Intro to SOC–101"],
+  ["Statistics", "Introductory Stats"],
 ])("finds %s by college catalog shorthand %s", (subject, query) => {
   expect(matchesDeck("Course", subject, query)).toBe(true);
 });
@@ -58,4 +61,7 @@ test("respects explicit course numbers in custom deck names", () => {
   expect(matchesDeck("CS 201", "Personal", "CS101")).toBe(false);
   expect(matchesDeck("CS201", "Personal", "CS 201")).toBe(true);
   expect(matchesDeck("CS 101", "Personal", "CS101")).toBe(true);
+  expect(matchesDeck("CS ２０１", "Personal", "CS101")).toBe(false);
+  expect(matchesDeck("CS ２０１０", "Personal", "ＣＳ２０１")).toBe(false);
+  expect(matchesDeck("CS ２０１", "Personal", "CS-201")).toBe(true);
 });
