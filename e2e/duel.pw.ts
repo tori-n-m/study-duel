@@ -4029,9 +4029,13 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   ).toHaveAccessibleDescription(/Host a casual Chemistry duel/);
   await page.getByRole("button", { name: "Play a friend" }).click();
   await register(page, "quickstudy");
-  await expect(
-    page.getByRole("heading", { name: "Chemistry · Casual duel" }),
-  ).toBeVisible();
+  const confirmation = page.getByRole("heading", {
+    name: "Chemistry · Casual duel",
+  });
+  await expect(confirmation).toBeFocused();
+  await expect(confirmation).toHaveAccessibleDescription(/six-digit game code/);
+  await page.keyboard.press("Tab");
+  await expect(page.getByText("Create friend lobby")).toBeFocused();
   const launch = page.waitForRequest(
     (r) =>
       r.url().endsWith("/api/arena") && r.postDataJSON().action === "create",

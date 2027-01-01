@@ -1008,6 +1008,10 @@ function App() {
     [signup, S] = useState(true),
     [seconds, T] = useState(15);
   const user = home?.user;
+  const quickHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (quick && user && page === "home") quickHeading.current?.focus();
+  }, [quick, user?.name, page]);
   const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
   const singleRound = unfinished.length === 1 ? unfinished[0] : undefined;
   const [roundType, chooseRoundType] = useState("All rounds");
@@ -2242,8 +2246,25 @@ function App() {
           </article>
         ) : quick && user && !home.room ? (
           <article>
-            <h2>{quick.deck.subject} · Casual duel</h2>
-            <p>7 mixed questions · 15 seconds each · No rating change</p>
+            <h2
+              ref={quickHeading}
+              tabIndex={-1}
+              aria-describedby="quickDetails"
+            >
+              {quick.deck.subject} · Casual duel
+            </h2>
+            <p id="quickDetails">
+              7 mixed questions · 15 seconds each · No rating change
+              {!unconfirmed && (
+                <span className="block mt-2">
+                  {quick.host
+                    ? "Create a lobby, then share the six-digit game code with your friend."
+                    : "We’ll look for another player studying " +
+                      quick.deck.subject +
+                      "."}
+                </span>
+              )}
+            </p>
             {unconfirmed ? (
               lobbyCheck
             ) : (
