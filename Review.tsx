@@ -29,6 +29,7 @@ export function Review({
   score?: number;
 }) {
   const [misses, filter] = useState(false);
+  const [selectedOnly, showSelected] = useState(false);
   // Each result page owns its selection. Keep prompts, answers and game codes out of history state.
   const [marked, mark] = useState<number[]>(() => {
     const saved = window.history.state?.studySelection;
@@ -58,6 +59,9 @@ export function Review({
     );
   }
   const selected = items.filter((item) => marked.includes(item.number));
+  useEffect(() => {
+    if (!selected.length) showSelected(false);
+  }, [selected.length]);
   const missed = items.filter((item) => !item.correct);
   const count = missed.length;
   const expired = missed.filter((item) => item.selected === null);
@@ -204,11 +208,26 @@ export function Review({
             checked={misses}
             onChange={(e) => {
               filter(e.target.checked);
+              showSelected(false);
               setKind("all");
             }}
           />
           Missed only ({count})
         </label>
+        {selected.length > 0 && (
+          <label className="flex gap-2 items-center min-h-11">
+            <input
+              type="checkbox"
+              checked={selectedOnly}
+              onChange={(e) => {
+                showSelected(e.target.checked);
+                filter(false);
+                setKind("all");
+              }}
+            />
+            Selected only ({selected.length})
+          </label>
+        )}
         {split && (
           <label className="block my-4">
             Show missed questions
@@ -225,7 +244,7 @@ export function Review({
             </select>
           </label>
         )}
-        {count > 0 && (
+        {count > 0 && !selectedOnly && (
           <button
             type="button"
             className="studyCards"
@@ -243,7 +262,7 @@ export function Review({
           </button>
         )}
         {misses && !count && <p>Perfect round. Nothing to review!</p>}
-        {(misses ? subset : items).map((item) => (
+        {(misses ? subset : selectedOnly ? selected : items).map((item) => (
           <div
             key={item.number}
             className="answer-review border-t border-gray-200 py-4 space-y-2"

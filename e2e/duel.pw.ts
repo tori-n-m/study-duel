@@ -687,6 +687,10 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(page.locator(".studyBookmark")).toHaveCount(2);
   await page.getByText("Review answers (7)").click();
   await expect(page.getByLabel("Select question 2")).toBeChecked();
+  await page.getByLabel(/Missed only/).check();
+  await page.getByLabel("Selected only (2)").check();
+  await expect(page.getByLabel(/Missed only/)).not.toBeChecked();
+  await expect(page.locator(".answer-review")).toHaveCount(2);
   await page.getByText("Go to study options (2)").click();
   await expect(page.getByText("Study selected flashcards (2)")).toBeFocused();
   await page.getByText("Study selected flashcards (2)").click();
@@ -706,6 +710,8 @@ test("imports glossary text, edits a question and practices without rating chang
   await page.getByText("Clear selection").click();
   const undoClear = page.getByRole("button", { name: "Undo clear (2)" });
   await expect(undoClear).toBeFocused();
+  await expect(page.getByLabel(/Selected only/)).toHaveCount(0);
+  await expect(page.locator(".answer-review")).toHaveCount(7);
   await expect(page.locator(".studyBookmark")).toHaveCount(0);
   await undoClear.press("Enter");
   await expect(page.getByLabel("Select question 2")).toBeChecked();
