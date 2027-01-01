@@ -2343,6 +2343,14 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(input).toHaveValue(pin);
   await pasteCode(url + "?pin=" + pin);
   await expect(input).toHaveValue(pin);
+  const randomName = phone.getByRole("button", { name: "Random nickname" });
+  await randomName.click();
+  const generated = await phone.getByLabel("Nickname").inputValue();
+  expect(generated).toMatch(/^[A-Za-z]{3,6}\d{4}$/);
+  await randomName.click();
+  await expect(phone.getByLabel("Nickname")).not.toHaveValue(generated);
+  await expect(phone.getByLabel("Nickname")).toBeFocused();
+  await expect(input).toHaveValue(pin);
   await phone.getByLabel("Nickname").fill("!");
   await expect(phone.getByLabel("Nickname")).toHaveJSProperty(
     "willValidate",

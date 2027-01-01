@@ -54,6 +54,24 @@ async function post(op: string, body: object) {
 }
 const battleKey = "studyDuel.lastBattle";
 const levels = ["Mixed", "Easy", "Medium", "Hard"];
+function guestNickname(previous: string) {
+  const animals = [
+    "Otter",
+    "Falcon",
+    "Gecko",
+    "Panda",
+    "Lynx",
+    "Fox",
+    "Orca",
+    "Koala",
+  ];
+  const animal = animals[Math.floor(Math.random() * animals.length)];
+  const number = Math.floor(Math.random() * 9000) + 1000;
+  const name = animal + number;
+  return name === previous
+    ? animal + (number === 9999 ? 1000 : number + 1)
+    : name;
+}
 function lastBattle() {
   try {
     const value = JSON.parse(sessionStorage.getItem(battleKey) ?? "null");
@@ -1137,18 +1155,24 @@ export function PhoneJoin() {
               {nicknameIssue || "Use 2–14 letters, numbers or underscores."}
             </small>
           )}
-          {needsNickname && suggestedNickname.length >= 2 && (
+          {needsNickname && (
             <button
               type="button"
               className="localLink min-h-11"
               disabled={!!busy}
               onClick={() => {
-                setNickname(suggestedNickname);
+                setNickname(
+                  suggestedNickname.length >= 2
+                    ? suggestedNickname
+                    : guestNickname(nickname),
+                );
                 warn("");
                 nicknameInput.current?.focus();
               }}
             >
-              Use {suggestedNickname}
+              {suggestedNickname.length >= 2
+                ? "Use " + suggestedNickname
+                : "Random nickname"}
             </button>
           )}
           {pendingAccount && (
