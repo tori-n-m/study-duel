@@ -1,8 +1,21 @@
 import type { DatabaseSync } from "node:sqlite";
 const qualifyingGames = 3;
-export function seasonProgress(games: number) {
+export function seasonProgress(
+  games: number,
+  standings: { name: string; best: number }[] = [],
+  player?: string,
+) {
   const remaining = qualifyingGames - games;
-  if (remaining <= 0) return "You qualified this month.";
+  if (remaining <= 0) {
+    const mine = standings.find((row) => row.name === player);
+    if (!mine || standings.length < 2) return "You qualified this month.";
+    const gap = standings[0].best - mine.best;
+    if (gap > 0)
+      return "Your best score is " + gap + " Elo behind first place.";
+    return standings[1].best === mine.best
+      ? "You’re tied for first this month."
+      : "You’re in first place this month.";
+  }
   return (
     "Play " +
     remaining +

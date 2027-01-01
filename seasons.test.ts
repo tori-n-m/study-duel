@@ -1,6 +1,20 @@
 import { DatabaseSync } from "node:sqlite";
 import { it, expect } from "vitest";
 import { seasons, friendSeason, seasonProgress } from "./seasons";
+it("compares monthly best scores only after qualification", () => {
+  const rows = [
+    { name: "a", best: 1200 },
+    { name: "b", best: 1170 },
+  ];
+  expect(seasonProgress(2, rows, "b")).toContain("1 more competitive game");
+  expect(seasonProgress(3, rows, "b")).toContain("30 Elo behind");
+  expect(seasonProgress(3, rows, "a")).toContain("in first place");
+  expect(seasonProgress(3, rows.slice(0, 1), "a")).toBe(
+    "You qualified this month.",
+  );
+  rows[1].best = 1200;
+  expect(seasonProgress(3, rows, "b")).toContain("tied for first");
+});
 it("counts the full season across New Year, isolating players and excluding future results", () => {
   const db = new DatabaseSync(":memory:");
   db.exec("CREATE TABLE ratings(player,before,after,finished)");

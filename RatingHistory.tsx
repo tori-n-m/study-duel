@@ -294,7 +294,13 @@ export function RatingHistory({
                     <section aria-label="Friends this month" className="mt-3">
                       <strong>Friends this month</strong>
                       <p>
-                        <b>{seasonProgress(report.seasons[0]?.games ?? 0)}</b>{" "}
+                        <b>
+                          {seasonProgress(
+                            report.seasons[0]?.games ?? 0,
+                            report.friendSeason,
+                            report.user.name,
+                          )}
+                        </b>{" "}
                         We show the top five and your place. Each player’s best
                         post-game Elo this month determines their rank. Ties
                         share a rank.
