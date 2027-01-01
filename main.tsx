@@ -5,6 +5,7 @@ import type { Preferences, SubjectRating } from "./preferences";
 import { QuickPlay } from "./QuickPlay";
 import { duelRatingReason } from "./roundSummary";
 import { useFavorites } from "./useFavorites";
+import { quickSubject } from "./quickSubject";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerKey } from "./answerKey";
 import { Friends } from "./Friends";
@@ -2693,15 +2694,13 @@ function App() {
                     quickChoice.current.player === user?.name &&
                     quickChoice.current.preferred === home.preferences?.subject
                       ? quickChoice.current.id
-                      : home.preferences?.subject ||
-                        (home.decks.find(
-                          (d) =>
-                            d.levels &&
-                            d.title ===
-                              (home.matches[0]?.title ?? home.latest?.title),
-                        )?.id ??
-                          favorites[0] ??
-                          "")
+                      : quickSubject(
+                          home.decks,
+                          home.preferences?.subject,
+                          home.matches,
+                          home.latest,
+                          favorites,
+                        )
                   }
                   warmup={() =>
                     run(async () => {
