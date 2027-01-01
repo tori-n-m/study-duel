@@ -4420,6 +4420,12 @@ test("private classes open a shared subject from Friends on mobile", async ({
     page.getByText(/Physics · Organized by classowner/),
   ).toContainText("already in this class");
   await expect(page.getByRole("button", { name: "Join class" })).toHaveCount(0);
+  const refreshClasses = page.getByRole("button", { name: "Refresh classes" });
+  await refreshClasses.click();
+  await expect(page.getByText("Classes refreshed.")).toBeVisible();
+  await expect(refreshClasses).toBeFocused();
+  await expect(entry).toHaveValue(code);
+  await expect(page.getByRole("button", { name: "Go to class" })).toBeVisible();
   await page.getByText("Clear code", { exact: true }).click();
   await expect(entry).toBeFocused();
   await entry.fill(code);
@@ -4479,6 +4485,8 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await student.keyboard.press("Enter");
   await expect(student.getByText("Open Physics deck")).toBeFocused();
   await expect(student.getByText("Classmates (2)")).toBeVisible();
+  await refreshClasses.click();
+  await expect(page.getByText("Classmates (2)")).toBeVisible();
   await student.getByText("Classmates (2)").click();
   const leave = student.getByRole("button", { name: "Leave class" });
   let confirmation = "";

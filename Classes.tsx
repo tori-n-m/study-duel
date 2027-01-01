@@ -139,7 +139,7 @@ export function Classes({
     warn("");
     try {
       const result = await request({
-        action,
+        action: action === "refresh" ? "list" : action,
         id,
         target,
         code: action === "join" || action === "preview" ? code : undefined,
@@ -147,6 +147,11 @@ export function Classes({
       });
       if ("preview" in result) {
         inspect(result.preview);
+        return;
+      }
+      if (action === "refresh") {
+        set(result.groups);
+        tell("Classes refreshed.");
         return;
       }
       inspect(undefined);
@@ -214,7 +219,7 @@ export function Classes({
       set(result.groups);
       if (action === "create") pick("");
     } catch (e) {
-      inspect(undefined);
+      if (action !== "refresh") inspect(undefined);
       retryCode.current =
         transferring || action === "preview" || action === "join";
       warn((e as Error).message || "Refresh your classes.");
@@ -492,7 +497,11 @@ export function Classes({
               </details>
             </div>
           ))}
-          <button disabled={busy} onClick={() => run("list")}>
+          <button
+            type="button"
+            aria-disabled={busy}
+            onClick={() => run("refresh")}
+          >
             Refresh classes
           </button>
         </>
