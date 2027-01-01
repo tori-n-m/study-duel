@@ -30,6 +30,9 @@ export function PlayerProfile({
   const modal = useRef<HTMLDialogElement>(null);
   const current = preferences ?? { avatar: "Knight", subject: "" };
   const [draft, set] = useState<Preferences>(current);
+  const changed =
+    draft.avatar !== current.avatar || draft.subject !== current.subject;
+  const subjectSelect = useRef<HTMLSelectElement>(null);
   const [saving, lock] = useState(false);
   const [error, warn] = useState("");
   const Icon = icons[current.avatar] ?? Shield;
@@ -120,6 +123,7 @@ export function PlayerProfile({
                 Quick play subject
               </label>
               <select
+                ref={subjectSelect}
                 id="favoriteSubject"
                 aria-describedby="subjectHelp"
                 value={draft.subject}
@@ -138,6 +142,20 @@ export function PlayerProfile({
             <button className="primary" type="submit" disabled={busy || saving}>
               {saving ? "Saving…" : "Save profile"}
             </button>
+            {changed && (
+              <button
+                type="button"
+                className="min-h-11 underline"
+                disabled={busy || saving}
+                onClick={() => {
+                  set(current);
+                  warn("");
+                  subjectSelect.current?.focus();
+                }}
+              >
+                Undo profile changes
+              </button>
+            )}
             <details>
               <summary>
                 Subject ratings
@@ -148,12 +166,12 @@ export function PlayerProfile({
                 built-in decks count here. Overall Elo still determines your
                 division.
               </p>
+              {changed && openSubject && !!ratings?.length && (
+                <p>Save or undo your changes to open a subject deck.</p>
+              )}
               {ratings?.map((row) => (
                 <div key={row.deck} className="subjectStat">
-                  {openSubject &&
-                  subjects.includes(row.deck) &&
-                  draft.avatar === current.avatar &&
-                  draft.subject === current.subject ? (
+                  {openSubject && subjects.includes(row.deck) && !changed ? (
                     <button
                       type="button"
                       className="font-bold underline min-h-11"

@@ -145,6 +145,16 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await playerProfile.click();
   await page.getByText("Subject ratings (1)").click();
   await expect(page.locator(".subjectStat")).toContainText("Astronomy");
+  await page.getByLabel("Quick play subject").selectOption("Physics");
+  await expect(page.getByText(/Save or undo your changes/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open Astronomy deck" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo profile changes" }).click();
+  await expect(page.getByLabel("Quick play subject")).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Open Astronomy deck" }),
+  ).toBeVisible();
   await expect(page.locator(".subjectStat")).toContainText(
     home.user.rating + " Elo · 1 game",
   );
