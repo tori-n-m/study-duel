@@ -3908,8 +3908,15 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText("Create an account").click();
   await register(page, "dailyplayer");
+  const dailyState = page.waitForResponse("**/api/challenge");
   await page.getByRole("button", { name: /Daily warm-up/ }).click();
   await page.getByText(/Daily challenge · Friends leaderboard/).click();
+  const reset = new Date(
+    ((await (await dailyState).json()).day + 1) * 86400000,
+  ).toISOString();
+  await expect(
+    page.locator('[aria-label="Daily challenge"] time'),
+  ).toHaveAttribute("datetime", reset);
   await page.getByText("Start challenge").click();
   const challenge = page.getByRole("region", { name: "Daily challenge" });
   await expect(challenge.getByText("Question 1 of 7")).toBeVisible();
@@ -3980,6 +3987,8 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   }
   await expect(challenge.getByText("#1 · You")).toBeVisible();
   await expect(challenge.getByText(/Day 1 complete/)).toBeVisible();
+  await expect(challenge.locator("time")).toHaveAttribute("datetime", reset);
+  await expect(challenge.getByText(/Friends appear when/)).toBeVisible();
   await challenge.getByText("Review answers").click();
   await expect(challenge.locator("details strong")).toHaveCount(7);
   await expect(challenge.locator("details strong").first()).toContainText(

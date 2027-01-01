@@ -134,6 +134,22 @@ export function Challenge({
         />
       </>
     );
+  const reset = progress && new Date((progress.day + 1) * 86400000);
+  const resetTime = reset && (
+    <small className="block">
+      Next challenge ·{" "}
+      <time dateTime={reset.toISOString()}>
+        {reset.toLocaleString(undefined, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        })}
+      </time>
+    </small>
+  );
   return (
     <section
       aria-label="Daily challenge"
@@ -161,20 +177,25 @@ export function Challenge({
       {!round ? (
         <p>
           Seven medium questions, one attempt per day. Each pick locks
-          immediately. Your final score is visible to friends. A new set opens
-          at midnight UTC.
+          immediately. Your final score is visible to friends.
+          {resetTime}
         </p>
       ) : round.items ? (
         <>
           {round.streak && (
             <p className="mb-3">
               {round.streak === 1
-                ? "Day 1 complete. Play tomorrow to build your streak."
-                : round.streak +
-                  " days in a row! Keep your streak going tomorrow."}
+                ? "Day 1 complete. Play the next challenge to build your streak."
+                : round.streak + " days in a row!"}
+              {resetTime}
             </p>
           )}
           <h3>Friends today</h3>
+          <small>
+            {round.standings?.length === 1
+              ? "Friends appear when they finish all seven questions."
+              : "Top five finishers by score and your place. Equal scores share a rank."}
+          </small>
           {round.standings?.map((r) => (
             <div className="subjectStat" key={r.name}>
               <strong>
