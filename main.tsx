@@ -1349,8 +1349,14 @@ function App() {
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
-  const { favorites, temporaryFavorites, toggleFavorite, retryFavorites } =
-    useFavorites();
+  const {
+    favorites,
+    temporaryFavorites,
+    toggleFavorite,
+    retryFavorites,
+    favoriteButton,
+    favoriteNotice,
+  } = useFavorites();
   const [position, rememberPosition] = useState<LibraryPosition>();
   const [selected, D] = useState<Listing>();
   useEffect(() => {
@@ -2196,6 +2202,7 @@ function App() {
               {selected.levels && (
                 <button
                   className="backLink min-h-11"
+                  ref={favoriteButton}
                   aria-pressed={favorites.includes(selected.id)}
                   onClick={() => toggleFavorite(selected.id)}
                 >
@@ -2210,16 +2217,19 @@ function App() {
                 </button>
               )}
             </div>
-            {temporaryFavorites && (
+            {(temporaryFavorites || favoriteNotice) && (
               <small role="status">
-                Favorites are temporary because browser storage is unavailable.
-                <button
-                  type="button"
-                  className="block min-h-11 underline"
-                  onClick={retryFavorites}
-                >
-                  Retry saving favorites
-                </button>
+                {favoriteNotice ||
+                  "Favorites are temporary because browser storage is unavailable."}
+                {temporaryFavorites && (
+                  <button
+                    type="button"
+                    className="block min-h-11 underline"
+                    onClick={retryFavorites}
+                  >
+                    Retry saving favorites
+                  </button>
+                )}
               </small>
             )}
             <DeckBanner deck={selected} />

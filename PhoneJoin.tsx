@@ -150,8 +150,14 @@ export function PhoneJoin() {
   const subjectSearch = useRef<HTMLInputElement>(null);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
-  const { favorites, temporaryFavorites, toggleFavorite, retryFavorites } =
-    useFavorites();
+  const {
+    favorites,
+    temporaryFavorites,
+    toggleFavorite,
+    retryFavorites,
+    favoriteButton,
+    favoriteNotice,
+  } = useFavorites();
   const [favoritesOnly, filterFavorites] = useState(false);
   const favoriteDecks = (profile.decks ?? []).filter((deck) =>
     favorites.includes(deck.id),
@@ -1315,6 +1321,7 @@ export function PhoneJoin() {
                     type="button"
                     className="localLink min-h-11"
                     disabled={!!busy || unconfirmed}
+                    ref={favoriteButton}
                     aria-pressed={favorites.includes(selectedSubject.id)}
                     onClick={() => {
                       chooseSubject(selectedSubject.id);
@@ -1327,17 +1334,19 @@ export function PhoneJoin() {
                     Favorite on this browser
                   </button>
                 )}
-                {temporaryFavorites && (
+                {(temporaryFavorites || favoriteNotice) && (
                   <small role="status">
-                    Favorites are temporary because browser storage is
-                    unavailable.
-                    <button
-                      type="button"
-                      className="block min-h-11 underline"
-                      onClick={retryFavorites}
-                    >
-                      Retry saving favorites
-                    </button>
+                    {favoriteNotice ||
+                      "Favorites are temporary because browser storage is unavailable."}
+                    {temporaryFavorites && (
+                      <button
+                        type="button"
+                        className="block min-h-11 underline"
+                        onClick={retryFavorites}
+                      >
+                        Retry saving favorites
+                      </button>
+                    )}
                   </small>
                 )}
                 <label>

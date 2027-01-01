@@ -16,6 +16,13 @@ function readFavorites(): string[] | undefined {
 export function useFavorites() {
   const [favorites, setFavorites] = useState(() => readFavorites() ?? []);
   const [temporaryFavorites, temporary] = useState(false);
+  const [favoriteNotice, notify] = useState("");
+  const favoriteButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!favoriteNotice || temporaryFavorites) return;
+    const timer = window.setTimeout(() => notify(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [favoriteNotice, temporaryFavorites]);
   const pending = useRef(new Map<string, boolean>());
   useEffect(() => {
     if (temporaryFavorites) return;
@@ -28,9 +35,18 @@ export function useFavorites() {
   }, [temporaryFavorites]);
   function toggleFavorite(id: string) {
     pending.current.set(id, !favorites.includes(id));
-    retryFavorites();
+    notify("");
+    persist();
   }
   function retryFavorites() {
+    if (persist()) {
+      notify("Favorites saved on this browser.");
+      favoriteButton.current?.focus();
+    } else {
+      notify("Still unable to save. Favorites are temporary until you reload.");
+    }
+  }
+  function persist() {
     if (!pending.current.size) return;
     // Merge only local edits so recovering storage preserves changes from other tabs.
     const stored = readFavorites();
@@ -46,9 +62,17 @@ export function useFavorites() {
       localStorage.setItem(favoriteKey, JSON.stringify(next));
       pending.current.clear();
       temporary(false);
+      return true;
     } catch {
       temporary(true);
     }
   }
-  return { favorites, temporaryFavorites, toggleFavorite, retryFavorites };
+  return {
+    favorites,
+    temporaryFavorites,
+    toggleFavorite,
+    retryFavorites,
+    favoriteNotice,
+    favoriteButton,
+  };
 }

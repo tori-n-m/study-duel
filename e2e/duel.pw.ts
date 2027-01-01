@@ -1471,9 +1471,10 @@ test("temporary favorites merge with saved changes from another tab", async ({
   await page.locator('#library [data-deck="Physics"]').click();
   await page.evaluate(() => {
     const save = Storage.prototype.setItem;
+    let attempts = 0;
     Storage.prototype.setItem = function (key, value) {
       if (key === "studyDuel.favoriteSubjects") {
-        Storage.prototype.setItem = save;
+        if (++attempts === 2) Storage.prototype.setItem = save;
         throw new DOMException("Storage unavailable", "QuotaExceededError");
       }
       save.call(this, key, value);
@@ -1481,12 +1482,24 @@ test("temporary favorites merge with saved changes from another tab", async ({
   });
   await page.getByRole("button", { name: "Favorite on this browser" }).click();
   await expect(page.getByText(/Favorites are temporary/)).toBeVisible();
+  const retrySave = page.getByRole("button", {
+    name: "Retry saving favorites",
+  });
+  await retrySave.click();
+  await expect(page.getByText(/Still unable to save/)).toBeVisible();
+  await expect(retrySave).toBeFocused();
   const other = await page.context().newPage();
   await other.goto("/");
   await other.locator('#library [data-deck="Biology"]').click();
   await other.getByRole("button", { name: "Favorite on this browser" }).click();
   await page.getByRole("button", { name: "Retry saving favorites" }).click();
   await expect(page.getByText(/Favorites are temporary/)).toHaveCount(0);
+  await expect(
+    page.getByText("Favorites saved on this browser."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Favorite on this browser" }),
+  ).toBeFocused();
   await expect(
     page.getByRole("button", { name: "Favorite on this browser" }),
   ).toHaveAttribute("aria-pressed", "true");
