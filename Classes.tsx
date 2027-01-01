@@ -1,4 +1,4 @@
-import { classCodeInput } from "./invitation";
+import { classCodeInput, friendCodeInput } from "./invitation";
 import {
   useState,
   useEffect,
@@ -63,15 +63,20 @@ export function Classes({
   subjects,
   request,
   choose,
+  onFriendCode,
   ref,
-}: ClassActions & { ref?: Ref<(code: string) => boolean> }) {
+}: ClassActions & {
+  ref?: Ref<(code: string) => boolean>;
+  onFriendCode?: (code: string) => void;
+}) {
   const [groups, set] = useState<Group[]>();
   const [code, edit] = useState("");
   const [preview, inspect] = useState<Preview>();
   const valid = /^[A-F0-9]{12}$/.test(code);
+  const possibleFriend = /^[A-F0-9]{10}$/.test(code);
   const hint = /^\d{6}$/.test(code)
     ? "That looks like a game code. Classes use 12 characters."
-    : /^[A-F0-9]{10}$/.test(code)
+    : possibleFriend
       ? "Friend codes have 10 characters. Classes use 12."
       : code && !valid
         ? "Enter 12 characters using A–F and 0–9."
@@ -207,7 +212,11 @@ export function Classes({
               value={code}
               onChange={(e) => {
                 inspect(undefined);
-                edit(classCodeInput(e.target.value));
+                const raw = e.target.value;
+                const friend = friendCodeInput(raw);
+                edit(
+                  /^[A-F0-9]{10}$/.test(friend) ? friend : classCodeInput(raw),
+                );
                 warn("");
               }}
             />
@@ -254,6 +263,18 @@ export function Classes({
           <div id="classHint" role="status">
             {hint}
           </div>
+          {possibleFriend && onFriendCode && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                onFriendCode(code);
+                edit("");
+              }}
+            >
+              Use as friend code
+            </button>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();

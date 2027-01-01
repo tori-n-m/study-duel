@@ -3998,6 +3998,15 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await entry.fill("001234");
   await expect(entry).toHaveAccessibleDescription(/game code/);
   await expect(page.getByRole("button", { name: "Check code" })).toBeDisabled();
+  await entry.fill("Study Duel friend code: ００１２３‑ABCDF");
+  await expect(entry).toHaveAccessibleDescription(/Friend codes/);
+  await page
+    .getByRole("button", { name: "Use as friend code", exact: true })
+    .click();
+  const transferred = page.getByLabel("Friend code", { exact: true });
+  await expect(transferred).toBeFocused();
+  await expect(transferred).toHaveValue("00123ABCDF");
+  await expect(entry).toHaveValue("");
   await entry.fill(
     "Study Duel class code: " +
       code.slice(0, 6).toLowerCase() +

@@ -775,6 +775,15 @@ export function Friends({
           <Classes
             {...classes}
             ref={transferClass}
+            onFriendCode={
+              data && !busy
+                ? (code) => {
+                    edit(code);
+                    tell("");
+                    friendInput.current?.focus();
+                  }
+                : undefined
+            }
             choose={(subject) => {
               if (panel.current) panel.current.open = false;
               classes.choose(subject);
