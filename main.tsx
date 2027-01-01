@@ -1421,6 +1421,18 @@ function App() {
     });
   }
   const [signedInAs, awaitProfile] = useState("");
+  const resumeControl = useRef("");
+  useEffect(() => {
+    if (busy || !resumeControl.current) return;
+    const selector = resumeControl.current;
+    resumeControl.current = "";
+    if (!selected || page !== "home" || !user) return;
+    const button = document.querySelector<HTMLElement>(
+      ".deckPanel " + selector,
+    );
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "nearest" });
+  }, [busy, page, selected, user]);
   async function finishLogin(name: string) {
     const latest: Home = await api("home").catch(() => {
       throw Error(
@@ -1430,6 +1442,8 @@ function App() {
     awaitProfile("");
     if (latest.user?.name !== name)
       throw Error("Your session changed. Sign in again.");
+    if (selected && !quick && afterLogin.current === "home")
+      resumeControl.current = loginOrigin.current;
     H(latest);
     P(afterLogin.current);
     afterLogin.current = "home";

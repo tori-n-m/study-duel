@@ -4569,6 +4569,12 @@ test("practice again starts seven more questions at the same difficulty without 
   await page.locator("#library").getByText("Our solar system").click();
   await page.getByText("Untimed practice").click();
   await register(page, "practicerepeat");
+  const resumePractice = page.getByRole("button", {
+    name: "Untimed practice",
+    exact: true,
+  });
+  await expect(resumePractice).toBeFocused();
+  await expect(resumePractice).toBeInViewport();
   await page.getByRole("button", { name: /^Hard/ }).click();
   await expect(
     page.getByRole("button", { name: "Solo practice", exact: true }),
