@@ -140,10 +140,16 @@ export async function shareResult(name: string, g: CardResult) {
   await navigator.share({ files });
 }
 
+export function resultImage(name: string, g: CardResult) {
+  const image = renderResult(name, g).toDataURL("image/png");
+  if (!image.startsWith("data:image/png;base64,"))
+    throw Error("Card unavailable");
+  return image;
+}
+
 export function downloadResult(name: string, g: CardResult) {
-  const canvas = renderResult(name, g);
   const link = document.createElement("a");
-  link.href = canvas.toDataURL("image/png");
+  link.href = resultImage(name, g);
   link.download = "study-duel.png";
   link.click();
 }

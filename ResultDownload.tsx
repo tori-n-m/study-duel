@@ -1,13 +1,9 @@
 import { useMemo, useState } from "react";
 import { Download, Share2 } from "lucide-react";
-import {
-  downloadResult,
-  shareResult,
-  renderResult,
-  resultText,
-} from "./result";
+import { downloadResult, shareResult, resultImage, resultText } from "./result";
 const privacyKey = "studyDuel.hideResultNames";
 const titleKey = "studyDuel.hideResultTitle";
+const copyHint = "Select and copy the result below.";
 function hidden(key: string) {
   try {
     return sessionStorage.getItem(key) === "1";
@@ -40,7 +36,7 @@ export function ResultDownload({
   const image = useMemo(() => {
     if (!preview) return;
     try {
-      return renderResult(player, card).toDataURL("image/png");
+      return resultImage(player, card);
     } catch {
       return;
     }
@@ -78,9 +74,8 @@ export function ResultDownload({
           try {
             downloadResult(player, card);
           } catch {
-            tell(
-              "Couldn’t create the image. Try a screenshot of your results.",
-            );
+            setTextOnly(true);
+            tell("Couldn’t create the image. " + copyHint);
           }
         }}
       >
@@ -107,7 +102,7 @@ export function ResultDownload({
             await navigator.clipboard.writeText(summary);
             tell("Result copied.");
           } catch {
-            tell("Select and copy the result below.");
+            tell(copyHint);
           } finally {
             lock(false);
           }
@@ -116,7 +111,7 @@ export function ResultDownload({
         Copy result text
       </button>
       <div role="status">{message}</div>
-      {message === "Select and copy the result below." && (
+      {message.endsWith(copyHint) && (
         <textarea
           className="w-full"
           readOnly
@@ -177,7 +172,10 @@ export function ResultDownload({
               alt={summary}
             />
           ) : (
-            <p role="alert">Card preview unavailable.</p>
+            <div role="alert">
+              Image preview unavailable. Here’s the result text.
+              <p className="select-all">{summary}</p>
+            </div>
           ))}
       </details>
     </div>

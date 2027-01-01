@@ -317,6 +317,23 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const privacy = other.getByLabel("Hide player names on card");
   await expect(privacy).toBeChecked();
   await expect(hideTitle).toBeChecked();
+  await other.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.toDataURL;
+    let calls = 0;
+    HTMLCanvasElement.prototype.toDataURL = function () {
+      if (++calls === 2) HTMLCanvasElement.prototype.toDataURL = original;
+      return "data:,";
+    };
+  });
+  await other.getByText("Preview result card").click();
+  await expect(other.getByText(/Image preview unavailable/)).toContainText(
+    copied,
+  );
+  await other.getByText("Preview result card").click();
+  await other.getByText("Download result card").click();
+  await expect(other.getByLabel("Result text", { exact: true })).toHaveValue(
+    copied,
+  );
   await hideTitle.uncheck();
   await other.getByText("Preview result card").click();
   await expect(
