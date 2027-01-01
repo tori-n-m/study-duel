@@ -656,8 +656,15 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(panel.getByText("Undo last card (7)")).toBeVisible();
   await page.keyboard.press("Meta+z");
   await expect(panel.getByRole("progressbar")).toHaveAttribute("value", "5");
+  await panel.getByText("Redo (2)").click();
+  await expect(panel.locator("h3")).toHaveText(first);
+  await page.keyboard.press("Control+y");
+  await expect(panel.getByText("All 7 cards learned")).toBeFocused();
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
   await expect(panel.locator(".cardAnswer")).toBeFocused();
   await panel.getByText("Got it").click();
+  await expect(panel.getByText(/Redo/)).toHaveCount(0);
   await expect(panel.locator("h3")).toHaveText(first);
   await panel.getByText("Show answer").click();
   await panel.getByText("Got it").click();

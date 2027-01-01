@@ -592,11 +592,13 @@ function Flashcards({
   const [turn, advance] = useState(0);
   const [difficult, flag] = useState<number[]>([]);
   const [history, remember] = useState<
-    { queue: ReviewItem[]; difficult: number[] }[]
+    { queue: ReviewItem[]; difficult: number[]; again: boolean }[]
   >([]);
+  const [undone, setUndone] = useState<boolean[]>([]);
   const previous = history.at(-1);
   function undoCard() {
     if (!previous) return;
+    setUndone([previous.again, ...undone]);
     setQueue(previous.queue);
     flag(previous.difficult);
     remember((past) => past.slice(0, -1));
@@ -615,9 +617,10 @@ function Flashcards({
       /\b(?:of the following|of these|which option|which choice)\b/i.test(
         card.prompt,
       ));
-  function mark(again: boolean) {
+  function mark(again: boolean, redo = false) {
+    setUndone(redo ? undone.slice(1) : []);
     // Repeated cards can cycle indefinitely. Retain the last 20 decisions.
-    remember((past) => [...past.slice(-19), { queue, difficult }]);
+    remember((past) => [...past.slice(-19), { queue, difficult, again }]);
     if (again && !difficult.includes(card.number))
       flag([...difficult, card.number]);
     setQueue(again ? [...queue.slice(1), card] : queue.slice(1));
@@ -630,16 +633,23 @@ function Flashcards({
       aria-label="Flashcards"
       onKeyDown={(e) => {
         if (
-          previous &&
           !e.defaultPrevented &&
           !e.nativeEvent.isComposing &&
           !e.altKey &&
-          !e.shiftKey &&
-          e.ctrlKey !== e.metaKey &&
-          e.key.toLowerCase() === "z"
+          e.ctrlKey !== e.metaKey
         ) {
-          e.preventDefault();
-          if (!e.repeat) undoCard();
+          const key = e.key.toLowerCase();
+          if (key === "z" && !e.shiftKey && previous) {
+            e.preventDefault();
+            if (!e.repeat) undoCard();
+          } else if (
+            undone.length &&
+            ((key === "z" && e.shiftKey) ||
+              (key === "y" && e.ctrlKey && !e.shiftKey))
+          ) {
+            e.preventDefault();
+            if (!e.repeat) mark(undone[0], true);
+          }
           return;
         }
         if (
@@ -761,6 +771,14 @@ function Flashcards({
             title="Undo last card (Ctrl+Z or ⌘Z)"
           >
             Undo last card ({history.length})
+          </button>
+        )}
+        {undone.length > 0 && (
+          <button
+            onClick={() => mark(undone[0], true)}
+            aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z"
+          >
+            Redo ({undone.length})
           </button>
         )}
       </div>
