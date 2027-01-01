@@ -176,8 +176,13 @@ export function PhoneJoin() {
   useEffect(() => {
     if (!favoriteDecks.length) filterFavorites(false);
   }, [favoriteDecks.length]);
-  const subjects = (showingFavorites ? favoriteDecks : (profile.decks ?? []))
-    .filter((deck) => matchesDeck(deck.title, deck.id, subjectQuery))
+  const clearSearchButton = useRef<HTMLButtonElement>(null);
+  const favoritesFilter = useRef<HTMLButtonElement>(null);
+  const matches = (profile.decks ?? []).filter((deck) =>
+    matchesDeck(deck.title, deck.id, subjectQuery),
+  );
+  const subjects = matches
+    .filter((deck) => !showingFavorites || favorites.includes(deck.id))
     .sort(
       (a, b) =>
         Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)),
@@ -1298,6 +1303,7 @@ export function PhoneJoin() {
                     }
                     if (e.key === "Enter") {
                       e.preventDefault();
+                      if (e.repeat) return;
                       if (selectedSubject) {
                         chooseSubject(selectedSubject.id);
                         e.currentTarget.form
@@ -1305,7 +1311,9 @@ export function PhoneJoin() {
                             'select[name="deck"]',
                           )
                           ?.focus();
-                      }
+                      } else if (matches.length)
+                        favoritesFilter.current?.focus();
+                      else clearSearchButton.current?.focus();
                     }
                   }}
                 />
@@ -1315,6 +1323,7 @@ export function PhoneJoin() {
                     className="localLink min-h-11"
                     disabled={!!busy}
                     onClick={clearSubjectSearch}
+                    ref={clearSearchButton}
                   >
                     Clear subject search
                   </button>
@@ -1324,6 +1333,7 @@ export function PhoneJoin() {
                     type="button"
                     className="localLink min-h-11 block"
                     aria-pressed={showingFavorites}
+                    ref={favoritesFilter}
                     disabled={!!busy}
                     onClick={() => {
                       queueWarn("");
@@ -1343,7 +1353,11 @@ export function PhoneJoin() {
                           ? " subject found"
                           : " subjects found")
                       : showingFavorites
-                        ? "No matching favorites. Try all subjects."
+                        ? matches.length
+                          ? "No matching favorites. Show all subjects to see " +
+                            matches.length +
+                            (matches.length === 1 ? " match." : " matches.")
+                          : "No matching favorites or other subjects. Try a shorter search."
                         : "No matching subjects. Try a shorter search.")}
                 </small>
                 <label>

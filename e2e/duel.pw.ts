@@ -3366,6 +3366,16 @@ test("one shared join address routes two different live codes", async ({
   await expect(visitor.locator('select[name="deck"] option')).toHaveCount(1);
   await searchSubjects.fill("missing subject");
   await expect(visitor.getByText(/No matching favorites/)).toBeVisible();
+  await searchSubjects.press("Enter");
+  await expect(clearSubjects).toBeFocused();
+  await searchSubjects.fill(subject === "Physics" ? "CALC101" : "Physics");
+  await expect(
+    visitor.getByText(/Show all subjects to see 1 match/),
+  ).toBeVisible();
+  await searchSubjects.press("Enter");
+  await expect(
+    visitor.getByRole("button", { name: "Show all subjects" }),
+  ).toBeFocused();
   await clearSubjects.click();
   await visitor.getByRole("button", { name: "Show all subjects" }).click();
   await expect(visitor.locator('select[name="deck"] option')).not.toHaveCount(
