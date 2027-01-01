@@ -27,10 +27,10 @@ export function Community({
   const [error, warn] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDetailsElement>(null);
-  const retry = useRef<{ text: string; before?: number } | undefined>(
-    undefined,
-  );
+  const [retry, setRetry] = useState<{ text: string; before?: number }>();
   const added = useRef<number | null>(null);
+  const changed = query.trim() !== applied;
+  const retryMatches = retry?.text === query.trim();
   useEffect(() => {
     if (added.current === null) return;
     const start = added.current;
@@ -62,7 +62,7 @@ export function Community({
       });
       remember({ title: response.title, version: response.version });
       set(response.listing);
-      retry.current = undefined;
+      setRetry(undefined);
       if (before) added.current = entries?.length ?? 0;
       list(
         before
@@ -73,7 +73,7 @@ export function Community({
       filter(text);
     } catch {
       if (!deck) {
-        retry.current = { text, before };
+        setRetry({ text, before });
         warn(
           before
             ? "Couldn’t load more decks. Your results are still here."
@@ -145,7 +145,8 @@ export function Community({
       }}
       className="my-4"
       onToggle={(e) => {
-        if (e.currentTarget.open && (deck || !entries)) void load();
+        if (e.currentTarget.open && (deck || (!entries && !changed)))
+          void load();
       }}
     >
       <summary className="cursor-pointer font-bold py-3">
@@ -217,15 +218,12 @@ export function Community({
               </button>
             )}
           </div>
-          {error && (
+          {error && retryMatches && (
             <div role="alert">
               {error}{" "}
               <button
                 disabled={busy}
-                onClick={() => {
-                  const failed = retry.current;
-                  if (failed) void load("browse", failed.text, failed.before);
-                }}
+                onClick={() => load("browse", retry.text, retry.before)}
               >
                 Retry loading decks
               </button>
@@ -251,7 +249,7 @@ export function Community({
               {d.title} · {d.count} questions
             </a>
           ))}
-          {next && !error && (
+          {next && !changed && !(error && retryMatches) && (
             <button
               disabled={busy}
               onClick={() => load("browse", applied, next)}
@@ -261,9 +259,11 @@ export function Community({
           )}
         </>
       )}
-      <button disabled={busy} onClick={() => load()}>
-        {deck ? "Refresh listing" : "Refresh decks"}
-      </button>
+      {(deck || !changed) && (
+        <button disabled={busy} onClick={() => load()}>
+          {deck ? "Refresh listing" : "Refresh decks"}
+        </button>
+      )}
     </details>
   );
 }

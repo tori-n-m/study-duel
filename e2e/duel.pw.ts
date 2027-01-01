@@ -4201,6 +4201,12 @@ test("community search keeps results through a failed page and focuses the first
   await expect(page.getByText("Retry loading decks")).toBeVisible();
   await expect(page.getByRole("link", { name: /Cells one/ })).toBeVisible();
   await expect(search).toHaveValue("cells");
+  await search.fill("physics");
+  await expect(page.getByText("Retry loading decks")).toHaveCount(0);
+  await expect(page.getByText("Refresh decks")).toHaveCount(0);
+  await expect(page.getByText("Show more decks")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Cells one/ })).toBeVisible();
+  await search.fill("cells");
   await page.getByText("Retry loading decks").click();
   await expect(page.getByRole("link", { name: /Cells two/ })).toBeFocused();
   await page.keyboard.press("Escape");
