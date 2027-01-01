@@ -1789,6 +1789,16 @@ function App() {
                 key={user.name}
                 user={user}
                 preferences={home?.preferences}
+                automaticSubject={
+                  home &&
+                  quickSubject(
+                    home.decks,
+                    undefined,
+                    home.matches,
+                    home.latest,
+                    favorites,
+                  )
+                }
                 ratings={home?.subjectRatings}
                 openSubject={openSubject}
                 subjects={

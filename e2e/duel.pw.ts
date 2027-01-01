@@ -4114,9 +4114,16 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   const chip = page.getByRole("button", { name: /Player profile for/ });
   await chip.click();
   const dialog = page.getByRole("dialog", { name: "profiletester1234567" });
+  const subject = dialog.getByLabel("Quick play subject");
+  await expect(subject).toHaveAccessibleDescription(
+    /Current default · Biology/,
+  );
   await dialog.getByRole("radio", { name: "Knight" }).press("ArrowRight");
   await expect(dialog.getByRole("radio", { name: "Rocket" })).toBeChecked();
   await dialog.getByLabel("Quick play subject").selectOption("Physics");
+  await expect(subject).toHaveAccessibleDescription(
+    /Your default on every device/,
+  );
   await page.route(
     "**/api/preferences",
     (route) =>

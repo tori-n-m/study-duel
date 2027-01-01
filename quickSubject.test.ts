@@ -23,4 +23,9 @@ test("automatic quick play skips personal decks and unavailable subjects", () =>
     ]),
   ).toBe("Astronomy");
   expect(quickSubject(decks, undefined, [], undefined, [])).toBe("");
+  const standard = [...decks, { id: "Biology", title: "Life", levels: {} }];
+  expect(quickSubject(standard, "", [], undefined, [])).toBe("Biology");
+  expect(quickSubject(standard, "", [], undefined, ["Physics"])).toBe(
+    "Physics",
+  );
 });

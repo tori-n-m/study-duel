@@ -13,5 +13,5 @@ export function quickSubject(
     const deck = shared.find((deck) => deck.title === match?.title);
     if (deck) return deck.id;
   }
-  return favorites.find(available) ?? "";
+  return favorites.find(available) ?? (available("Biology") ? "Biology" : "");
 }

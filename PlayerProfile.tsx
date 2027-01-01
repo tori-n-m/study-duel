@@ -10,6 +10,7 @@ const icons = { Knight: Shield, Rocket, Bird, Cat, Planet: Orbit, Bolt: Zap };
 export function PlayerProfile({
   user,
   preferences,
+  automaticSubject,
   ratings,
   openSubject,
   subjects,
@@ -19,6 +20,7 @@ export function PlayerProfile({
 }: {
   user: { name: string; rating: number; games: number; streak: number };
   preferences?: Preferences;
+  automaticSubject?: string;
   openSubject?: (subject: string) => void;
   ratings?: SubjectRating[];
   subjects: string[];
@@ -135,7 +137,19 @@ export function PlayerProfile({
                 ))}
               </select>
               <div id="subjectHelp">
-                Your default on every device. Switch anytime.
+                {draft.subject ? (
+                  "Your default on every device. Switch anytime."
+                ) : (
+                  <>
+                    Automatic uses your last built-in subject, then a favorite
+                    on this browser, then Biology.
+                    {automaticSubject && (
+                      <strong className="block">
+                        Current default · {automaticSubject}
+                      </strong>
+                    )}
+                  </>
+                )}
               </div>
             </fieldset>
             {error && <div role="alert">{error}</div>}
