@@ -2458,6 +2458,17 @@ test("casual live duel invites a friend and online mode isolates the game server
   await expect(
     liveSetup.getByText("Win +16 · Draw 0 · Loss -16 Elo"),
   ).toBeVisible();
+  const projections = liveSetup.getByLabel(
+    "Show projected ratings and divisions",
+  );
+  await projections.check();
+  await expect(
+    liveSetup.getByText("Win · 1016 Elo (+16) · Silver"),
+  ).toBeVisible();
+  await expect(
+    liveSetup.getByText("Loss · 984 Elo (-16) · Bronze"),
+  ).toBeVisible();
+  await projections.uncheck();
   await liveSetup.getByLabel("Example opponent").selectOption("-200");
   await expect(
     liveSetup.getByText("Win +8 · Draw -8 · Loss -24 Elo"),

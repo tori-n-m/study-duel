@@ -1,5 +1,6 @@
 import { seasonProgress } from "./seasons";
 import { Division } from "./Division";
+import { division } from "./divisions";
 import { elo, initialGames } from "./elo";
 import { useEffect, useRef, useState } from "react";
 import { Trophy, X, ChevronDown } from "lucide-react";
@@ -99,6 +100,7 @@ export function DuelEstimate({
   user: Pick<Report["user"], "rating" | "games">;
 }) {
   const [offset, setOffset] = useState(0);
+  const [projected, showProjected] = useState(false);
   const opponent = user.rating + offset;
   const remaining = Math.max(0, initialGames - user.games);
   const points = (result: number) => {
@@ -125,9 +127,33 @@ export function DuelEstimate({
           ))}
         </select>
       </label>
-      <p aria-live="polite" aria-atomic="true" className="font-bold">
-        Win {points(1)} · Draw {points(0.5)} · Loss {points(0)} Elo
-      </p>
+      <div aria-live="polite" aria-atomic="true" className="font-bold">
+        {projected ? (
+          ["Win", "Draw", "Loss"].map((label, i) => {
+            const result = 1 - i / 2;
+            const after =
+              user.rating + elo(user.rating, opponent, user.games, result);
+            return (
+              <div key={label}>
+                {label} · {after} Elo ({points(result)}) ·{" "}
+                {division(after, user.games + 1).title}
+              </div>
+            );
+          })
+        ) : (
+          <p>
+            Win {points(1)} · Draw {points(0.5)} · Loss {points(0)} Elo
+          </p>
+        )}
+      </div>
+      <label className="flex min-h-11 items-center gap-2">
+        <input
+          type="checkbox"
+          checked={projected}
+          onChange={(e) => showProjected(e.target.checked)}
+        />
+        Show projected ratings and divisions
+      </label>
       <p>
         {remaining
           ? "Your rating adjusts faster for " +
