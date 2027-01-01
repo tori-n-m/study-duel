@@ -53,6 +53,29 @@ function closeWord(term: string, word: string) {
   );
 }
 
+export function searchDecks<
+  T extends { title: string; id: string; subject?: string },
+>(decks: T[], query: string) {
+  const term = words(query).join(" ");
+  const matches = decks.filter((d) =>
+    matchesDeck(d.title, d.subject ?? d.id, query),
+  );
+  if (!term) return matches;
+  // Keep the original order for ties, including aliases and typo matches.
+  const rank = (d: T) => {
+    const fields = [d.subject ?? d.id, d.title].map((value) =>
+      words(value).join(" "),
+    );
+    if (fields.includes(term)) return 0;
+    if (fields.some((field) => field.startsWith(term))) return 1;
+    return 2;
+  };
+  return matches
+    .map((deck) => ({ deck, priority: rank(deck) }))
+    .sort((a, b) => a.priority - b.priority)
+    .map(({ deck }) => deck);
+}
+
 export function matchesDeck(title: string, subject: string, query: string) {
   // Phone keyboards and pasted course catalogs can use full-width digits
   // and nonbreaking dashes. Normalize before checking numeric boundaries.

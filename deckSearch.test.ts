@@ -1,5 +1,19 @@
 import { expect, test } from "vitest";
-import { matchesDeck } from "./deckSearch";
+import { matchesDeck, searchDecks } from "./deckSearch";
+
+test("ranks exact subjects and titles before partial matches without rearranging the library", () => {
+  const macro = { id: "Macroeconomics", title: "Growth" };
+  const notes = { id: "notes", subject: "Personal", title: "Economics notes" };
+  const econ = { id: "Economics", title: "Markets" };
+  const decks = [macro, notes, econ];
+  expect(searchDecks(decks, " ＥＣＯＮＯＭＩＣＳ ")).toEqual([
+    econ,
+    notes,
+    macro,
+  ]);
+  expect(searchDecks(decks, "econ")).toEqual([notes, econ, macro]);
+  expect(searchDecks(decks, "")).toEqual([macro, notes, econ]);
+});
 
 test.each([
   ["American Government", "Poli Sci 101"],

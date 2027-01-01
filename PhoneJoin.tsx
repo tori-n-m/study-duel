@@ -10,7 +10,7 @@ import {
   looksLikeClassCode,
   parseInvitation,
 } from "./invitation";
-import { matchesDeck } from "./deckSearch";
+import { searchDecks } from "./deckSearch";
 import {
   Swords,
   Shuffle,
@@ -196,9 +196,7 @@ export function PhoneJoin() {
   }, [favoriteDecks.length]);
   const clearSearchButton = useRef<HTMLButtonElement>(null);
   const favoritesFilter = useRef<HTMLButtonElement>(null);
-  const matches = (profile.decks ?? []).filter((deck) =>
-    matchesDeck(deck.title, deck.id, subjectQuery),
-  );
+  const matches = searchDecks(profile.decks ?? [], subjectQuery);
   const subjects = matches
     .filter((deck) => !showingFavorites || favorites.includes(deck.id))
     .sort(

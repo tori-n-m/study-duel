@@ -1,4 +1,4 @@
-import { matchesDeck } from "./deckSearch";
+import { searchDecks } from "./deckSearch";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Terminal,
@@ -322,7 +322,7 @@ export function Library<T extends Deck>({
         .filter((d) => ["Biology", "Calculus", "Chemistry"].includes(d.id))
         .reverse();
 
-  const matching = decks.filter((d) => matchesDeck(d.title, d.subject, query));
+  const matching = searchDecks(decks, query);
   const list = matching.filter(
     (d) =>
       group === "All" ||
