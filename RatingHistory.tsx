@@ -1,4 +1,4 @@
-import { seasonProgress } from "./seasons";
+import { seasonProgress, nextSeason, qualifyingGames } from "./seasons";
 import { Division } from "./Division";
 import { careerMilestones, division } from "./divisions";
 import { elo, initialGames } from "./elo";
@@ -236,6 +236,8 @@ export function RatingHistory({
   const formatSelect = useRef<HTMLSelectElement>(null);
   const [format, chooseFormat] = useState("All formats");
   const history = report?.history ?? [];
+  const currentMonth = report?.seasons?.[0];
+  const rollover = currentMonth && nextSeason(currentMonth.start);
   const category = (row: Report["history"][number]) =>
     !row.place ? "On-demand duels" : row.duel ? "Live duels" : "Knockout";
   const formats = [...new Set(history.map(category))];
@@ -370,12 +372,39 @@ export function RatingHistory({
                     </div>
                   ))}
                   <div>
-                    All competitive games count. Seasons start on the first of
-                    each month at midnight UTC. Your rating carries over.
+                    All competitive games count. Your rating carries over.
+                    {rollover && (
+                      <div>
+                        Next season ·{" "}
+                        <time dateTime={rollover.toISOString()}>
+                          {rollover.toLocaleString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                            timeZoneName: "short",
+                          })}
+                        </time>
+                      </div>
+                    )}
                   </div>
                   {report.friendSeason && (
                     <section aria-label="Friends this month" className="mt-3">
                       <strong>Friends this month</strong>
+                      {currentMonth && currentMonth.games < qualifyingGames && (
+                        <progress
+                          className="block w-full"
+                          aria-label="Monthly qualification"
+                          max={qualifyingGames}
+                          value={currentMonth.games}
+                          aria-valuetext={
+                            currentMonth.games +
+                            " of " +
+                            qualifyingGames +
+                            " games"
+                          }
+                        />
+                      )}
                       <p>
                         <b>
                           {seasonProgress(

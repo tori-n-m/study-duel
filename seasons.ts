@@ -1,5 +1,9 @@
 import type { DatabaseSync } from "node:sqlite";
-const qualifyingGames = 3;
+export const qualifyingGames = 3;
+export function nextSeason(start: number) {
+  const date = new Date(start);
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1));
+}
 export function seasonProgress(
   games: number,
   standings: { name: string; best: number }[] = [],

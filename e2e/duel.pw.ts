@@ -362,6 +362,12 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(ratings.locator(".rankNumbers")).toContainText("Games");
   expect(ratingReads).toBe(1);
   await ratings.getByText("Monthly seasons").click();
+  await expect(
+    ratings.getByText(/Next season ·/).locator("time"),
+  ).toHaveAttribute("datetime", /-01T00:00:00\.000Z$/);
+  await expect(
+    ratings.getByRole("progressbar", { name: "Monthly qualification" }),
+  ).toHaveAttribute("aria-valuetext", "1 of 3 games");
   await expect(ratings.getByText(/1 game · .*Elo · Peak/)).toBeVisible();
   await expect(ratings.getByLabel("Friends this month")).toContainText(
     "No qualifying scores yet.",

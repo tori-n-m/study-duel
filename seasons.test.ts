@@ -1,6 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { it, expect } from "vitest";
-import { seasons, friendSeason, seasonProgress } from "./seasons";
+import { seasons, friendSeason, seasonProgress, nextSeason } from "./seasons";
+it("uses the server season for local reminders across New Year and leap February", () => {
+  expect(nextSeason(Date.UTC(2026, 11, 1)).getTime()).toBe(
+    Date.UTC(2027, 0, 1),
+  );
+  expect(nextSeason(Date.UTC(2028, 1, 1)).getTime()).toBe(Date.UTC(2028, 2, 1));
+});
 it("compares monthly best scores only after qualification", () => {
   const rows = [
     { name: "a", best: 1200 },
