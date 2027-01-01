@@ -4535,6 +4535,10 @@ test("beginners can back out of account setup without losing deck choices or sta
   for (const mode of ["Solo practice", "Untimed practice", "Random battle"]) {
     const button = page.getByRole("button", { name: new RegExp("^" + mode) });
     await button.click();
+    await expect(page.locator(".playerForm p")).toContainText(mode);
+    await expect(page.locator(".playerForm p")).toContainText(
+      "Astronomy · Hard",
+    );
     await page.getByText("Back to play").click();
     await expect(button).toBeFocused();
     await expect(hard).toHaveAttribute("aria-pressed", "true");

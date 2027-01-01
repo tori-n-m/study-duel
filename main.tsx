@@ -994,6 +994,7 @@ function App() {
   const pending = useRef(false);
   const afterLogin = useRef("home");
   const loginOrigin = useRef("#signIn");
+  const [loginActivity, setLoginActivity] = useState("");
   async function run(fn: () => Promise<void>) {
     if (pending.current) return;
     pending.current = true;
@@ -1491,7 +1492,14 @@ function App() {
             ? "Sign in or create a player for your casual " +
               quick.deck.subject +
               " duel."
-            : "Save your decks, scores and win streak."}
+            : selected && loginActivity
+              ? "Sign in to continue. You’ll return to " +
+                loginActivity +
+                " · " +
+                selected.subject +
+                (selected.levels ? " · " + level : "") +
+                "."
+              : "Save your decks, scores and win streak."}
       </p>
       <label htmlFor="playerName">Player name</label>
       <input
@@ -1531,6 +1539,12 @@ function App() {
   ) {
     if (!user) {
       loginOrigin.current = ".liveMode." + action;
+      setLoginActivity(
+        (action === "random" ? "Random battle" : "Host game") +
+          " · " +
+          (casual ? "Casual" : "Competitive") +
+          (duel ? " duel" : " Knockout"),
+      );
       return P("login");
     }
     run(async () => {
@@ -1584,6 +1598,9 @@ function App() {
         : untimed
           ? '[aria-label="Untimed practice"]'
           : '[aria-label="Solo practice"]';
+      setLoginActivity(
+        ranked ? "Ranked duel" : untimed ? "Untimed practice" : "Solo practice",
+      );
       return P("login");
     }
     run(async () =>
@@ -1767,7 +1784,10 @@ function App() {
             <button
               id="signIn"
               onClick={() => {
-                if (page !== "login") loginOrigin.current = "#signIn";
+                if (page !== "login") {
+                  loginOrigin.current = "#signIn";
+                  setLoginActivity("");
+                }
                 S(false);
                 P("login");
               }}
