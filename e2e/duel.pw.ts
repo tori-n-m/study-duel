@@ -432,8 +432,20 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const formats = ratings.getByLabel("Filter competitive results");
   const subjectFilter = ratings.getByLabel("Filter results by subject");
   await subjectFilter.selectOption("Physics");
+  await expect(formats.locator('option[value="Live duels"]')).toHaveText(
+    "Live duels (0)",
+  );
+  await expect(formats.locator('option[value="Knockout"]')).toHaveText(
+    "Knockout (1)",
+  );
   await expect(ratings.getByRole("status")).toContainText("-6 Elo");
   await formats.selectOption("Live duels");
+  await expect(subjectFilter.locator('option[value="Calculus"]')).toHaveText(
+    "Calculus (1)",
+  );
+  await expect(subjectFilter.locator('option[value="Physics"]')).toHaveText(
+    "Physics (0)",
+  );
   await expect(ratings.getByRole("status")).toContainText(
     "No games match both filters.",
   );

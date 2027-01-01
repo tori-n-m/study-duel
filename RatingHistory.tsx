@@ -7,6 +7,7 @@ import { Trophy, X, ChevronDown } from "lucide-react";
 export function useHistorySubject(
   rows: { title: string }[],
   label = "Filter results by subject",
+  matching?: { title: string }[],
 ) {
   const [selected, choose] = useState("");
   const titles = [...new Set(rows.map((row) => row.title))].sort((a, b) =>
@@ -23,10 +24,14 @@ export function useHistorySubject(
       value={subject}
       onChange={(e) => choose(e.target.value)}
     >
-      <option value="">All subjects</option>
+      <option value="">
+        All subjects{matching && " (" + matching.length + ")"}
+      </option>
       {titles.map((title) => (
         <option key={title} value={title}>
           {title}
+          {matching &&
+            " (" + matching.filter((row) => row.title === title).length + ")"}
         </option>
       ))}
     </select>
@@ -186,12 +191,16 @@ export function RatingHistory({
   const category = (row: Report["history"][number]) =>
     !row.place ? "On-demand duels" : row.duel ? "Live duels" : "Knockout";
   const formats = [...new Set(history.map(category))];
-  const { subject, picker, reset, clearFilters } = useHistorySubject(history);
-  const shown = history.filter(
-    (row) =>
-      (!subject || row.title === subject) &&
-      (format === "All formats" || category(row) === format),
+  const inFormat = history.filter(
+    (row) => format === "All formats" || category(row) === format,
   );
+  const { subject, picker, reset, clearFilters } = useHistorySubject(
+    history,
+    undefined,
+    inFormat,
+  );
+  const inSubject = history.filter((row) => !subject || row.title === subject);
+  const shown = inFormat.filter((row) => !subject || row.title === subject);
   const change = shown.reduce((sum, row) => sum + row.after - row.before, 0);
   const request = useRef(0);
   useEffect(() => {
@@ -365,7 +374,17 @@ export function RatingHistory({
                       onChange={(e) => chooseFormat(e.target.value)}
                     >
                       {["All formats", ...formats].map((label) => (
-                        <option key={label}>{label}</option>
+                        <option key={label} value={label}>
+                          {label} (
+                          {
+                            inSubject.filter(
+                              (row) =>
+                                label === "All formats" ||
+                                category(row) === label,
+                            ).length
+                          }
+                          )
+                        </option>
                       ))}
                     </select>
                   )}
