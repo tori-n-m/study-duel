@@ -150,7 +150,8 @@ export function PhoneJoin() {
   const subjectSearch = useRef<HTMLInputElement>(null);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
-  const { favorites, temporaryFavorites, toggleFavorite } = useFavorites();
+  const { favorites, temporaryFavorites, toggleFavorite, retryFavorites } =
+    useFavorites();
   const [favoritesOnly, filterFavorites] = useState(false);
   const favoriteDecks = (profile.decks ?? []).filter((deck) =>
     favorites.includes(deck.id),
@@ -1330,6 +1331,13 @@ export function PhoneJoin() {
                   <small role="status">
                     Favorites are temporary because browser storage is
                     unavailable.
+                    <button
+                      type="button"
+                      className="block min-h-11 underline"
+                      onClick={retryFavorites}
+                    >
+                      Retry saving favorites
+                    </button>
                   </small>
                 )}
                 <label>

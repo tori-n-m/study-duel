@@ -1349,7 +1349,8 @@ function App() {
   const [casual, setCasual] = useState(false),
     [duel, setDuel] = useState(false);
   const [level, setLevel] = useState("Mixed");
-  const { favorites, temporaryFavorites, toggleFavorite } = useFavorites();
+  const { favorites, temporaryFavorites, toggleFavorite, retryFavorites } =
+    useFavorites();
   const [position, rememberPosition] = useState<LibraryPosition>();
   const [selected, D] = useState<Listing>();
   useEffect(() => {
@@ -2212,6 +2213,13 @@ function App() {
             {temporaryFavorites && (
               <small role="status">
                 Favorites are temporary because browser storage is unavailable.
+                <button
+                  type="button"
+                  className="block min-h-11 underline"
+                  onClick={retryFavorites}
+                >
+                  Retry saving favorites
+                </button>
               </small>
             )}
             <DeckBanner deck={selected} />

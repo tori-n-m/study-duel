@@ -27,10 +27,14 @@ export function useFavorites() {
     return () => window.removeEventListener("storage", sync);
   }, [temporaryFavorites]);
   function toggleFavorite(id: string) {
+    pending.current.set(id, !favorites.includes(id));
+    retryFavorites();
+  }
+  function retryFavorites() {
+    if (!pending.current.size) return;
     // Merge only local edits so recovering storage preserves changes from other tabs.
     const stored = readFavorites();
     const current = new Set(stored ?? favorites);
-    pending.current.set(id, !favorites.includes(id));
     for (const [subject, saved] of pending.current) {
       if (saved) current.add(subject);
       else current.delete(subject);
@@ -46,5 +50,5 @@ export function useFavorites() {
       temporary(true);
     }
   }
-  return { favorites, temporaryFavorites, toggleFavorite };
+  return { favorites, temporaryFavorites, toggleFavorite, retryFavorites };
 }
