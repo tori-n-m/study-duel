@@ -25,6 +25,7 @@ import {
   ArrowUpRight,
   Users,
   Flame,
+  Star,
   Plus,
   ArrowDown,
   LibraryBig,
@@ -163,15 +164,18 @@ function Tile({
   d,
   open,
   feature,
+  favorite,
 }: {
   d: Deck;
   open: () => void;
   feature?: boolean;
+  favorite: boolean;
 }) {
   const [Icon, bg, ink] = subjects[d.subject] ?? subjects["My notes"];
   return (
     <button
       data-deck={d.id}
+      aria-description={favorite ? "Favorite on this browser" : undefined}
       className={feature ? "tile featured" : "tile compact"}
       style={{ "--tint": bg, "--ink": ink } as CSSProperties}
       onClick={open}
@@ -180,7 +184,17 @@ function Tile({
         <Icon strokeWidth={1.65} />
       </div>
       <div className="tileBody">
-        <small>{d.subject}</small>
+        <small>
+          {favorite && (
+            <Star
+              aria-hidden="true"
+              size={14}
+              fill="currentColor"
+              className="inline-block align-text-bottom mr-1"
+            />
+          )}
+          {d.subject}
+        </small>
         <h3>{d.title}</h3>
         <div className="meta">
           {d.count} questions{" "}
@@ -365,7 +379,13 @@ export function Library<T extends Deck>({
           </h2>
           <div className="shelf" onKeyDown={navigateShelf}>
             {picks.map((d) => (
-              <Tile key={d.id} d={d} feature open={() => open(d, true)} />
+              <Tile
+                key={d.id}
+                d={d}
+                feature
+                favorite={favorites.includes(d.id)}
+                open={() => open(d, true)}
+              />
             ))}
           </div>
         </>
@@ -501,7 +521,12 @@ export function Library<T extends Deck>({
         )}
         <div className="shelf" onKeyDown={navigateShelf}>
           {list.map((d) => (
-            <Tile key={d.id} d={d} open={() => open(d)} />
+            <Tile
+              key={d.id}
+              d={d}
+              favorite={favorites.includes(d.id)}
+              open={() => open(d)}
+            />
           ))}
         </div>
       </div>
