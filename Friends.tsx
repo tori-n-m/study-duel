@@ -299,14 +299,25 @@ export function Friends({
             : pendingInvites.has(p.name)
               ? 2
               : 1;
+  const term = query.trim().toLowerCase();
+  const relevance = (p: Social["people"][number]) => {
+    if (!term || incoming(p)) return 0;
+    const name = p.name.toLowerCase();
+    return name === term ? 0 : name.startsWith(term) ? 1 : 2;
+  };
   const people = (data?.people ?? [])
     .filter(
       (p) =>
         incoming(p) ||
         ((!sentOnly || pendingInvites.has(p.name)) &&
-          p.name.toLowerCase().includes(query.trim().toLowerCase())),
+          p.name.toLowerCase().includes(term)),
     )
-    .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        relevance(a) - relevance(b) ||
+        a.name.localeCompare(b.name),
+    );
   const requests = data?.people.filter(incoming).length ?? 0;
   const matches = people.length - requests;
   const invites = data?.invites.length ?? 0;

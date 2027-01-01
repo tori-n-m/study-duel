@@ -3653,6 +3653,7 @@ test("mobile competitive history totals changes and distinguishes repeat games",
           : {
               people: [
                 { name: "Jordan", accepted: 0, incoming: 1 },
+                { name: "Amira", accepted: 1, incoming: 0 },
                 { name: "Mira", accepted: 1, incoming: 0 },
                 { name: "Miles", accepted: 1, incoming: 1 },
               ],
@@ -3691,8 +3692,14 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   await expect(transferred).toBeFocused();
   await expect(transferred).toHaveValue("AB123456CD");
   const friendsSearch = page.getByRole("searchbox", { name: "Search friends" });
+  await friendsSearch.fill(" MIRA ");
+  await friendsSearch.press("Enter");
+  await expect(
+    page.getByRole("group", { name: "Mira", exact: true }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
   await friendsSearch.fill("mi");
-  const lastMatch = page.getByRole("group", { name: "Mira" });
+  const lastMatch = page.getByRole("group", { name: "Amira", exact: true });
   await friendsSearch.press("ArrowUp");
   await expect(lastMatch).toBeFocused();
   await page.keyboard.press("Home");
@@ -3705,7 +3712,9 @@ test("mobile competitive history totals changes and distinguishes repeat games",
   const miles = page.getByRole("group", { name: "Miles" });
   await expect(miles).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("group", { name: "Mira" })).toBeFocused();
+  await expect(
+    page.getByRole("group", { name: "Mira", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("ArrowUp");
   await expect(miles).toBeFocused();
   await page.keyboard.press("ArrowUp");
