@@ -33,6 +33,10 @@ export function classCodeInput(raw: string) {
     .replace(/[\s-]/g, "");
 }
 
+export function looksLikeClassCode(raw: string) {
+  return /^[A-F0-9]{12}$/.test(classCodeInput(raw));
+}
+
 export function friendCodeInput(raw: string) {
   return normalizeDigits(raw)
     .trim()

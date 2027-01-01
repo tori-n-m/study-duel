@@ -1,6 +1,11 @@
 import { Classes, type ClassActions } from "./Classes";
 import { InviteTimer } from "./InviteTimer";
-import { friendCodeInput, parseInvitation } from "./invitation";
+import {
+  friendCodeInput,
+  parseInvitation,
+  looksLikeClassCode,
+  classCodeInput,
+} from "./invitation";
 import { useEffect, useState, useRef } from "react";
 import { Users, Copy, Share2 } from "lucide-react";
 type Social = {
@@ -429,7 +434,12 @@ export function Friends({
                   }
                 }}
                 onChange={(e) => {
-                  edit(friendCodeInput(e.target.value));
+                  const raw = e.target.value;
+                  edit(
+                    looksLikeClassCode(raw)
+                      ? classCodeInput(raw)
+                      : friendCodeInput(raw),
+                  );
                   tell("");
                 }}
               />
@@ -444,13 +454,15 @@ export function Friends({
             <small id="friendCodeHelp" role="status">
               {ownCode
                 ? "That’s your code. Enter a friend’s code instead."
-                : invalidCode
-                  ? "Use exactly 10 characters from 0–9 and A–F."
-                  : looksLikePin
-                    ? "Game codes are for joining a lobby. Friend codes have 10 characters."
-                    : target.length > 0
-                      ? target.length + " of 10 characters"
-                      : "Enter 10 characters. Spaces and dashes are optional."}
+                : looksLikeClassCode(target)
+                  ? "That looks like a class code. Open Private classes in Friends to join."
+                  : invalidCode
+                    ? "Use exactly 10 characters from 0–9 and A–F."
+                    : looksLikePin
+                      ? "Game codes are for joining a lobby. Friend codes have 10 characters."
+                      : target.length > 0
+                        ? target.length + " of 10 characters"
+                        : "Enter 10 characters. Spaces and dashes are optional."}
             </small>
             {looksLikePin && onGameCode && !inLobby && (
               <button

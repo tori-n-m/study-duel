@@ -2074,6 +2074,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await expect(input).toHaveValue("");
   await pasteCode("Friend code: A12345B678");
   await expect(phone.getByRole("alert")).toContainText("friend code");
+  await pasteCode("Study Duel class code: １２３４５６‑ABCDEF");
+  await expect(input).toHaveValue("");
+  await expect(input).toHaveAccessibleDescription(/class code/);
   await pasteCode(url + "?pin=123456 Game code: 654321");
   await expect(input).toHaveValue("");
   await expect(phone.getByRole("alert")).toContainText("different game codes");
@@ -2580,6 +2583,9 @@ test("casual live duel invites a friend and online mode isolates the game server
   const addFriend = page.getByRole("button", { name: "Add friend" });
   await field.fill("123456");
   await expect(field).toHaveAccessibleDescription(/Game codes/);
+  await field.fill("Class code: １２３４５６‑ABCDEF");
+  await expect(field).toHaveAccessibleDescription(/class code/);
+  await expect(addFriend).toBeDisabled();
   await field.fill(friendCode + "B");
   await expect(field).toHaveAttribute("aria-invalid", "true");
   await expect(addFriend).toBeDisabled();

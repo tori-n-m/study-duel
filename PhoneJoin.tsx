@@ -7,6 +7,7 @@ import {
   phoneRules,
   friendCodeInput,
   linkInvitation,
+  looksLikeClassCode,
   parseInvitation,
 } from "./invitation";
 import { matchesDeck } from "./deckSearch";
@@ -286,7 +287,9 @@ export function PhoneJoin() {
       warn(
         friend
           ? "That looks like a friend code. Use Friends to add a player, or enter a six-digit game code here."
-          : "Enter a six-digit game code or paste an invitation that includes one.",
+          : looksLikeClassCode(raw)
+            ? "That looks like a class code. Sign in and open Private classes in Friends. Games use six digits."
+            : "Enter a six-digit game code or paste an invitation that includes one.",
       );
     }
   }
