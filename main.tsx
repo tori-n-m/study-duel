@@ -869,6 +869,50 @@ function DeckSample({ cards }: { cards: Card[] }) {
     </details>
   );
 }
+function PlayerName() {
+  const [hint, setHint] = useState("");
+  return (
+    <>
+      <label htmlFor="playerName">Player name</label>
+      <input
+        id="playerName"
+        required
+        name="name"
+        aria-describedby="nameRules"
+        aria-invalid={!!hint}
+        maxLength={20}
+        pattern="[A-Za-z0-9_]{3,20}"
+        placeholder="Player name"
+        autoComplete="username"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        enterKeyHint="next"
+        onChange={(e) => {
+          const value = e.currentTarget.value;
+          setHint(
+            /[^A-Za-z0-9_]/.test(value)
+              ? "Use A–Z, numbers or underscores. Spaces aren’t allowed."
+              : value && value.length < 3
+                ? value.length === 1
+                  ? "Add two more characters."
+                  : "Add one more character."
+                : "",
+          );
+        }}
+      />
+      <div
+        className={
+          hint ? "text-sm text-red-800 mb-2" : "text-sm text-gray-600 mb-2"
+        }
+        id="nameRules"
+        role="status"
+      >
+        {hint || "Use 3 to 20 letters, numbers or underscores."}
+      </div>
+    </>
+  );
+}
 function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
   const [visible, reveal] = useState(false);
   useEffect(() => {
@@ -1501,21 +1545,7 @@ function App() {
                 "."
               : "Save your decks, scores and win streak."}
       </p>
-      <label htmlFor="playerName">Player name</label>
-      <input
-        id="playerName"
-        required
-        name="name"
-        aria-describedby="nameRules"
-        maxLength={20}
-        pattern="[A-Za-z0-9_]{3,20}"
-        placeholder="Player name"
-        aria-label="Player name"
-        autoComplete="username"
-      />
-      <div className="text-sm text-gray-600 mb-2" id="nameRules">
-        Use 3 to 20 letters, numbers or underscores.
-      </div>
+      <PlayerName />
       <PlayerPassword signup={signup} busy={busy} />
       <button className="primary" disabled={busy}>
         {signup ? "Create account" : "Sign in"} <ArrowRight />

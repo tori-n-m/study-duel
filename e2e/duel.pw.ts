@@ -4550,6 +4550,15 @@ test("beginners can back out of account setup without losing deck choices or sta
   await expect(login).toBeFocused();
   await login.click();
   await page.getByText("Create an account").click();
+  const playerName = page.getByLabel("Player name", { exact: true });
+  await playerName.fill("a b");
+  await expect(playerName).toHaveAccessibleDescription(/Spaces/);
+  await playerName.fill("ab");
+  await expect(playerName).toHaveAccessibleDescription(
+    "Add one more character.",
+  );
+  await playerName.fill("ab_");
+  await expect(playerName).toHaveAttribute("aria-invalid", "false");
   const password = page.getByLabel("Password", { exact: true });
   await password.fill("synthetic-only");
   await page.getByRole("button", { name: "Show password" }).click();
