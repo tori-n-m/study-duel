@@ -23,13 +23,22 @@ export type ClassActions = {
   ) => Promise<{ groups: Group[] } | { preview: Preview }>;
   choose: (subject: string) => void;
 };
-function ClassCode({ code, subject }: { code: string; subject: string }) {
+function ClassCode({
+  code,
+  subject,
+  ref,
+}: {
+  code: string;
+  subject: string;
+  ref: Ref<HTMLButtonElement>;
+}) {
   const [message, tell] = useState("");
   const [manual, select] = useState(false);
   return (
     <div>
       Class code <b className="select-all">{code}</b>
       <button
+        ref={ref}
         type="button"
         aria-label={"Copy " + subject + " class code"}
         onClick={async () => {
@@ -90,6 +99,8 @@ export function Classes({
   const prompt = useRef<HTMLDivElement>(null);
   const nextGroup = useRef<string | undefined>(undefined);
   const cards = useRef(new Map<string, HTMLButtonElement>());
+  const copyButtons = useRef(new Map<string, HTMLButtonElement>());
+  const replaced = useRef<string | undefined>(undefined);
   const retryCode = useRef(false);
   useImperativeHandle(ref, () => (incoming: string) => {
     if (busy) return false;
@@ -107,11 +118,13 @@ export function Classes({
       (document.activeElement === document.body ||
         document.activeElement === entry.current)
     ) {
-      if (retryCode.current) entry.current?.focus();
+      if (replaced.current) copyButtons.current.get(replaced.current)?.focus();
+      else if (retryCode.current) entry.current?.focus();
       else if (preview) prompt.current?.focus();
       else if (nextGroup.current) cards.current.get(nextGroup.current)?.focus();
     }
     nextGroup.current = undefined;
+    replaced.current = undefined;
     retryCode.current = false;
   }, [busy, open, preview, groups]);
   async function run(
@@ -175,6 +188,20 @@ export function Classes({
         nextGroup.current = result.groups.find(
           (g) => g.code && g.subject === subject,
         )?.id;
+      if (action === "rotate" || action === "remove") {
+        const group = result.groups.find((g) => g.id === id);
+        const previousCode = groups?.find((g) => g.id === id)?.code;
+        if (group?.code && group.code !== previousCode) {
+          replaced.current = group.id;
+          if (code === previousCode) edit("");
+          tell(
+            (action === "remove" ? "Removed " + target + ". " : "") +
+              "New " +
+              group.subject +
+              " class code ready. The old code no longer works.",
+          );
+        }
+      }
       if (action === "pin" || action === "unpin") {
         const group = result.groups.find((g) => g.id === id);
         if (group)
@@ -321,7 +348,15 @@ export function Classes({
                 {g.subject} · {g.owner}
               </strong>
               {g.code && (
-                <ClassCode key={g.code} subject={g.subject} code={g.code} />
+                <ClassCode
+                  key={g.code}
+                  subject={g.subject}
+                  code={g.code}
+                  ref={(node) => {
+                    if (node) copyButtons.current.set(g.id, node);
+                    else copyButtons.current.delete(g.id);
+                  }}
+                />
               )}
               <button
                 type="button"
@@ -403,6 +438,8 @@ export function Classes({
                                 confirm(
                                   "Remove " +
                                     p +
+                                    " from " +
+                                    g.subject +
                                     " and replace the class code?",
                                 )
                               )
@@ -420,7 +457,9 @@ export function Classes({
                     onClick={() => {
                       if (
                         confirm(
-                          "Replace the code? The old code will stop working.",
+                          "Replace the " +
+                            g.subject +
+                            " code? The old code will stop working.",
                         )
                       )
                         void run("rotate", g.id);

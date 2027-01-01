@@ -4001,7 +4001,7 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await page.getByLabel("New class subject").selectOption("Physics");
   await page.getByText("Create class", { exact: true }).click();
   await expect(page.locator(".classGroup b")).toHaveText(/^[A-F0-9]{12}$/);
-  const code = await page.locator(".classGroup b").innerText();
+  let code = await page.locator(".classGroup b").innerText();
   await page.getByText("Manage class deck").click();
   await page
     .getByLabel("Deck for Physics")
@@ -4055,6 +4055,18 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await expect(page.getByRole("button", { name: "Go to class" })).toHaveCount(
     0,
   );
+  await entry.fill(code);
+  await page.getByText("Classmates (1)").click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Replace code", { exact: true }).click();
+  await expect(page.getByText(/New Physics class code ready/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copy Physics class code" }),
+  ).toBeFocused();
+  await expect(manual).toHaveCount(0);
+  await expect(entry).toHaveValue("");
+  await expect(page.locator(".classGroup b")).not.toHaveText(code);
+  code = await page.locator(".classGroup b").innerText();
   const student = await browser.newPage({
     viewport: { width: 360, height: 740 },
   });
