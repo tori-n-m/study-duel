@@ -61,11 +61,15 @@ export function QuickPlay<
       {available && current && (
         <>
           <label htmlFor="quickSubject">
-            Live duel <span>Casual · No rating change</span>
+            Live duel
+            <span id="quickRules">
+              Casual · No rating change{!signedIn && " · Sign in first"}
+            </span>
           </label>
           <select
             id="quickSubject"
             aria-label="Duel subject"
+            aria-describedby="quickRules"
             disabled={busy}
             value={current.id}
             onChange={(e) => {
@@ -89,6 +93,7 @@ export function QuickPlay<
           <div className="quickActions">
             <button
               id="quickRival"
+              aria-description={`Find an opponent for a casual ${current.subject} duel. No rating change.${signedIn ? "" : " Sign in first."}`}
               disabled={busy}
               onClick={() => live(current, false)}
             >
@@ -97,6 +102,7 @@ export function QuickPlay<
             </button>
             <button
               id="quickFriend"
+              aria-description={`Host a casual ${current.subject} duel. No rating change.${signedIn ? "" : " Sign in first."}`}
               disabled={busy}
               onClick={() => live(current, true)}
             >
@@ -106,6 +112,7 @@ export function QuickPlay<
           </div>
           <button
             id="quickMore"
+            aria-description={`Open game options for ${current.subject}.`}
             className="quickMore"
             disabled={busy}
             onClick={() => more(current)}

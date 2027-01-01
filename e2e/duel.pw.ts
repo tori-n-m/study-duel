@@ -3699,6 +3699,9 @@ test("mobile quick play needs no account for the daily round and keeps friend du
     page.getByRole("button", { name: "Play a friend" }),
   ).toBeInViewport();
   const subject = page.getByLabel("Duel subject");
+  await expect(subject).toHaveAccessibleDescription(
+    /No rating change · Sign in first/,
+  );
   const totalSubjects = await subject.locator("option").count();
   await subject.selectOption("Physics");
   const more = page.getByRole("button", {
@@ -3717,6 +3720,9 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(subject.locator("option")).toHaveCount(totalSubjects);
   await expect(more).toBeFocused();
   await expect(subject).toHaveValue("Physics");
+  await expect(
+    page.getByRole("button", { name: "Find a rival" }),
+  ).toHaveAccessibleDescription(/casual Physics duel.*Sign in first/);
   await page.getByRole("button", { name: "Find a rival" }).click();
   await page.getByText("Back to play").click();
   await expect(
@@ -3741,6 +3747,9 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(daily).toBeFocused();
   await expect(subject).toHaveValue("Physics");
   await page.getByLabel("Duel subject").selectOption("Chemistry");
+  await expect(
+    page.getByRole("button", { name: "Play a friend" }),
+  ).toHaveAccessibleDescription(/Host a casual Chemistry duel/);
   await page.getByRole("button", { name: "Play a friend" }).click();
   await register(page, "quickstudy");
   await expect(
@@ -3785,6 +3794,9 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   await dialog.getByText("Save profile").click();
   await expect(chip).toBeFocused();
   await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
+  await expect(page.getByLabel("Duel subject")).toHaveAccessibleDescription(
+    "Casual · No rating change",
+  );
   await page.reload();
   await expect(chip.locator("i")).toHaveAttribute("data-avatar", "Rocket");
   await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
