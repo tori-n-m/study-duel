@@ -59,6 +59,14 @@ export function InvitePhones({
     .slice(1)
     .filter((player) => !player.ready);
   const readyCount = room.players.length - waitingPlayers.length;
+  const readyHint =
+    room.players.length === 1
+      ? "One more player must join and tap “Ready to play”."
+      : waitingPlayers.length
+        ? waitingPlayers.some((player) => player.readyExpired)
+          ? "Ready status expired. Tap “Ready to play” again."
+          : "Tap “Ready to play” on your device to confirm."
+        : "";
   const [showNames, toggleNames] = useState(false);
   const [settings, update] = useState<Settings>();
   const secret = useRef<HTMLInputElement>(null);
@@ -263,6 +271,7 @@ export function InvitePhones({
                   type="button"
                   className="primary"
                   disabled={!canStart}
+                  aria-description={readyHint || undefined}
                   onClick={() => {
                     dialog.current?.close();
                     start();
@@ -331,6 +340,9 @@ export function InvitePhones({
                           " ready · " +
                           waitingPlayers.length +
                           " waiting"}
+                    {readyHint && (
+                      <div className="text-base mt-2">{readyHint}</div>
+                    )}
                     {room.players.length > 1 && (
                       <div className="projectReadiness" aria-hidden="true">
                         {room.players.map((_, index) => (
