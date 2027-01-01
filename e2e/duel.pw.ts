@@ -1552,6 +1552,13 @@ test("mobile course filters and distinct popularity", async ({
   await expect(otherTab.locator("#library")).toBeVisible();
   await favorite.click();
   const calculusTiles = otherTab.locator('.tile[data-deck="Calculus"]');
+  const otherSort = otherTab.getByLabel("Sort decks");
+  await otherSort.selectOption("Favorites first");
+  await expect(otherTab.locator("#library .tile").first()).toHaveAttribute(
+    "data-deck",
+    "Calculus",
+  );
+  await expect(otherTab.locator("#library .tile")).toHaveCount(19);
   await expect(calculusTiles).toHaveCount(2);
   for (const tile of await calculusTiles.all()) {
     await expect(tile).toHaveAccessibleDescription("Favorite on this browser");
@@ -1572,6 +1579,10 @@ test("mobile course filters and distinct popularity", async ({
     otherTab.getByRole("button", { name: "All", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(calculusTiles.locator("small svg")).toHaveCount(0);
+  await expect(otherSort).toHaveValue("Default order");
+  await expect(
+    otherSort.locator("option").filter({ hasText: "Favorites first" }),
+  ).toHaveCount(0);
   await otherTab.close();
   await page.getByRole("button", { name: "Deck library" }).click();
   await expect(

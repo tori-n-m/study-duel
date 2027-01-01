@@ -243,7 +243,8 @@ export function Library<T extends Deck>({
     );
   useEffect(() => {
     if (group === "Favorites" && !hasFavorites) G("All");
-  }, [group, hasFavorites]);
+    if (sort === "Favorites first" && !hasFavorites) setSort("Default order");
+  }, [group, hasFavorites, sort]);
   const search = useRef<HTMLInputElement>(null);
   const library = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -331,6 +332,11 @@ export function Library<T extends Deck>({
   );
   if (sort === "Most players")
     list.sort((a, b) => (b.players ?? 0) - (a.players ?? 0));
+  if (sort === "Favorites first")
+    list.sort(
+      (a, b) =>
+        Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)),
+    );
   if (sort === "Subject A–Z")
     list.sort(
       (a, b) =>
@@ -478,6 +484,7 @@ export function Library<T extends Deck>({
             onChange={(e) => setSort(e.target.value)}
           >
             <option>Default order</option>
+            {hasFavorites && <option>Favorites first</option>}
             <option>Most players</option>
             <option>Subject A–Z</option>
           </select>
