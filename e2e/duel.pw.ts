@@ -367,6 +367,11 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await ratings.getByText("Monthly seasons").click();
   await ratings.getByText(/Career badges/).click();
   await expect(ratings.getByText("First match")).toBeVisible();
+  const badgeProgress = ratings.getByRole("progressbar", {
+    name: "Progress toward Regular",
+  });
+  await expect(badgeProgress).toHaveAttribute("value", "1");
+  await expect(badgeProgress).toHaveAttribute("max", "10");
   await expect(
     ratings.locator('.division [aria-current="step"]'),
   ).toContainText("You");
@@ -387,6 +392,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.route("**/api/ratings", async (route) => {
     const response = await route.fetch();
     const report = await response.json();
+    report.user.games = 100;
     report.history.unshift(
       {
         ...report.history[0],
@@ -413,6 +419,12 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   });
   await page.getByRole("button", { name: /Rating history/ }).click();
   await expect(ratings.getByText("Hard · Opponent · 1100 Elo")).toBeVisible();
+  await ratings.getByText(/Career badges/).click();
+  await expect(ratings.getByText("All career badges earned!")).toBeVisible();
+  await expect(
+    ratings.getByRole("progressbar", { name: /Progress toward/ }),
+  ).toHaveCount(0);
+  await ratings.getByText(/Career badges/).click();
   const formats = ratings.getByLabel("Filter competitive results");
   const subjectFilter = ratings.getByLabel("Filter results by subject");
   await subjectFilter.selectOption("Physics");

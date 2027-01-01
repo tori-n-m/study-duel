@@ -3,6 +3,7 @@ import { division, divisionRanges, careerMilestones } from "./divisions";
 export function Division({ rating, games }: { rating: number; games: number }) {
   const rank = division(rating, games);
   const badges = careerMilestones(games);
+  const next = badges.find((badge) => !badge.earned);
   return (
     <section className="division" aria-label="Competitive division">
       <strong>
@@ -23,6 +24,20 @@ export function Division({ rating, games }: { rating: number; games: number }) {
           Career badges ({badges.filter((b) => b.earned).length}/{badges.length}
           ) · Divisions
         </summary>
+        {next ? (
+          <div className="my-3">
+            Next badge · {next.name} · {games} of {next.at} competitive{" "}
+            {next.at === 1 ? "game" : "games"}
+            <progress
+              aria-label={"Progress toward " + next.name}
+              aria-valuetext={games + " of " + next.at + " completed"}
+              value={games}
+              max={next.at}
+            />
+          </div>
+        ) : (
+          <p className="my-3 font-bold">All career badges earned!</p>
+        )}
         {badges.map((b) => (
           <div key={b.at} className="badgeRow">
             <strong>{b.name}</strong>
