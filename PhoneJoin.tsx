@@ -421,7 +421,10 @@ export function PhoneJoin() {
     };
   }, [unconfirmed, busy, random, player, profile.name]);
   const uncertainJoin = useRef("");
+  const entering = useRef(false);
   async function enter(action: "enter" | "resume", nickname?: string) {
+    if (entering.current) return;
+    entering.current = true;
     lock("join");
     warn("");
     try {
@@ -468,6 +471,7 @@ export function PhoneJoin() {
         profileStatus("loading");
       }
     } finally {
+      entering.current = false;
       lock(undefined);
     }
   }
@@ -793,12 +797,16 @@ export function PhoneJoin() {
           hidden={random}
           onSubmit={(e) => {
             e.preventDefault();
-            if (accountRoom || pendingAccount) return;
+            if (
+              accountRoom ||
+              pendingAccount ||
+              busy ||
+              full ||
+              profileState !== "ready"
+            )
+              return;
             if (resumeByCode) return void enter("resume");
-            void enter(
-              "enter",
-              String(new FormData(e.currentTarget).get("nickname")),
-            );
+            void enter("enter", needsNickname ? nickname : undefined);
           }}
         >
           <h2>Join a live game</h2>

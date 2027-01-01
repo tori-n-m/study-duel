@@ -2385,7 +2385,11 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
     if (action === "resume") return route.abort();
     return route.continue();
   });
-  await phone.getByText("Join game").click();
+  await nickname.evaluate((input) => {
+    const form = (input as HTMLInputElement).form!;
+    form.requestSubmit();
+    form.requestSubmit();
+  });
   await expect(
     phone.getByRole("button", { name: "Resume game" }),
   ).toBeEnabled();
