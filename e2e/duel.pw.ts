@@ -1385,6 +1385,18 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await page.getByRole("button", { name: "Clear history filters" }).click();
   await expect(difficultyPicker).toBeFocused();
   await expect(difficultyPicker).toHaveValue("");
+  const clearRounds = page.getByRole("button", {
+    name: "Clear history filters",
+  });
+  await types.getByText("Practice").click();
+  await clearRounds.click();
+  await expect(types.getByText("All rounds")).toBeFocused();
+  const unfinishedToggle = page.getByLabel("Unfinished only (2)");
+  await unfinishedToggle.check();
+  await clearRounds.click();
+  await expect(unfinishedToggle).toBeFocused();
+  await expect(unfinishedToggle).not.toBeChecked();
+  await expect(clearRounds).toBeHidden();
   await types.getByText("Practice").click();
   await expect(
     page.getByRole("button", { name: /Ranked duel.*Resume/ }),

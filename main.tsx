@@ -957,6 +957,8 @@ function App() {
       ? recentLevel
       : "";
   const difficultyPicker = useRef<HTMLSelectElement>(null);
+  const allRoundsButton = useRef<HTMLButtonElement>(null);
+  const unfinishedToggle = useRef<HTMLInputElement>(null);
   function resetRounds() {
     roundFilter.reset();
     setRecentLevel("");
@@ -2628,6 +2630,11 @@ function App() {
                             <button
                               type="button"
                               key={type}
+                              ref={
+                                type === "All rounds"
+                                  ? allRoundsButton
+                                  : undefined
+                              }
                               aria-pressed={roundType === type}
                               onClick={() => chooseRoundType(type)}
                             >
@@ -2647,6 +2654,7 @@ function App() {
                         <input
                           type="checkbox"
                           checked={unfinishedOnly}
+                          ref={unfinishedToggle}
                           onChange={(e) => filterRounds(e.target.checked)}
                         />
                         Unfinished only ({unfinished.length})
@@ -2676,20 +2684,16 @@ function App() {
                         ))}
                       </select>
                     )}
-                    {roundFilter.subject
-                      ? roundFilter.clearFilters(resetRounds)
-                      : activeLevel && (
-                          <button
-                            className="block py-3 font-bold underline"
-                            type="button"
-                            onClick={() => {
-                              resetRounds();
-                              difficultyPicker.current?.focus();
-                            }}
-                          >
-                            Clear history filters
-                          </button>
-                        )}
+                    {roundFilter.clearFilters(
+                      resetRounds,
+                      activeLevel
+                        ? difficultyPicker
+                        : mixedRounds && roundType !== "All rounds"
+                          ? allRoundsButton
+                          : unfinishedOnly && unfinished.length
+                            ? unfinishedToggle
+                            : undefined,
+                    )}
                   </details>
                 )}
                 {activeFilters.length > 0 && (
