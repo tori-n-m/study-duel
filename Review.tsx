@@ -345,7 +345,13 @@ function GroupResult({ questionStats: stats, rivalScored }: ReviewItem) {
     </div>
   ) : null;
 }
-function AnswerReview({ item }: { item: ReviewItem }) {
+function AnswerReview({
+  item,
+  practice = false,
+}: {
+  item: ReviewItem;
+  practice?: boolean;
+}) {
   return (
     <>
       <b>
@@ -354,7 +360,9 @@ function AnswerReview({ item }: { item: ReviewItem }) {
       {!item.correct && (
         <div>
           {item.selected === null
-            ? "Time expired"
+            ? practice
+              ? "Answer revealed"
+              : "Time expired"
             : "Your answer · " + item.selected}
         </div>
       )}
@@ -401,7 +409,7 @@ export function Retry({
   challenge?: () => void;
 }) {
   const [index, move] = useState(0);
-  const [pick, select] = useState<string>();
+  const [pick, select] = useState<string | null>();
   const [batch, setBatch] = useState(() => practiceCards(items));
   const [missed, addMiss] = useState<ReviewItem[]>([]);
   const [total] = useState(items.length);
@@ -419,7 +427,7 @@ export function Retry({
   const solved =
     total - batch.length + index + Number(pick !== undefined) - missed.length;
   const card = batch[index];
-  function answer(choice: string) {
+  function answer(choice: string | null) {
     if (!card || pick !== undefined) return;
     select(choice);
     if (choice !== card.answer)
@@ -487,10 +495,21 @@ export function Retry({
               {choice}
             </button>
           ))}
+          {pick === undefined && (
+            <button
+              className="block min-h-11 underline"
+              onClick={() => answer(null)}
+            >
+              Show answer and retry later
+            </button>
+          )}
           <div role="status" aria-atomic="true">
             {pick !== undefined && (
               <>
-                {pick !== card.answer && (
+                {pick === null && (
+                  <span className="block">Saved for retry</span>
+                )}
+                {pick !== null && pick !== card.answer && (
                   <span className="block">
                     You chose {"ABCD"[card.choices.indexOf(pick)]} · {pick}
                   </span>
@@ -539,7 +558,7 @@ export function Retry({
                     className="answer-review border-t border-gray-200 py-4 space-y-2"
                     key={item.number}
                   >
-                    <AnswerReview item={item} />
+                    <AnswerReview item={item} practice />
                   </div>
                 ))}
               </details>

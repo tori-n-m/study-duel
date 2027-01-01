@@ -4721,11 +4721,17 @@ test("a guest can explore any subject from the completed warm-up", async ({
   for (let i = 0; i < 7; i++) {
     const card = cards[i];
     await expect(panel.getByRole("heading")).toContainText(card.subject);
-    const pick =
-      i === 2 || i === 5
-        ? card.choices.find((choice) => choice !== card.answer)!
-        : card.answer;
-    await panel.getByRole("button", { name: pick, exact: true }).click();
+    if (i === 2) {
+      await panel.getByText("Show answer and retry later").click();
+      await expect(panel.getByRole("status")).toContainText("Saved for retry");
+      await expect(panel.getByRole("status")).toContainText(card.why);
+    } else {
+      const pick =
+        i === 5
+          ? card.choices.find((choice) => choice !== card.answer)!
+          : card.answer;
+      await panel.getByRole("button", { name: pick, exact: true }).click();
+    }
     await panel
       .getByText(i === 6 ? "Finish practice" : "Next practice question")
       .click();
@@ -4735,6 +4741,9 @@ test("a guest can explore any subject from the completed warm-up", async ({
     'optgroup[label="Still to practice"] option',
   );
   await expect(remaining).toHaveText([cards[2].subject, cards[5].subject]);
+  await panel.getByText(/Review this pass’s mistakes/).click();
+  await expect(panel.getByText("Answer revealed")).toBeVisible();
+  await expect(panel).not.toContainText("Time expired");
   await panel.getByText("Retry remaining (2)").click();
   await panel
     .getByRole("button", { name: cards[2].answer, exact: true })
