@@ -7,9 +7,10 @@ import {
   resultText,
 } from "./result";
 const privacyKey = "studyDuel.hideResultNames";
-function hiddenNames() {
+const titleKey = "studyDuel.hideResultTitle";
+function hidden(key: string) {
   try {
-    return sessionStorage.getItem(privacyKey) === "1";
+    return sessionStorage.getItem(key) === "1";
   } catch {
     return false;
   }
@@ -21,15 +22,20 @@ export function ResultDownload({
   name: string;
   game: Parameters<typeof downloadResult>[1];
 }) {
-  const [hide, setHide] = useState(hiddenNames);
+  const [hide, setHide] = useState(() => hidden(privacyKey));
+  const [hideTitle, setHideTitle] = useState(() => hidden(titleKey));
   const [temporary, setTemporary] = useState(false);
   const [sharing, lock] = useState(false);
   const [message, tell] = useState("");
   const player = hide ? "You" : name;
   const [preview, togglePreview] = useState(false);
   const card = useMemo(
-    () => (hide ? { ...game, rival: "Opponent" } : game),
-    [hide, game],
+    () => ({
+      ...game,
+      rival: hide ? "Opponent" : game.rival,
+      title: hideTitle ? "Private deck" : game.title,
+    }),
+    [hide, hideTitle, game],
   );
   const image = useMemo(() => {
     if (!preview) return;
@@ -120,30 +126,42 @@ export function ResultDownload({
           onFocus={(e) => e.target.select()}
         />
       )}
-      <label className="flex justify-center items-center text-sm gap-2 min-h-11 cursor-pointer">
-        <input
-          type="checkbox"
-          disabled={sharing}
-          checked={hide}
-          aria-describedby="resultPrivacy"
-          onChange={(e) => {
-            tell("");
-            const checked = e.target.checked;
-            setHide(checked);
-            try {
-              sessionStorage.setItem(privacyKey, checked ? "1" : "0");
-              setTemporary(false);
-            } catch {
-              setTemporary(true);
-            }
-          }}
-        />
-        Hide player names on card
-      </label>
+      {[
+        { key: privacyKey, label: "Hide player names on card", checked: hide },
+        { key: titleKey, label: "Hide deck title on card", checked: hideTitle },
+      ].map((option) => (
+        <label
+          key={option.key}
+          className="flex justify-center items-center text-sm gap-2 min-h-11 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            disabled={sharing}
+            checked={option.checked}
+            aria-describedby="resultPrivacy"
+            onChange={(e) => {
+              tell("");
+              const names = option.key === privacyKey ? e.target.checked : hide;
+              const title =
+                option.key === titleKey ? e.target.checked : hideTitle;
+              setHide(names);
+              setHideTitle(title);
+              try {
+                sessionStorage.setItem(privacyKey, names ? "1" : "0");
+                sessionStorage.setItem(titleKey, title ? "1" : "0");
+                setTemporary(false);
+              } catch {
+                setTemporary(true);
+              }
+            }}
+          />
+          {option.label}
+        </label>
+      ))}
       <small id="resultPrivacy" className="block text-center">
         {temporary
           ? "Applies to this result only. Browser storage is unavailable."
-          : "Applies to cards and copied text for this tab."}
+          : "Applies to cards, shared and copied text for this tab."}
       </small>
       <details onToggle={(e) => togglePreview(e.currentTarget.open)}>
         <summary className="cursor-pointer py-2 font-semibold">

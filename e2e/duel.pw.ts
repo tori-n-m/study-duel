@@ -247,6 +247,9 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const previewCard = other.getByRole("img", { name: /playerone/i });
   await expect(previewCard).toHaveAccessibleName(/playertwo/i);
   await other.getByLabel("Hide player names on card").check();
+  const hideTitle = other.getByLabel("Hide deck title on card");
+  await hideTitle.check();
+  await expect(other.getByRole("img", { name: /Private deck/ })).toBeVisible();
   await expect(previewCard).toHaveCount(0);
   await other.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
@@ -260,6 +263,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
     .inputValue();
   expect(copied).toMatch(/You .*Opponent.*Elo/);
   expect(copied).not.toMatch(/playerone|playertwo/i);
+  expect(copied).toContain("Private deck");
+  expect(copied).not.toContain("Our solar system");
   await expect(other.getByLabel("Result text", { exact: true })).toBeFocused();
   await expect(
     other.getByRole("img", { name: /You .*Opponent/ }),
@@ -300,6 +305,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   const card = await other.locator("body").getAttribute("data-card");
   expect(card).toContain("You");
   expect(card).toContain("Opponent");
+  expect(card).toContain("Private deck");
+  expect(card).not.toContain("Our solar system");
   expect(card).not.toMatch(/playerone|playertwo/);
   await other.reload();
   await other.locator(".ratingBreakdown summary").click();
@@ -309,6 +316,8 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(other.getByText(/You had equal ratings/)).toBeVisible();
   const privacy = other.getByLabel("Hide player names on card");
   await expect(privacy).toBeChecked();
+  await expect(hideTitle).toBeChecked();
+  await hideTitle.uncheck();
   await other.getByText("Preview result card").click();
   await expect(
     other.getByRole("img", { name: /You .*Opponent/ }),
