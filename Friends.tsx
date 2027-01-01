@@ -57,6 +57,7 @@ export function Friends({
     [open, show] = useState(false);
   const [busy, lock] = useState(false);
   const looksLikePin = /^\d{6}$/.test(target);
+  const transferClass = useRef<((code: string) => boolean) | null>(null);
   const invalidCode = /[^A-F0-9]/.test(target) || target.length > 10;
   const ownCode = target === data?.code;
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
@@ -464,6 +465,22 @@ export function Friends({
                         ? target.length + " of 10 characters"
                         : "Enter 10 characters. Spaces and dashes are optional."}
             </small>
+            {classes && looksLikeClassCode(target) && (
+              <button
+                type="button"
+                className="localLink min-h-11"
+                disabled={busy}
+                onClick={() => {
+                  if (transferClass.current?.(target)) edit("");
+                  else
+                    tell(
+                      "Wait for classes to finish updating, then try again.",
+                    );
+                }}
+              >
+                Use as class code
+              </button>
+            )}
             {looksLikePin && onGameCode && !inLobby && (
               <button
                 type="button"
@@ -757,6 +774,7 @@ export function Friends({
         {open && classes && (
           <Classes
             {...classes}
+            ref={transferClass}
             choose={(subject) => {
               if (panel.current) panel.current.open = false;
               classes.choose(subject);

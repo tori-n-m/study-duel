@@ -1,5 +1,11 @@
 import { classCodeInput } from "./invitation";
-import { useState, useEffect, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useImperativeHandle,
+  type Ref,
+} from "react";
 type Group = {
   id: string;
   owner: string;
@@ -52,7 +58,13 @@ function ClassCode({ code, subject }: { code: string; subject: string }) {
     </div>
   );
 }
-export function Classes({ personal, subjects, request, choose }: ClassActions) {
+export function Classes({
+  personal,
+  subjects,
+  request,
+  choose,
+  ref,
+}: ClassActions & { ref?: Ref<(code: string) => boolean> }) {
   const [groups, set] = useState<Group[]>();
   const [code, edit] = useState("");
   const [preview, inspect] = useState<Preview>();
@@ -74,6 +86,15 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
   const nextGroup = useRef<string | undefined>(undefined);
   const cards = useRef(new Map<string, HTMLButtonElement>());
   const retryCode = useRef(false);
+  useImperativeHandle(ref, () => (incoming: string) => {
+    if (busy) return false;
+    edit(incoming);
+    inspect(undefined);
+    show(true);
+    retryCode.current = true;
+    void run("list", undefined, undefined, true);
+    return true;
+  });
   useEffect(() => {
     if (busy) return;
     if (
@@ -88,7 +109,12 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
     nextGroup.current = undefined;
     retryCode.current = false;
   }, [busy, open, preview, groups]);
-  async function run(action: string, id?: string, target?: string) {
+  async function run(
+    action: string,
+    id?: string,
+    target?: string,
+    transferring = false,
+  ) {
     if (busy) return;
     lock(true);
     tell("");
@@ -107,7 +133,8 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
       }
       inspect(undefined);
       if (
-        (action === "join" || (action === "list" && preview?.member)) &&
+        (action === "join" ||
+          (action === "list" && !transferring && preview?.member)) &&
         preview
       ) {
         nextGroup.current = result.groups.find(
@@ -138,7 +165,8 @@ export function Classes({ personal, subjects, request, choose }: ClassActions) {
       if (action === "create") pick("");
     } catch (e) {
       inspect(undefined);
-      retryCode.current = action === "preview" || action === "join";
+      retryCode.current =
+        transferring || action === "preview" || action === "join";
       warn((e as Error).message || "Refresh your classes.");
     } finally {
       lock(false);

@@ -4029,12 +4029,19 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await student.getByText("Create an account").click();
   await register(student, "classstudent");
   await student.locator(".compactFriends > summary").click();
-  await student.getByRole("button", { name: /Private classes/ }).click();
+  const friendField = student.getByLabel("Friend code", { exact: true });
+  await friendField.fill("Class code: " + code);
+  await student.getByRole("button", { name: "Use as class code" }).click();
+  await expect(friendField).toHaveValue("");
   const preview = () =>
     student.request.post("/api/previewShare", { data: { token: access } });
   expect((await preview()).status()).toBe(400);
   const studentEntry = student.getByLabel("Class code", { exact: true });
-  await studentEntry.fill(code);
+  await expect(studentEntry).toBeFocused();
+  await expect(studentEntry).toHaveValue(code);
+  await expect(student.getByRole("button", { name: "Join class" })).toHaveCount(
+    0,
+  );
   await student.route("**/api/classes", (route) => route.abort(), { times: 1 });
   await studentEntry.press("Enter");
   await expect(student.locator(".classGroups [role=alert]")).toBeVisible();
