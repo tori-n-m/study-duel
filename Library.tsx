@@ -60,6 +60,18 @@ const subjects: Record<string, [LucideIcon, string, string, string]> = {
   Literature: [Feather, "#ffe5be", "#803d18", "Humanities"],
   "My notes": [Layers, "#e1defc", "#59379c", "My decks"],
 };
+function PlayerCount({ players }: { players?: number }) {
+  if (!players) return null;
+  return (
+    <span
+      className="inline-flex items-center gap-1 align-middle"
+      title="Players in completed games. Repeat players count once."
+    >
+      <Users size={15} aria-hidden="true" />
+      {players} {players === 1 ? "player" : "players"} total
+    </span>
+  );
+}
 export function DeckBanner({ deck }: { deck: Deck }) {
   const [Icon, bg, ink] = subjects[deck.subject] ?? subjects["My notes"];
   return (
@@ -69,12 +81,7 @@ export function DeckBanner({ deck }: { deck: Deck }) {
         <h2>{deck.title}</h2>
         <span>
           {deck.count} in bank {"\u00b7"} 7 per round{" "}
-          {deck.players ? (
-            <>
-              <Users size={16} />
-              {deck.players} {deck.players === 1 ? "player" : "players"}
-            </>
-          ) : null}
+          <PlayerCount players={deck.players} />
         </span>
       </div>
       <div className="badgeArt" style={{ backgroundColor: bg, color: ink }}>
@@ -197,13 +204,7 @@ function Tile({
         </small>
         <h3>{d.title}</h3>
         <div className="meta">
-          {d.count} questions{" "}
-          {d.players ? (
-            <>
-              <Users size={15} />
-              {d.players} {d.players === 1 ? "player" : "players"}
-            </>
-          ) : null}
+          {d.count} questions <PlayerCount players={d.players} />
         </div>
       </div>
       <ArrowUpRight size={19} className="corner" />

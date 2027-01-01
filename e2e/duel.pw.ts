@@ -1614,6 +1614,11 @@ test("mobile course filters and distinct popularity", async ({
   ).toBe(1);
   await page.reload();
   const sort = page.getByLabel("Sort decks");
+  const biology = page.locator('#library .tile[data-deck="Biology"]');
+  await expect(biology).toContainText("1 player total");
+  await biology.click();
+  await expect(page.locator(".deckBanner")).toContainText("1 player total");
+  await page.getByRole("button", { name: "Deck library" }).click();
   await sort.selectOption({ label: "Most players" });
   const firstDeck = page.locator("#library .tile").first();
   await expect(firstDeck).toContainText(/player/);
