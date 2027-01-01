@@ -3816,8 +3816,21 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   );
   await dialog.getByText("Save profile").click();
   await expect(dialog.getByRole("alert")).toContainText("Please try again");
+  let saves = 0;
+  await page.route("**/api/preferences", async (route) => {
+    saves++;
+    if (saves === 2) await route.fetch();
+    await route.abort();
+  });
+  await dialog.getByText("Save profile").click();
+  await expect(dialog.getByRole("alert")).toContainText(
+    "Couldn’t confirm your changes",
+  );
+  await expect(dialog.getByLabel("Quick play subject")).toHaveValue("Physics");
+  await expect(dialog.getByRole("radio", { name: "Rocket" })).toBeChecked();
   await dialog.getByText("Save profile").click();
   await expect(chip).toBeFocused();
+  expect(saves).toBe(2);
   await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
   await expect(page.getByLabel("Duel subject")).toHaveAccessibleDescription(
     "Casual · No rating change",

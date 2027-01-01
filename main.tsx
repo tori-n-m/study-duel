@@ -1699,6 +1699,25 @@ function App() {
                   const preferences = await api("preferences", {
                     expectedName: user.name,
                     ...next,
+                  }).catch(async (error) => {
+                    if (!(
+                      error instanceof TypeError ||
+                      error?.name === "TimeoutError"
+                    ))
+                      throw error;
+                    // The save may have committed even though the reply was lost.
+                    const latest: Home = await api("home", {
+                      expectedName: user.name,
+                    });
+                    if (
+                      latest.user?.name !== user.name ||
+                      latest.preferences?.avatar !== next.avatar ||
+                      latest.preferences.subject !== next.subject
+                    )
+                      throw Error(
+                        "Couldn’t confirm your changes. Review your profile and try again.",
+                      );
+                    return latest.preferences;
                   });
                   H((current) =>
                     current?.user?.name === user.name
