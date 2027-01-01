@@ -905,8 +905,31 @@ function RoundRecap({
                 }
                 aria-expanded={item.number === expanded}
                 aria-controls="recapDetail"
+                aria-keyshortcuts="ArrowLeft ArrowRight Home End B M"
                 onKeyDown={(e) => {
-                  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  if (
+                    e.defaultPrevented ||
+                    e.nativeEvent.isComposing ||
+                    e.altKey ||
+                    e.ctrlKey ||
+                    e.metaKey ||
+                    e.shiftKey
+                  )
+                    return;
+                  if (e.key.toLowerCase() === "b") {
+                    e.preventDefault();
+                    if (!e.repeat) toggle(item.number);
+                    return;
+                  }
+                  if (e.key.toLowerCase() === "m") {
+                    e.preventDefault();
+                    if (e.repeat) return;
+                    const target =
+                      items.slice(index + 1).find((q) => !q.correct) ??
+                      items.find((q) => !q.correct);
+                    if (target) openQuestion(items.indexOf(target));
+                    return;
+                  }
                   if (e.key === "Home" || e.key === "End") {
                     e.preventDefault();
                     openQuestion(e.key === "Home" ? 0 : items.length - 1);
@@ -1007,8 +1030,8 @@ function RoundRecap({
           </div>
         ) : (
           <small>
-            Select a question to see its explanation. Use the left and right
-            arrow keys to move between questions.
+            Select a question to see its explanation. Use ← and → to move, B to
+            bookmark and M to jump to the next miss.
           </small>
         )}
       </div>

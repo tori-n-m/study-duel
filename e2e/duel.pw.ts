@@ -771,6 +771,18 @@ test("imports glossary text, edits a question and practices without rating chang
     page.getByRole("button", { name: /Review question 2 · Missed/ }),
   ).toBeFocused();
   await expect(page.locator("#recapDetail")).toContainText("Your answer");
+  await page.keyboard.press("Home");
+  await page.keyboard.press("b");
+  const firstTimed = page.getByRole("button", {
+    name: /Review question 1 · Timed out/,
+  });
+  await expect(firstTimed).toHaveAccessibleDescription("Selected for study");
+  await page.keyboard.press("b");
+  await expect(firstTimed).toHaveAccessibleDescription("");
+  await page.keyboard.press("m");
+  await expect(
+    page.getByRole("button", { name: /Review question 2 · Missed/ }),
+  ).toBeFocused();
   await page.getByRole("button", { name: /Review question 7/ }).click();
   await page
     .getByRole("button", { name: "Next missed question · Q1 · Timed out" })
