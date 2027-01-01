@@ -2705,9 +2705,21 @@ function App() {
                         recent.length +
                         " recent rounds"
                       : roundFilter.subject || activeLevel
-                        ? "No rounds match these filters. Open Filter rounds to change or clear them."
-                        : "No unfinished rounds here. Open Filter rounds and uncheck Unfinished only."}
+                        ? "No rounds match these filters."
+                        : "No unfinished rounds here."}
                   </small>
+                )}
+                {!visibleRounds.length && (
+                  <button
+                    type="button"
+                    className="block min-h-11 font-bold underline"
+                    onClick={() => {
+                      resetRounds();
+                      roundsHeading.current?.focus();
+                    }}
+                  >
+                    Show all recent rounds
+                  </button>
                 )}
                 {visibleRounds.map((m) => (
                   <button

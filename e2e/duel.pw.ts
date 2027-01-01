@@ -1363,7 +1363,18 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     "Unfinished · Ranked duels · Our solar system",
   );
   await expect(roundDeck).toBeHidden();
+  const showAllRounds = page.getByRole("button", {
+    name: "Show all recent rounds",
+  });
+  await showAllRounds.click();
+  await expect(
+    page.getByRole("heading", { name: "Recent rounds" }),
+  ).toBeFocused();
+  await expect(showAllRounds).toHaveCount(0);
+  await expect(filters).toHaveText("Filter rounds");
   await filters.click();
+  await types.getByText("Ranked duels").click();
+  await roundDeck.selectOption("Our solar system");
   await expect(page.getByText(/No rounds match these filters/)).toBeVisible();
   await page.getByRole("button", { name: "Clear history filters" }).click();
   await expect(roundDeck).toBeFocused();
