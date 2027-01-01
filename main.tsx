@@ -197,6 +197,24 @@ function Board({ deck, name }: { deck: string; name: string }) {
       active = false;
     };
   }, [deck, attempt, friendsOnly, name]);
+  function reloadStandings() {
+    if (refreshing) return;
+    fail(false);
+    refresh(true);
+    retry(attempt + 1);
+  }
+  useEffect(() => {
+    if (!failed) return;
+    const reconnect = () => {
+      if (navigator.onLine && !document.hidden) reloadStandings();
+    };
+    window.addEventListener("online", reconnect);
+    document.addEventListener("visibilitychange", reconnect);
+    return () => {
+      window.removeEventListener("online", reconnect);
+      document.removeEventListener("visibilitychange", reconnect);
+    };
+  }, [failed, refreshing, attempt]);
   const mine = rows?.find((row) => row.player === name);
   const gap = rows?.length && mine ? rows[0].points - mine.points : 0;
   const sharedFirst = rows?.[1]?.place === 1;
@@ -209,12 +227,7 @@ function Board({ deck, name }: { deck: string; name: string }) {
           className="underline py-2 text-sm font-bold"
           disabled={!rows}
           aria-disabled={refreshing || !rows}
-          onClick={() => {
-            if (refreshing || !rows) return;
-            fail(false);
-            refresh(true);
-            retry((n) => n + 1);
-          }}
+          onClick={reloadStandings}
         >
           {refreshing ? "Refreshing…" : "Refresh standings"}
         </button>
@@ -246,13 +259,7 @@ function Board({ deck, name }: { deck: string; name: string }) {
         failed ? (
           <p role="alert">
             Standings unavailable.{" "}
-            <button
-              className="underline"
-              onClick={() => {
-                fail(false);
-                retry((n) => n + 1);
-              }}
-            >
+            <button className="underline" onClick={reloadStandings}>
               Retry standings
             </button>
           </p>

@@ -182,6 +182,19 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await page.getByRole("button", { name: "Friends and me" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.locator(".deckRecord")).toContainText("Your record · #1");
+  await page.route("**/api/board", (route) => route.abort(), { times: 1 });
+  await refreshBoard.click();
+  await expect(page.getByText(/Showing the last standings/)).toBeVisible();
+  const recovery = page.waitForResponse("**/api/board");
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("online"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  expect((await recovery).request().postDataJSON().friendsOnly).toBe(true);
+  await expect(refreshBoard).toBeEnabled();
+  await expect(page.getByText(/Showing the last standings/)).toHaveCount(0);
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(refreshBoard).toBeFocused();
   await page.getByRole("button", { name: "All players", exact: true }).click();
   await expect(page.locator("tbody tr")).toHaveCount(2);
   for (const [points, correct, place, expected] of [
