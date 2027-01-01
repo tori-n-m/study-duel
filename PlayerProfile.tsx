@@ -37,6 +37,18 @@ export function PlayerProfile({
   const subjectSelect = useRef<HTMLSelectElement>(null);
   const [saving, lock] = useState(false);
   const [error, warn] = useState("");
+  const [order, sort] = useState("Highest Elo");
+  const ranked = [...(ratings ?? [])].sort((a, b) => {
+    const difference =
+      order === "Most played"
+        ? b.games - a.games
+        : order === "Lowest Elo"
+          ? a.rating - b.rating
+          : order === "Highest Elo"
+            ? b.rating - a.rating
+            : 0;
+    return difference || a.deck.localeCompare(b.deck);
+  });
   const Icon = icons[current.avatar] ?? Shield;
   return (
     <>
@@ -183,7 +195,19 @@ export function PlayerProfile({
               {changed && openSubject && !!ratings?.length && (
                 <p>Save or undo your changes to open a subject deck.</p>
               )}
-              {ratings?.map((row) => (
+              {ranked.length > 1 && (
+                <select
+                  aria-label="Sort subject ratings"
+                  value={order}
+                  onChange={(e) => sort(e.target.value)}
+                >
+                  <option>Highest Elo</option>
+                  <option>Lowest Elo</option>
+                  <option>Most played</option>
+                  <option>Subject A–Z</option>
+                </select>
+              )}
+              {ranked.map((row) => (
                 <div key={row.deck} className="subjectStat">
                   {openSubject && subjects.includes(row.deck) && !changed ? (
                     <button

@@ -144,6 +144,7 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   });
   await playerProfile.click();
   await page.getByText("Subject ratings (1)").click();
+  await expect(page.getByLabel("Sort subject ratings")).toHaveCount(0);
   await expect(page.locator(".subjectStat")).toContainText("Astronomy");
   await page.getByLabel("Quick play subject").selectOption("Physics");
   await expect(page.getByText(/Save or undo your changes/)).toBeVisible();
@@ -4190,6 +4191,20 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   await expect(page.getByLabel("Duel subject")).toHaveAccessibleDescription(
     "Casual · No rating change",
   );
+  await page.route("**/api/home", async (route) => {
+    const home = await (await route.fetch()).json();
+    await route.fulfill({
+      json: {
+        ...home,
+        subjectRatings: [
+          { deck: "Physics", rating: 1100, games: 12 },
+          { deck: "Calculus", rating: 1030, games: 5 },
+          { deck: "Statistics", rating: 990, games: 7 },
+          { deck: "Chemistry", rating: 1030, games: 23 },
+        ],
+      },
+    });
+  });
   await page.reload();
   await expect(chip.locator("i")).toHaveAttribute("data-avatar", "Rocket");
   await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
@@ -4197,6 +4212,16 @@ test("profile saves a preferred subject and avatar without adding a setup step",
     320,
   );
   await chip.click();
+  await dialog.getByText("Subject ratings (4)").click();
+  const sortRatings = dialog.getByLabel("Sort subject ratings");
+  const topSubject = dialog.locator(".subjectStat").first();
+  await expect(topSubject).toContainText("Physics");
+  await sortRatings.selectOption("Lowest Elo");
+  await expect(topSubject).toContainText("Statistics");
+  await sortRatings.selectOption("Most played");
+  await expect(topSubject).toContainText("Chemistry");
+  await sortRatings.selectOption("Subject A–Z");
+  await expect(topSubject).toContainText("Calculus");
   await dialog.getByLabel("Quick play subject").selectOption("Chemistry");
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
