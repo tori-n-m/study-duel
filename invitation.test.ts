@@ -51,12 +51,18 @@ it.each([
   "**Game code:** 001234",
   "Game code: **001234**",
   "Game code – ٠٠١٢٣٤",
+  "Game code — `٠٠١٢٣٤`",
+  "Game PIN: `001 234`.",
+  "Game code:`001-234`",
 ])("recognizes chat invitation %s and rejects mismatched links", (text) => {
   expect(parseInvitation(text).code).toBe("001234");
   expect(parseInvitation(text + " /join?pin=999999").conflict).toBe(true);
 });
 it.each([
   "Game PIN 0012345",
+  "Game code: 001 234 5",
+  "Game code: `0012345`",
+  "Game code: 001234 999999",
   "game code 001234ABC",
   "PIN 001234",
   "Friend code 001234",

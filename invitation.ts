@@ -18,7 +18,7 @@ function normalizeDigits(raw: string) {
         return String((point - start) % 10);
       })
       .replace(/[\u00a0\u2007\u202f]/g, " ")
-      .replace(/[\u2010-\u2013]/g, "-")
+      .replace(/[\u2010-\u2014]/g, "-")
   );
 }
 
@@ -76,11 +76,15 @@ export function linkInvitation(search: string) {
 }
 
 export function parseInvitation(raw: string) {
-  const text = normalizeDigits(raw);
+  // Chat clients may preserve inline code marks when copying a PIN.
+  const text = normalizeDigits(raw).replace(
+    /(^|[\s:：#])`(\d{3}[ -]?\d{3})`(?=$|[\s.,!?)])/g,
+    "$1$2",
+  );
   const codes = new Set(
     Array.from(
       text.matchAll(
-        /\bgame[ \t]+(?:code|pin)\b\*{0,2}\s*(?:is\b\s*)?(?:[:：#-]\s*)?(?:\*{1,2}\s*)?(\d{3}[ -]?\d{3})(?![\w-])/gi,
+        /\bgame[ \t]+(?:code|pin)\b\*{0,2}\s*(?:is\b\s*)?(?:[:：#-]\s*)?(?:\*{1,2}\s*)?(\d{3}[ -]?\d{3})(?![\w-]|[ \t]+\d)/gi,
       ),
       (match) => match[1].replace(/[ -]/g, ""),
     ),
