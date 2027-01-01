@@ -353,20 +353,27 @@ export function Library<T extends Deck>({
               aria-describedby="deckSearchKeys"
               onKeyDown={(e) => {
                 if (
-                  e.key !== "Enter" ||
+                  !["Enter", "ArrowDown", "ArrowUp"].includes(e.key) ||
+                  e.altKey ||
+                  e.ctrlKey ||
+                  e.metaKey ||
+                  e.shiftKey ||
                   e.nativeEvent.isComposing ||
                   e.repeat ||
                   e.defaultPrevented
                 )
                   return;
                 e.preventDefault();
-                const target =
-                  library.current?.querySelector<HTMLButtonElement>(
+                const targets =
+                  library.current?.querySelectorAll<HTMLButtonElement>(
                     list.length
                       ? ".shelf button.tile"
                       : ".libraryMatches button",
                   );
-                target?.focus();
+                if (targets?.length)
+                  targets[
+                    e.key === "ArrowUp" && list.length ? targets.length - 1 : 0
+                  ].focus();
               }}
               value={query}
               onChange={(e) => Q(e.target.value)}
@@ -374,9 +381,10 @@ export function Library<T extends Deck>({
           </label>
         </div>
         <span id="deckSearchKeys" className="sr-only">
-          Press Enter to focus the first result or filter action. Press Escape
-          there to return to search. Use arrow keys to move between decks or
-          Home and End to jump to the first and last.
+          Press Enter or Down for the first result or filter action, or Up for
+          the last result. Press Escape there to return to search. Use arrow
+          keys to move between decks or Home and End to jump to the first and
+          last.
         </span>
         <div className="filters">
           {[

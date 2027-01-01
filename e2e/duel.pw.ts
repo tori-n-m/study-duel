@@ -1483,6 +1483,12 @@ test("mobile course filters and distinct popularity", async ({
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("link", { name: "Browse all" }).click();
   await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(tiles.last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ArrowDown");
+  await expect(tiles.first()).toBeFocused();
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Enter");
   await page.keyboard.press("ArrowDown");
   await expect(tiles.nth(3)).toBeFocused();
