@@ -1464,6 +1464,36 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
 });
 
+test("temporary favorites merge with saved changes from another tab", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator('#library [data-deck="Physics"]').click();
+  await page.evaluate(() => {
+    const save = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "studyDuel.favoriteSubjects") {
+        Storage.prototype.setItem = save;
+        throw new DOMException("Storage unavailable", "QuotaExceededError");
+      }
+      save.call(this, key, value);
+    };
+  });
+  await page.getByRole("button", { name: "Favorite on this browser" }).click();
+  await expect(page.getByText(/Favorites are temporary/)).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto("/");
+  await other.locator('#library [data-deck="Biology"]').click();
+  await other.getByRole("button", { name: "Favorite on this browser" }).click();
+  await page.getByRole("button", { name: "Deck library" }).click();
+  await page.locator('#library [data-deck="Chemistry"]').click();
+  await page.getByRole("button", { name: "Favorite on this browser" }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await expect(page.locator("#library .tile")).toHaveCount(3);
+  await other.close();
+});
+
 test("mobile course filters and distinct popularity", async ({
   page,
   request,
