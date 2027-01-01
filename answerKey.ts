@@ -1,4 +1,6 @@
 import type { KeyboardEvent } from "react";
+export const answerHelp =
+  "Choose with A–D or 1–4, or use Up and Down and press Enter.";
 export function answerKey(event: KeyboardEvent, count: number) {
   if (
     event.defaultPrevented ||

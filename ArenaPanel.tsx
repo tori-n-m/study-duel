@@ -9,7 +9,7 @@ import {
 import { answerText, pairFeedback } from "./pairFeedback";
 import { ResultDownload } from "./ResultDownload";
 
-import { answerKey } from "./answerKey";
+import { answerHelp, answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { InvitePhones, InviteCopy } from "./InvitePhones";
 import { Review, type ReviewItem } from "./Review";
@@ -1101,7 +1101,7 @@ export function Arena({
                           )}
                           {accepting && (
                             <span id="liveKeys" className="liveKeys">
-                              Choose with A–D or 1–4
+                              {answerHelp}
                             </span>
                           )}
                           {room.choices?.map((c, i) => (

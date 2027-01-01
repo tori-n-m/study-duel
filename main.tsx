@@ -7,7 +7,7 @@ import { duelRatingReason } from "./roundSummary";
 import { useFavorites } from "./useFavorites";
 import { quickSubject } from "./quickSubject";
 import { answerText, pairFeedback } from "./pairFeedback";
-import { answerKey } from "./answerKey";
+import { answerHelp, answerKey } from "./answerKey";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
 import { Retry, Review, type ReviewItem } from "./Review";
@@ -800,7 +800,10 @@ function DeckSample({ cards }: { cards: Card[] }) {
         }}
       >
         <small id="sampleKeys">
-          Practice only · No score saved · Choose with A–D or 1–4
+          Practice only · No score saved
+          {pick === undefined && (
+            <span className="liveKeys"> · {answerHelp}</span>
+          )}
         </small>
         <h3
           aria-describedby="sampleKeys"
@@ -2136,7 +2139,7 @@ function App() {
                 </h2>
                 {accepting && (
                   <span id="answerKeys" className="liveKeys">
-                    Choose with A–D or 1–4
+                    {answerHelp}
                   </span>
                 )}
                 {previousPick !== undefined && (

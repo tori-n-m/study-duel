@@ -1,5 +1,5 @@
 import { answerText, pairFeedback } from "./pairFeedback";
-import { answerKey } from "./answerKey";
+import { answerHelp, answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 import { Flashcards, Retry, type ReviewItem } from "./Review";
 type State = {
@@ -291,7 +291,9 @@ export function Challenge({
             )}
             {round.prompt}
           </h3>
-          <small id="challengeKeys">Choose with A–D or 1–4</small>
+          <small className="liveKeys" id="challengeKeys">
+            {answerHelp}
+          </small>
           {round.choices.map((c, i) => (
             <button
               key={i}

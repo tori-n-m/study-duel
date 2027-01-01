@@ -4047,11 +4047,19 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(subject).toHaveValue("Physics");
   await daily.click();
   const panel = page.getByRole("region", { name: "Answer practice" });
+  await expect(panel.getByRole("heading")).toHaveAccessibleDescription(
+    /press Enter/,
+  );
   for (let i = 1; i <= 7; i++) {
     await expect(panel.getByRole("heading")).toContainText(
       "Practice " + i + " of 7",
     );
-    await panel.locator(".choice").first().click();
+    if (i === 1) {
+      await panel.getByRole("heading").press("ArrowDown");
+      await expect(panel.locator(".choice").first()).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(panel.locator("#practiceKeys")).toHaveCount(0);
+    } else await panel.locator(".choice").first().click();
     await panel
       .getByText(i === 7 ? "Finish practice" : "Next practice question")
       .click();

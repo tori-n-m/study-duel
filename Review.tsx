@@ -5,7 +5,7 @@ import {
 } from "./roundSummary";
 import { Bookmark } from "lucide-react";
 import { answerText, pairFeedback } from "./pairFeedback";
-import { answerKey } from "./answerKey";
+import { answerHelp, answerKey } from "./answerKey";
 import { useState, useRef, useEffect } from "react";
 export type ReviewItem = {
   subject?: string;
@@ -464,12 +464,21 @@ export function Retry({
       </div>
       {card ? (
         <>
-          <h3 tabIndex={-1} key={index} ref={focusQuestion}>
+          <h3
+            tabIndex={-1}
+            key={index}
+            ref={focusQuestion}
+            aria-describedby={pick === undefined ? "practiceKeys" : undefined}
+          >
             Practice {index + 1} of {batch.length} ·{" "}
             {card.subject && card.subject + " · "}
             {card.prompt}
           </h3>
-          {pick === undefined && <small>Choose with A–D or 1–4</small>}
+          {pick === undefined && (
+            <small id="practiceKeys" className="liveKeys">
+              {answerHelp}
+            </small>
+          )}
           {card.choices.map((choice, i) => (
             <button
               key={choice}
