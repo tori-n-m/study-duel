@@ -883,9 +883,24 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await page.getByText("Save deck").click();
   await page.getByText("Shared glossary").click();
   await page.getByText("Community publishing").click();
+  await expect(page.getByText("Submit for review")).toBeVisible();
+  const publishing: string[] = [];
+  await page.route(
+    "**/api/community",
+    async (route) => {
+      const { action } = route.request().postDataJSON();
+      publishing.push(action);
+      if (action === "status") return route.continue();
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 4 },
+  );
   await page.getByText("Submit for review").click();
   await expect(page.getByText("Awaiting review")).toBeVisible();
   await page.getByText("Withdraw listing").click();
+  await expect(page.getByText("Listing checked · Not listed")).toBeVisible();
+  expect(publishing).toEqual(["submit", "status", "withdraw", "status"]);
   await expect(page.getByText("Submit for review")).toBeVisible();
   await page.getByText("Share a copy").click();
   let writes = 0;

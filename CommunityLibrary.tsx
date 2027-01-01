@@ -25,6 +25,7 @@ export function Community({
   const [next, more] = useState<number>();
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
+  const [recovered, markRecovered] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDetailsElement>(null);
   const [retry, setRetry] = useState<{ text: string; before?: number }>();
@@ -51,6 +52,7 @@ export function Community({
     if (busy) return;
     lock(true);
     warn("");
+    markRecovered(false);
     try {
       const response = await request({
         action,
@@ -59,6 +61,17 @@ export function Community({
         deck,
         revision: listing?.revision,
         version: source.version,
+      }).catch(async (error) => {
+        if (
+          !deck ||
+          (action !== "submit" && action !== "withdraw") ||
+          !(error instanceof TypeError || error?.name === "TimeoutError")
+        )
+          throw error;
+        // A dropped reply may hide a completed change. Only read the current listing.
+        const current = await request({ action: "status", deck });
+        markRecovered(true);
+        return current;
       });
       remember({ title: response.title, version: response.version });
       set(response.listing);
@@ -165,6 +178,8 @@ export function Community({
             removes this listing. Saved copies remain independent.
           </p>
           <div role="status">
+            {recovered &&
+              (listing ? "Listing checked · " : "Listing checked · Not listed")}
             {listing &&
               {
                 pending: "Awaiting review",
