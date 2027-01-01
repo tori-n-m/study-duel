@@ -595,6 +595,14 @@ function Flashcards({
     { queue: ReviewItem[]; difficult: number[] }[]
   >([]);
   const previous = history.at(-1);
+  function undoCard() {
+    if (!previous) return;
+    setQueue(previous.queue);
+    flag(previous.difficult);
+    remember((past) => past.slice(0, -1));
+    reveal(true);
+    advance(turn + 1);
+  }
   const [quiz, beginQuiz] = useState<ReviewItem[]>();
   const flagged = items.filter((item) => difficult.includes(item.number));
   const check = flagged.length ? flagged : items;
@@ -621,6 +629,19 @@ function Flashcards({
       className="retryPanel flashStudy"
       aria-label="Flashcards"
       onKeyDown={(e) => {
+        if (
+          previous &&
+          !e.defaultPrevented &&
+          !e.nativeEvent.isComposing &&
+          !e.altKey &&
+          !e.shiftKey &&
+          e.ctrlKey !== e.metaKey &&
+          e.key.toLowerCase() === "z"
+        ) {
+          e.preventDefault();
+          if (!e.repeat) undoCard();
+          return;
+        }
         if (
           !card ||
           e.defaultPrevented ||
@@ -735,13 +756,9 @@ function Flashcards({
         <button onClick={close}>Back to results</button>
         {previous && (
           <button
-            onClick={() => {
-              setQueue(previous.queue);
-              flag(previous.difficult);
-              remember((past) => past.slice(0, -1));
-              reveal(true);
-              advance(turn + 1);
-            }}
+            onClick={undoCard}
+            aria-keyshortcuts="Control+Z Meta+Z"
+            title="Undo last card (Ctrl+Z or ⌘Z)"
           >
             Undo last card ({history.length})
           </button>

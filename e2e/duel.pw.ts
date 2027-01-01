@@ -643,11 +643,18 @@ test("imports glossary text, edits a question and practices without rating chang
     await panel.getByText("Got it", { exact: true }).click();
   }
   await expect(panel.getByText("All 7 cards learned")).toBeFocused();
-  await panel.getByText("Undo last card").click();
+  await expect(panel.getByText("Undo last card")).toHaveAttribute(
+    "aria-keyshortcuts",
+    "Control+Z Meta+Z",
+  );
+  await page.keyboard.press("Control+Shift+z");
+  await expect(panel.getByText("All 7 cards learned")).toBeFocused();
+  await page.keyboard.press("Control+z");
   await expect(panel.locator("h3")).toHaveText(first);
   await expect(panel.locator(".cardAnswer")).toBeFocused();
   await expect(panel.getByRole("progressbar")).toHaveAttribute("value", "6");
-  await panel.getByText("Undo last card (7)").click();
+  await expect(panel.getByText("Undo last card (7)")).toBeVisible();
+  await page.keyboard.press("Meta+z");
   await expect(panel.getByRole("progressbar")).toHaveAttribute("value", "5");
   await expect(panel.locator(".cardAnswer")).toBeFocused();
   await panel.getByText("Got it").click();
