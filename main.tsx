@@ -915,6 +915,11 @@ function PlayerName() {
 }
 function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
   const [visible, reveal] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const [short, setShort] = useState(false);
+  function checkCaps(event: React.KeyboardEvent<HTMLInputElement>) {
+    setCaps(event.getModifierState("CapsLock"));
+  }
   useEffect(() => {
     reveal(false);
   }, [signup, busy]);
@@ -941,6 +946,17 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
           autoCorrect="off"
           spellCheck={false}
           minLength={8}
+          onKeyDown={checkCaps}
+          onKeyUp={checkCaps}
+          onBlur={() => setCaps(false)}
+          onChange={(e) =>
+            setShort(
+              e.currentTarget.value.length > 0 &&
+                e.currentTarget.value.length < 8,
+            )
+          }
+          aria-describedby="passwordHint"
+          aria-invalid={signup && short ? true : undefined}
           placeholder="Password · 8+ characters"
           aria-label="Password"
           autoComplete={signup ? "new-password" : "current-password"}
@@ -957,6 +973,10 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
           <span className="sr-only"> password</span>
         </button>
       </div>
+      <small id="passwordHint" role="status" className="block">
+        {caps && "Caps Lock is on. "}
+        {signup && short && "Use at least 8 characters."}
+      </small>
     </>
   );
 }

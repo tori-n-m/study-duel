@@ -4560,7 +4560,22 @@ test("beginners can back out of account setup without losing deck choices or sta
   await playerName.fill("ab_");
   await expect(playerName).toHaveAttribute("aria-invalid", "false");
   const password = page.getByLabel("Password", { exact: true });
+  await password.fill("short");
+  await expect(password).toHaveAccessibleDescription(
+    "Use at least 8 characters.",
+  );
+  await password.evaluate((field) =>
+    field.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, modifierCapsLock: true }),
+    ),
+  );
+  await expect(password).toHaveAccessibleDescription(/Caps Lock is on/);
+  await password.blur();
+  await expect(password).toHaveAccessibleDescription(
+    "Use at least 8 characters.",
+  );
   await password.fill("synthetic-only");
+  await expect(password).not.toHaveAttribute("aria-invalid", "true");
   await page.getByRole("button", { name: "Show password" }).click();
   await expect(password).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Hide password" }).click();
