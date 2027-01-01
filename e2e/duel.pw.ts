@@ -4251,6 +4251,14 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
     if (request.url().endsWith("/api/challenge"))
       actions.push(request.postDataJSON().action);
   });
+  await heading.press("ArrowDown");
+  await expect(challenge.locator(".choice").first()).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(challenge.locator(".choice").last()).toBeFocused();
+  await challenge.getByText("Back to play").press("a");
+  await expect(heading).toHaveText("Question 1 of 7");
+  expect(actions).toEqual([]);
+  await heading.focus();
   await page.keyboard.press("a");
   await expect(heading).toHaveText("Question 2 of 7");
   expect(actions).toEqual(["answer", "view"]);
