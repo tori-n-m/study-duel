@@ -398,6 +398,7 @@ function practiceCards(items: ReviewItem[]) {
 export function Retry({
   items,
   close,
+  backToCards,
   daily = false,
   openSubject,
   challenge,
@@ -405,6 +406,7 @@ export function Retry({
   items: ReviewItem[];
   close: () => void;
   daily?: boolean;
+  backToCards?: () => void;
   openSubject?: (subject: string) => void;
   challenge?: () => void;
 }) {
@@ -630,6 +632,11 @@ export function Retry({
             Daily challenge · Friends leaderboard
           </button>
         )}
+      {backToCards && (
+        <button className="block min-h-11" onClick={backToCards}>
+          Back to flashcards
+        </button>
+      )}
       <button className="min-h-11" onClick={close}>
         {daily ? "Back to play" : "Back to results"}
       </button>
@@ -668,7 +675,14 @@ function Flashcards({
   const [quiz, beginQuiz] = useState<ReviewItem[]>();
   const flagged = items.filter((item) => difficult.includes(item.number));
   const check = flagged.length ? flagged : items;
-  if (quiz) return <Retry items={quiz} close={close} />;
+  if (quiz)
+    return (
+      <Retry
+        items={quiz}
+        close={close}
+        backToCards={() => beginQuiz(undefined)}
+      />
+    );
   const card = queue[0];
   // Some prompts refer directly to the choices and cannot stand alone.
   const needsChoices =

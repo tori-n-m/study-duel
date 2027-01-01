@@ -674,6 +674,11 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(recall.locator("h3")).toHaveText("Practice 1 of 1 · " + first);
   await recall.locator(".choice").first().click();
   await recall.getByText("Finish practice").click();
+  await recall.getByText("Back to flashcards").click();
+  await expect(panel.getByText("All 7 cards learned")).toBeFocused();
+  await expect(panel.getByText("Quiz repeated cards (1)")).toBeVisible();
+  await panel.getByText("Quiz all studied cards (7)").click();
+  await expect(recall.locator("h3")).toContainText("Practice 1 of 7");
   await recall.getByText("Back to results").click();
   await expect(launch).toBeFocused();
   const h = await (await page.request.post("/api/home", { data: {} })).json();
