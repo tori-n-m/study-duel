@@ -1354,6 +1354,9 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   ).toHaveCount(0);
   await expect(page.getByText("Showing 1 of 2 recent rounds")).toBeVisible();
   const roundDeck = page.getByLabel("Filter recent rounds by deck");
+  await expect(
+    roundDeck.locator('option[value="Our solar system"]'),
+  ).toHaveText("Our solar system (0)");
   await roundDeck.selectOption("Our solar system");
   await filters.click();
   await expect(filters).toContainText(
@@ -1370,6 +1373,11 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     "Filter recent rounds by difficulty",
   );
   await difficultyPicker.selectOption("Hard");
+  await expect(types.getByRole("button")).toHaveText([
+    "All rounds (1)",
+    "Ranked duels (1)",
+    "Practice (0)",
+  ]);
   await expect(page.getByText("Showing 1 of 2 recent rounds")).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Untimed practice.*Resume/ }),

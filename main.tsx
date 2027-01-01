@@ -948,7 +948,6 @@ function App() {
   const singleRound = unfinished.length === 1 ? unfinished[0] : undefined;
   const [roundType, chooseRoundType] = useState("All rounds");
   const recent = home?.matches ?? [];
-  const roundFilter = useHistorySubject(recent, "Filter recent rounds by deck");
   const roundLevels = ["Mixed", "Easy", "Medium", "Hard"].filter((level) =>
     recent.some((m) => m.level === level),
   );
@@ -966,21 +965,29 @@ function App() {
   }
   const mixedRounds =
     recent.some((m) => m.ranked) && recent.some((m) => !m.ranked);
+  const pool = unfinishedOnly && unfinished.length ? unfinished : recent;
+  const byType = (type: string) => (m: (typeof recent)[number]) =>
+    !mixedRounds ||
+    type === "All rounds" ||
+    Boolean(m.ranked) === (type === "Ranked duels");
+  const inType = pool.filter(byType(roundType));
+  const atLevel = pool.filter((m) => !activeLevel || m.level === activeLevel);
+  const roundFilter = useHistorySubject(
+    recent,
+    "Filter recent rounds by deck",
+    atLevel.filter(byType(roundType)),
+  );
+  const inDeck = (m: (typeof recent)[number]) =>
+    !roundFilter.subject || m.title === roundFilter.subject;
+  const difficultyOptions = inType.filter(inDeck);
   const activeFilters = [
     unfinishedOnly && unfinished.length > 0 && "Unfinished",
     mixedRounds && roundType !== "All rounds" && roundType,
     roundFilter.subject,
     activeLevel,
   ].filter(Boolean);
-  const visibleRounds = (
-    unfinishedOnly && unfinished.length ? unfinished : recent
-  ).filter(
-    (m) =>
-      (!activeLevel || m.level === activeLevel) &&
-      (!roundFilter.subject || m.title === roundFilter.subject) &&
-      (!mixedRounds ||
-        roundType === "All rounds" ||
-        Boolean(m.ranked) === (roundType === "Ranked duels")),
+  const visibleRounds = difficultyOptions.filter(
+    (m) => !activeLevel || m.level === activeLevel,
   );
   const pending = useRef(false);
   const afterLogin = useRef("home");
@@ -2624,7 +2631,12 @@ function App() {
                               aria-pressed={roundType === type}
                               onClick={() => chooseRoundType(type)}
                             >
-                              {type}
+                              {type} (
+                              {
+                                atLevel.filter(inDeck).filter(byType(type))
+                                  .length
+                              }
+                              )
                             </button>
                           ),
                         )}
@@ -2649,9 +2661,18 @@ function App() {
                         value={activeLevel}
                         onChange={(e) => setRecentLevel(e.target.value)}
                       >
-                        <option value="">All difficulties</option>
+                        <option value="">
+                          All difficulties ({difficultyOptions.length})
+                        </option>
                         {roundLevels.map((level) => (
-                          <option key={level}>{level}</option>
+                          <option key={level} value={level}>
+                            {level} (
+                            {
+                              difficultyOptions.filter((m) => m.level === level)
+                                .length
+                            }
+                            )
+                          </option>
                         ))}
                       </select>
                     )}
