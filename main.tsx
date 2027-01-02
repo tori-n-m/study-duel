@@ -915,6 +915,23 @@ function PlayerName({ signup }: { signup: boolean }) {
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="next"
+        onKeyDown={(e) => {
+          if (
+            e.key !== "Enter" ||
+            e.nativeEvent.isComposing ||
+            e.nativeEvent.keyCode === 229
+          )
+            return;
+          const password = e.currentTarget.form?.elements.namedItem("password");
+          if (
+            password instanceof HTMLInputElement &&
+            !password.value &&
+            e.currentTarget.validity.valid
+          ) {
+            e.preventDefault();
+            password.focus();
+          }
+        }}
         onChange={(e) => {
           const value = e.currentTarget.value;
           suggest(/[^A-Za-z0-9_]/.test(value) ? nameSuggestion(value, 20) : "");
@@ -990,6 +1007,7 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
         <input
           className="min-w-0"
           id="playerPassword"
+          enterKeyHint="go"
           required
           maxLength={128}
           name="password"
@@ -1008,7 +1026,7 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
             )
           }
           aria-describedby="passwordHint"
-          aria-invalid={signup && short ? true : undefined}
+          aria-invalid={short || undefined}
           placeholder="Password · 8+ characters"
           aria-label="Password"
           autoComplete={signup ? "new-password" : "current-password"}
@@ -1027,7 +1045,7 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
       </div>
       <small id="passwordHint" role="status" className="block">
         {caps && "Caps Lock is on. "}
-        {signup && short && "Use at least 8 characters."}
+        {short && "Use at least 8 characters."}
       </small>
     </>
   );
