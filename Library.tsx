@@ -384,7 +384,19 @@ export function Library<T extends Deck>({
             <Flame />
             {trending ? "Popular decks" : "Featured decks"}
           </h2>
-          <div className="shelf" onKeyDown={navigateShelf}>
+          <div
+            className="shelf"
+            onKeyDown={(e) => {
+              if (
+                e.key === "Escape" &&
+                !e.nativeEvent.isComposing &&
+                !e.defaultPrevented
+              ) {
+                e.preventDefault();
+                search.current?.focus();
+              } else navigateShelf(e);
+            }}
+          >
             {picks.map((d) => (
               <Tile
                 key={d.id}
@@ -428,6 +440,17 @@ export function Library<T extends Deck>({
               aria-describedby="deckSearchKeys"
               onKeyDown={(e) => {
                 if (
+                  e.key === "Escape" &&
+                  !e.nativeEvent.isComposing &&
+                  !e.defaultPrevented
+                ) {
+                  e.preventDefault();
+                  if (e.repeat) return;
+                  if (query) Q("");
+                  else document.getElementById("dailyStart")?.focus();
+                  return;
+                }
+                if (
                   !["Enter", "ArrowDown", "ArrowUp"].includes(e.key) ||
                   e.altKey ||
                   e.ctrlKey ||
@@ -459,7 +482,8 @@ export function Library<T extends Deck>({
           Press Enter or Down for the first result or filter action, or Up for
           the last result. Press Escape there to return to search. Use arrow
           keys to move between decks or Home and End to jump to the first and
-          last.
+          last. In search, Escape clears the text. With empty search, Escape
+          returns to Quick play.
         </span>
         <div className="filters">
           {[

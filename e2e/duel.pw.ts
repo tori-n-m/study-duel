@@ -1585,6 +1585,17 @@ test("mobile course filters and distinct popularity", async ({
   await expect(featuredTiles.nth(1)).toBeFocused();
   await page.keyboard.press("End");
   await expect(featuredTiles.last()).toBeFocused();
+  await page.keyboard.press("Escape");
+  const deckSearch = page.getByRole("searchbox");
+  await expect(deckSearch).toBeFocused();
+  await deckSearch.fill("Physics");
+  await deckSearch.press("Escape");
+  await expect(deckSearch).toHaveValue("");
+  await expect(deckSearch).toBeFocused();
+  await deckSearch.press("Escape");
+  await expect(
+    page.getByRole("button", { name: /Daily warm-up/ }),
+  ).toBeFocused();
   await page.getByRole("button", { name: "Math", exact: true }).click();
   await expect(page.locator("#library .tile")).toHaveCount(3);
   const tiles = page.locator("#library .tile");
