@@ -114,6 +114,16 @@ export function Challenge({
           );
         showReview(false);
         filter(false);
+      } else if (choice === undefined && progress?.items && result.items) {
+        const before = progress.standings?.find((r) => r.name === name);
+        const current = result.standings?.find((r) => r.name === name);
+        tell(
+          !current
+            ? "Standings refreshed."
+            : before && before.place !== current.place
+              ? `Your rank changed from #${before.place} to #${current.place}.`
+              : `Standings refreshed. You’re #${current.place} today.`,
+        );
       } else if (
         choice === undefined &&
         progress &&

@@ -4621,6 +4621,11 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await expect(challenge.getByText(/Day 1 complete/)).toBeVisible();
   await expect(challenge.locator("time")).toHaveAttribute("datetime", reset);
   await expect(challenge.getByText(/Friends appear when/)).toBeVisible();
+  await challenge.getByRole("button", { name: "Refresh standings" }).click();
+  await expect(challenge.getByRole("status")).toHaveText(
+    "Standings refreshed. You’re #1 today.",
+  );
+  await expect(heading).toBeFocused();
   await challenge.getByText("Review answers").click();
   await expect(challenge.locator("details strong")).toHaveCount(7);
   await expect(challenge.locator("details strong").first()).toContainText(
