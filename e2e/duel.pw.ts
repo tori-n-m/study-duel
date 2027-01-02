@@ -4892,6 +4892,19 @@ test("beginners can back out of account setup without losing deck choices or sta
   await expect(page.getByPlaceholder("Player name")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(create).toBeFocused();
+  const personal = page.getByRole("button", { name: "My decks", exact: true });
+  await personal.click();
+  await page.getByLabel("Sort decks").selectOption("Subject A–Z");
+  const createPersonal = page.getByRole("button", {
+    name: "Create a deck",
+    exact: true,
+  });
+  await createPersonal.click();
+  await page.getByText("Back to play").click();
+  await expect(createPersonal).toBeFocused();
+  await expect(personal).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("Sort decks")).toHaveValue("Subject A–Z");
+  await page.getByText("Clear filters", { exact: true }).click();
   await page.locator("#library").getByText("Our solar system").click();
   const hard = page.getByRole("button", { name: /^Hard/ });
   await hard.click();

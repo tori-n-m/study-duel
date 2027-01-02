@@ -230,7 +230,7 @@ export function Library<T extends Deck>({
   favorites: string[];
   position?: LibraryPosition;
   choose: (d: T, position: LibraryPosition) => void;
-  create: () => void;
+  create: (origin: LibraryPosition, fromPersonal: boolean) => void;
   play: React.ReactNode;
 }) {
   const [sort, setSort] = useState(position?.sort ?? "Default order");
@@ -248,7 +248,7 @@ export function Library<T extends Deck>({
   const search = useRef<HTMLInputElement>(null);
   const library = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!position) return;
+    if (!position?.id) return;
     const tiles = Array.from(
       document.querySelectorAll<HTMLButtonElement>("button.tile[data-deck]"),
     );
@@ -263,6 +263,9 @@ export function Library<T extends Deck>({
   }, [position]);
   function open(d: T, featured = false) {
     choose(d, { query, group, id: d.id, featured, sort });
+  }
+  function newDeck(fromPersonal: boolean) {
+    create({ query, group, sort, id: "", featured: false }, fromPersonal);
   }
   function navigateShelf(e: React.KeyboardEvent<HTMLDivElement>) {
     if (
@@ -357,7 +360,7 @@ export function Library<T extends Deck>({
               <i>Play to win.</i>
             </h1>
             <p>Practice solo, duel a friend or join a live Knockout.</p>
-            <button className="primary" onClick={create}>
+            <button className="primary" onClick={() => newDeck(false)}>
               <Plus size={19} />
               New deck
             </button>
@@ -539,7 +542,11 @@ export function Library<T extends Deck>({
                   : "all " + matching.length + " matches"}
               </button>
             )}
-            {emptyPersonal && <button onClick={create}>Create a deck</button>}
+            {emptyPersonal && (
+              <button id="createPersonalDeck" onClick={() => newDeck(true)}>
+                Create a deck
+              </button>
+            )}
             <button
               onClick={() => {
                 G("All");

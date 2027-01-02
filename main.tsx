@@ -2843,8 +2843,11 @@ function App() {
                 rememberPosition(origin);
                 D(deck);
               }}
-              create={() => {
-                loginOrigin.current = ".hero .primary";
+              create={(origin, fromPersonal) => {
+                rememberPosition(origin);
+                loginOrigin.current = fromPersonal
+                  ? "#createPersonalDeck"
+                  : ".hero .primary";
                 afterLogin.current = "create";
                 P(user ? "create" : "login");
               }}
