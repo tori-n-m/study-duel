@@ -902,6 +902,7 @@ function PlayerName({ signup }: { signup: boolean }) {
   const [hint, setHint] = useState("");
   const [suggestion, suggest] = useState("");
   const field = useRef<HTMLInputElement>(null);
+  const nameFix = useRef<HTMLButtonElement>(null);
   return (
     <>
       <label htmlFor="playerName">Player name</label>
@@ -928,6 +929,11 @@ function PlayerName({ signup }: { signup: boolean }) {
             e.nativeEvent.keyCode === 229
           )
             return;
+          if (nameFix.current) {
+            e.preventDefault();
+            nameFix.current.focus();
+            return;
+          }
           const password = e.currentTarget.form?.elements.namedItem("password");
           if (
             password instanceof HTMLInputElement &&
@@ -963,6 +969,7 @@ function PlayerName({ signup }: { signup: boolean }) {
       </div>
       {signup && suggestion.length >= 3 && (
         <button
+          ref={nameFix}
           type="button"
           className="block min-h-11 underline"
           onClick={() => {
@@ -971,6 +978,7 @@ function PlayerName({ signup }: { signup: boolean }) {
             suggest("");
             setHint("");
             field.current.focus();
+            field.current.select();
           }}
         >
           Use {suggestion}

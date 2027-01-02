@@ -5174,11 +5174,17 @@ test("beginners can back out of account setup without losing deck choices or sta
   await playerName.fill("a b");
   await expect(playerName).toHaveAccessibleDescription(/Spaces/);
   await playerName.fill(" Sky Blüé! ");
-  await page.getByRole("button", { name: "Use Sky_Blue", exact: true }).click();
+  await playerName.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Use Sky_Blue", exact: true }),
+  ).toBeFocused();
+  await expect(playerName).toHaveValue(" Sky Blüé! ");
+  await page.keyboard.press("Enter");
   await expect(playerName).toHaveValue("Sky_Blue");
   await expect(playerName).toBeFocused();
   await expect(playerName).toHaveAttribute("aria-invalid", "false");
-  await playerName.fill("ab");
+  await page.keyboard.type("ab");
+  await expect(playerName).toHaveValue("ab");
   await expect(playerName).toHaveAccessibleDescription(
     "Add one more character.",
   );
