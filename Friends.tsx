@@ -791,6 +791,7 @@ export function Friends({
         {open && classes && (
           <Classes
             {...classes}
+            player={expectedName}
             ref={transferClass}
             onFriendCode={
               data && !busy

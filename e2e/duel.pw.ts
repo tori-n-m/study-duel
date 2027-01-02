@@ -4887,7 +4887,14 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await refreshClasses.click();
   await expect(page.getByText("Classmates (2)")).toBeVisible();
   await student.getByText("Classmates (2)").click();
+  const physicsGroup = student.getByRole("group", {
+    name: "Physics organized by classowner",
+  });
+  await expect(physicsGroup.getByText("classstudent (you)")).toBeVisible();
   const leave = student.getByRole("button", { name: "Leave class" });
+  await expect(leave).toHaveAccessibleDescription(
+    "Physics organized by classowner",
+  );
   let confirmation = "";
   student.once("dialog", async (dialog) => {
     confirmation = dialog.message();

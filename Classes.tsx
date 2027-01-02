@@ -72,6 +72,7 @@ function ClassCode({
   );
 }
 export function Classes({
+  player,
   personal,
   subjects,
   request,
@@ -79,6 +80,7 @@ export function Classes({
   onFriendCode,
   ref,
 }: ClassActions & {
+  player: string;
   ref?: Ref<(code: string) => boolean>;
   onFriendCode?: (code: string) => void;
 }) {
@@ -373,7 +375,12 @@ export function Classes({
           {error && <div role="alert">{error}</div>}
           <div role="status">{notice}</div>
           {groups?.map((g) => (
-            <div key={g.id} className="classGroup">
+            <div
+              key={g.id}
+              className="classGroup"
+              role="group"
+              aria-label={g.subject + " organized by " + g.owner}
+            >
               <strong>
                 {g.subject} · {g.owner}
               </strong>
@@ -457,7 +464,8 @@ export function Classes({
                 <summary>Classmates ({g.players.length})</summary>
                 {g.players.map((p) => (
                   <div key={p}>
-                    {p}{" "}
+                    {p}
+                    {p === player && " (you)"}{" "}
                     {p === g.owner
                       ? "· Organizer"
                       : g.code && (
@@ -500,6 +508,7 @@ export function Classes({
                 )}
                 <button
                   disabled={busy}
+                  aria-description={g.subject + " organized by " + g.owner}
                   onClick={() => {
                     if (
                       confirm(
