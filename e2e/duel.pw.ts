@@ -576,9 +576,18 @@ test("imports glossary text, edits a question and practices without rating chang
   await lastGroup.getByLabel("Choice 2", { exact: true }).fill("cafe\u0301 ");
   await page.getByText("Save deck").click();
   await expect(lastGroup.getByLabel("Choice 2", { exact: true })).toBeFocused();
-  await expect(page.locator("#deckIssue")).toHaveText(
+  await expect(page.locator("#deckIssue-7")).toHaveText(
     "Choice 2 duplicates choice 1.",
   );
+  await page.getByLabel("Explanation").first().fill("");
+  await expect(
+    jump.locator("option").filter({ hasText: "Needs attention" }),
+  ).toHaveCount(2);
+  await jump.selectOption("8");
+  await expect(lastGroup.getByLabel("Choice 2", { exact: true })).toBeFocused();
+  await page.getByText("2 questions need attention · Go to question 1").click();
+  await expect(page.getByLabel("Explanation").first()).toBeFocused();
+  await page.getByLabel("Explanation").first().fill("One means un.");
   await page.getByText("Remove", { exact: true }).first().click();
   const undo = page.getByRole("button", { name: "Undo removal" });
   await expect(undo).toBeFocused();

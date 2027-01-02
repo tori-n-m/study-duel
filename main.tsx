@@ -3054,7 +3054,8 @@ function App() {
     </>
   );
 }
-function firstDeckIssue(cards: Card[]) {
+function deckIssues(cards: Card[]) {
+  const issues = new Map<number, { i: number; j: number; message: string }>();
   const prompts = new Map<string, number>();
   for (const [i, card] of cards.entries()) {
     const choices = new Map<string, number>();
@@ -3085,9 +3086,23 @@ function firstDeckIssue(cards: Card[]) {
             ".";
         seen.set(key, j === 0 ? i + 1 : j);
       }
-      if (message) return { i, j, message };
+      if (message) {
+        issues.set(i, { i, j, message });
+        break;
+      }
     }
   }
+  return issues;
+}
+function focusDeckIssue({ i, j }: { i: number; j: number }) {
+  const group = document
+    .getElementById("edit-question-" + (i + 1))
+    ?.closest("fieldset");
+  const field = group?.querySelectorAll<HTMLElement>(
+    "textarea, input:not([type=radio])",
+  )[j];
+  field?.focus();
+  field?.scrollIntoView({ block: "center" });
 }
 function Create({
   hosted,
@@ -3132,10 +3147,11 @@ function Create({
     } else if (!editing && cards.length) previewHeading.current?.focus();
   }, [editingSource, !!cards.length]);
   const [validate, showIssues] = useState(false);
-  const issue = validate ? firstDeckIssue(cards) : undefined;
+  const issues = validate ? deckIssues(cards) : undefined;
+  const issue = issues?.values().next().value;
   function validation(i: number, j: number) {
-    if (issue?.i === i && issue.j === j)
-      return { "aria-invalid": true, "aria-describedby": "deckIssue" };
+    if (issues?.get(i)?.j === j)
+      return { "aria-invalid": true, "aria-describedby": "deckIssue-" + i };
   }
   const undo = removed && (
     <div className="my-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-violet-50 p-3">
@@ -3317,6 +3333,11 @@ function Create({
             aria-label="Jump to a question or deck actions"
             value=""
             onChange={(e) => {
+              const problem = issues?.get(Number(e.target.value) - 1);
+              if (problem) {
+                focusDeckIssue(problem);
+                return;
+              }
               const target = document.getElementById(
                 "edit-question-" + e.target.value,
               );
@@ -3330,7 +3351,7 @@ function Create({
             <option value="actions">Deck actions · Add or save</option>
             {cards.map((card, index) => (
               <option key={index} value={index + 1}>
-                {index + 1}.{" "}
+                {index + 1}. {issues?.has(index) && "Needs attention · "}
                 {card.prompt.trim().slice(0, 60) || "Untitled question"}
               </option>
             ))}
@@ -3340,13 +3361,13 @@ function Create({
               {removed?.index === i && undo}
               <fieldset>
                 <legend className="font-bold">Question {i + 1}</legend>
-                {issue?.i === i && (
+                {issues?.has(i) && (
                   <p
-                    id="deckIssue"
+                    id={"deckIssue-" + i}
                     className="font-bold text-red-800"
-                    role="alert"
+                    role={issue?.i === i ? "alert" : undefined}
                   >
-                    {issue.message}
+                    {issues.get(i)?.message}
                   </p>
                 )}
                 <textarea
@@ -3412,6 +3433,17 @@ function Create({
           >
             Deck actions
           </h3>
+          {issue && issues && (
+            <button
+              type="button"
+              className="block min-h-11 underline"
+              onClick={() => focusDeckIssue(issue)}
+            >
+              {issues.size}{" "}
+              {issues.size === 1 ? "question needs" : "questions need"}{" "}
+              attention · Go to question {issue.i + 1}
+            </button>
+          )}
           <button
             disabled={busy || cards.length >= 50}
             onClick={() => {
@@ -3477,16 +3509,9 @@ function Create({
             onClick={() =>
               run(async () => {
                 showIssues(true);
-                const invalid = firstDeckIssue(cards);
+                const invalid = deckIssues(cards).values().next().value;
                 if (invalid) {
-                  const group = document
-                    .getElementById("edit-question-" + (invalid.i + 1))
-                    ?.closest("fieldset");
-                  const field = group?.querySelectorAll<HTMLElement>(
-                    "textarea, input:not([type=radio])",
-                  )[invalid.j];
-                  field?.focus();
-                  field?.scrollIntoView({ block: "center" });
+                  focusDeckIssue(invalid);
                   return;
                 }
                 const result = await api(editing ? "update" : "save", {
