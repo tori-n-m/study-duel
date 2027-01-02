@@ -1431,6 +1431,9 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   await filters.click();
   await expect(page.getByLabel("Unfinished only (2)")).toBeChecked();
   await expect(
+    page.getByRole("status", { name: "Recent accuracy" }),
+  ).toHaveCount(0);
+  await expect(
     page.getByRole("button", {
       name: /Ranked duel · Hard.*Resume feedback · 1\/7/,
     }),
@@ -5043,6 +5046,19 @@ test("practice again starts seven more questions at the same difficulty without 
   const next = await round(page, "Hard");
   expect(next.some((prompt) => previous.includes(prompt))).toBe(false);
   await expect(page.getByText("Practice complete")).toBeVisible();
+  await page.goto("/");
+  const recent = (
+    await (await page.request.post("/api/home", { data: {} })).json()
+  ).matches;
+  const score = recent[0].score + recent[1].score;
+  await expect(
+    page.getByRole("status", { name: "Recent accuracy" }),
+  ).toHaveText(
+    Math.round((100 * score) / 14) +
+      "% accuracy · " +
+      score +
+      " of 14 correct across 2 completed rounds",
+  );
   expect(
     (await (await page.request.post("/api/home", { data: {} })).json()).user
       .games,

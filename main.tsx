@@ -1139,6 +1139,12 @@ function App() {
   const visibleRounds = difficultyOptions.filter(
     (m) => !activeLevel || m.level === activeLevel,
   );
+  const completedRounds = visibleRounds.filter((round) => round.progress === 7);
+  const correctAnswers = completedRounds.reduce(
+    (sum, round) => sum + round.score,
+    0,
+  );
+  const totalQuestions = completedRounds.length * 7;
   const pending = useRef(false);
   const afterLogin = useRef("home");
   const loginOrigin = useRef("#signIn");
@@ -2968,6 +2974,18 @@ function App() {
                       : roundFilter.subject || activeLevel
                         ? "No rounds match these filters."
                         : "No unfinished rounds here."}
+                  </small>
+                )}
+                {totalQuestions > 0 && (
+                  <small
+                    className="block py-2"
+                    role="status"
+                    aria-label="Recent accuracy"
+                  >
+                    {Math.round((100 * correctAnswers) / totalQuestions)}%
+                    accuracy · {correctAnswers} of {totalQuestions} correct
+                    across {completedRounds.length} completed{" "}
+                    {completedRounds.length === 1 ? "round" : "rounds"}
                   </small>
                 )}
                 {!visibleRounds.length && (
