@@ -1591,6 +1591,17 @@ function App() {
     awaitProfile("");
     if (latest.user?.name !== name)
       throw Error("Your session changed. Sign in again.");
+    // An existing lobby takes priority. Don't reopen a stale confirmation
+    // when that lobby ends or a different tab leaves it.
+    if (quick && latest.room) {
+      recoveredRoom.current = latest.room.code;
+      confirmQuick(undefined);
+      setQuickChoice({
+        id: quick.deck.id,
+        player: name,
+        preferred: latest.preferences?.subject,
+      });
+    }
     if (selected && !quick && afterLogin.current === "home")
       resumeControl.current = loginOrigin.current;
     H(latest);
