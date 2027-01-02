@@ -3381,19 +3381,26 @@ function Create({
                   }}
                 />
                 {c.choices.map((v, j) => (
-                  <label className="flex gap-3" key={j}>
-                    <input
-                      aria-label={"Mark choice " + (j + 1) + " correct"}
-                      type="radio"
-                      name={"q" + i}
-                      checked={c.answer === j}
-                      onChange={() => {
-                        c.answer = j;
-                        K([...cards]);
-                      }}
-                    />
+                  <div className="flex gap-2" key={j}>
+                    <label className="flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center">
+                      <input
+                        aria-label={"Mark choice " + (j + 1) + " correct"}
+                        aria-description={v.trim() || "Empty choice"}
+                        type="radio"
+                        name={"q" + i}
+                        checked={c.answer === j}
+                        onChange={() => {
+                          c.answer = j;
+                          K([...cards]);
+                        }}
+                      />
+                    </label>
                     <input
                       {...validation(i, j + 1)}
+                      className="min-w-0"
+                      aria-description={
+                        c.answer === j ? "Correct answer" : undefined
+                      }
                       aria-label={"Choice " + (j + 1)}
                       value={v}
                       onChange={(e) => {
@@ -3401,7 +3408,7 @@ function Create({
                         K([...cards]);
                       }}
                     />
-                  </label>
+                  </div>
                 ))}
                 <textarea
                   {...validation(i, 5)}

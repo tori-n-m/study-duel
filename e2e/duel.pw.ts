@@ -573,6 +573,19 @@ test("imports glossary text, edits a question and practices without rating chang
   await lastPrompt.fill("New question");
   const lastGroup = page.locator("fieldset").last();
   await lastGroup.getByLabel("Choice 1", { exact: true }).fill("Café");
+  await expect(
+    lastGroup.getByRole("radio", { name: "Mark choice 1 correct" }),
+  ).toHaveAccessibleDescription("Café");
+  const secondAnswer = lastGroup.getByRole("radio", {
+    name: "Mark choice 2 correct",
+  });
+  await secondAnswer.click();
+  await lastGroup.getByLabel("Choice 2", { exact: true }).fill("Tea");
+  await expect(
+    lastGroup.getByLabel("Choice 2", { exact: true }),
+  ).toHaveAccessibleDescription("Correct answer");
+  await lastGroup.getByLabel("Choice 1", { exact: true }).click();
+  await expect(secondAnswer).toBeChecked();
   await lastGroup.getByLabel("Choice 2", { exact: true }).fill("cafe\u0301 ");
   await page.getByText("Save deck").click();
   await expect(lastGroup.getByLabel("Choice 2", { exact: true })).toBeFocused();
