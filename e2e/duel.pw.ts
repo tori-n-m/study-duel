@@ -4771,12 +4771,21 @@ test("private classes open a shared subject from Friends on mobile", async ({
   const manual = page.getByLabel("Physics class code to copy");
   await expect(manual).toBeFocused();
   await expect(manual).toHaveValue(code);
+  await manual.press("ArrowRight");
+  await page.getByRole("button", { name: "Copy Physics class code" }).click();
+  await expect(manual).toBeFocused();
+  await expect(manual).toHaveJSProperty("selectionStart", 0);
+  await expect(manual).toHaveJSProperty("selectionEnd", code.length);
   const entry = page.getByLabel("Class code", { exact: true });
   await entry.fill("001234");
   await expect(entry).toHaveAccessibleDescription(/game code/);
   await expect(page.getByRole("button", { name: "Check code" })).toBeDisabled();
   await entry.fill("Study Duel friend code: ００１２３‑ABCDF");
   await expect(entry).toHaveAccessibleDescription(/Friend codes/);
+  await entry.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Use as friend code", exact: true }),
+  ).toBeFocused();
   await page
     .getByRole("button", { name: "Use as friend code", exact: true })
     .click();

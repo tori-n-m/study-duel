@@ -34,6 +34,7 @@ function ClassCode({
 }) {
   const [message, tell] = useState("");
   const [manual, select] = useState(false);
+  const manualInput = useRef<HTMLInputElement>(null);
   return (
     <div>
       Class code <b className="select-all">{code}</b>
@@ -48,6 +49,8 @@ function ClassCode({
             tell("Class code copied.");
           } catch {
             select(true);
+            manualInput.current?.focus();
+            manualInput.current?.select();
             tell("Select and copy the class code below.");
           }
         }}
@@ -57,6 +60,7 @@ function ClassCode({
       <div role="status">{message}</div>
       {manual && (
         <input
+          ref={manualInput}
           aria-label={subject + " class code to copy"}
           readOnly
           autoFocus
@@ -83,6 +87,7 @@ export function Classes({
   const [preview, inspect] = useState<Preview>();
   const valid = /^[A-F0-9]{12}$/.test(code);
   const possibleFriend = /^[A-F0-9]{10}$/.test(code);
+  const transferFriend = useRef<HTMLButtonElement>(null);
   const hint = /^\d{6}$/.test(code)
     ? "That looks like a game code. Classes use 12 characters."
     : possibleFriend
@@ -254,6 +259,17 @@ export function Classes({
             <input
               ref={entry}
               aria-label="Class code"
+              enterKeyHint={possibleFriend && onFriendCode ? "next" : "go"}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.nativeEvent.isComposing &&
+                  transferFriend.current
+                ) {
+                  e.preventDefault();
+                  transferFriend.current.focus();
+                }
+              }}
               placeholder="Class code"
               aria-describedby="classHint"
               autoComplete="off"
@@ -315,6 +331,7 @@ export function Classes({
           </div>
           {possibleFriend && onFriendCode && (
             <button
+              ref={transferFriend}
               type="button"
               disabled={busy}
               onClick={() => {
