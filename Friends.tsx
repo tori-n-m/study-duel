@@ -63,6 +63,7 @@ export function Friends({
   const canRequest = !busy && target.length === 10 && !invalidCode && !ownCode;
   const [query, search] = useState("");
   const searchBox = useRef<HTMLInputElement>(null);
+  const transferButton = useRef<HTMLButtonElement>(null);
   const dismissIndex = useRef<number | null>(null);
   useEffect(() => {
     const index = dismissIndex.current;
@@ -418,11 +419,14 @@ export function Friends({
                 disabled={busy}
                 autoComplete="off"
                 spellCheck={false}
-                enterKeyHint="send"
+                enterKeyHint={
+                  looksLikePin || looksLikeClassCode(target) ? "next" : "send"
+                }
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     if (canRequest) void run("request", target);
+                    else transferButton.current?.focus();
                   }
                 }}
                 onPaste={(e) => {
@@ -478,6 +482,7 @@ export function Friends({
             </small>
             {classes && looksLikeClassCode(target) && (
               <button
+                ref={transferButton}
                 type="button"
                 className="localLink min-h-11"
                 disabled={busy}
@@ -494,6 +499,7 @@ export function Friends({
             )}
             {looksLikePin && onGameCode && !inLobby && (
               <button
+                ref={transferButton}
                 type="button"
                 className="localLink min-h-11"
                 disabled={busy}

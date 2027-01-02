@@ -4040,7 +4040,11 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     "Study Duel · Biology\n/join?pin=001234\nGame code: 001234",
   );
   await expect(transferred).toHaveValue("001234");
-  await page.getByRole("button", { name: "Use as game code" }).click();
+  await transferred.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Use as game code" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
   await expect(page.getByLabel("Game code")).toHaveValue("001234");
   await expect(page.getByLabel("Game code")).toBeFocused();
   await expect(transferred).toBeHidden();
@@ -4831,6 +4835,10 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await student.locator(".compactFriends > summary").click();
   const friendField = student.getByLabel("Friend code", { exact: true });
   await friendField.fill("Class code: " + code);
+  await friendField.press("Enter");
+  await expect(
+    student.getByRole("button", { name: "Use as class code" }),
+  ).toBeFocused();
   await student.getByRole("button", { name: "Use as class code" }).click();
   await expect(friendField).toHaveValue("");
   const preview = () =>
