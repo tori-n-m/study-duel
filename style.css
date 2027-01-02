@@ -2635,6 +2635,16 @@ section button:focus-visible {
   outline: 3px solid #6039d6;
   outline-offset: 2px;
 }
+@media (width < 640px) {
+  .roundRecap .recapKeys {
+    display: none;
+  }
+}
+@media (width >= 640px) {
+  .roundRecap .recapFirstMiss {
+    display: none;
+  }
+}
 .recapDetail {
   margin-top: 12px;
   border-radius: 10px;

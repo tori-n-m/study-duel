@@ -1126,10 +1126,24 @@ function RoundRecap({
             </button>
           </div>
         ) : (
-          <small>
-            Select a question to see its explanation. Use ← and → to move, B to
-            bookmark and M to jump to the next miss.
-          </small>
+          <>
+            <small>
+              Select a question to see its explanation.{" "}
+              <span className="recapKeys">
+                Use ← and → to move and B to bookmark.
+                {nextMiss && " Press M for the next miss."}
+              </span>
+            </small>
+            {nextMiss && (
+              <button
+                type="button"
+                className="studyCards mt-2 recapFirstMiss"
+                onClick={() => openQuestion(items.indexOf(nextMiss))}
+              >
+                Review first miss · Q{nextMiss.number}
+              </button>
+            )}
+          </>
         )}
       </div>
     </section>

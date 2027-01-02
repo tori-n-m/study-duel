@@ -859,9 +859,14 @@ test("imports glossary text, edits a question and practices without rating chang
     { times: 1 },
   );
   await page.reload();
-  await page
-    .getByRole("button", { name: /Review question 1 · Timed out/ })
-    .click();
+  const originalSize = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.getByText(/Use ← and → to move/)).toBeHidden();
+  await page.getByRole("button", { name: "Review first miss · Q1" }).click();
+  await expect(
+    page.getByRole("button", { name: /Review question 1 · Timed out/ }),
+  ).toBeFocused();
+  await page.setViewportSize(originalSize);
   await page.getByRole("button", { name: "Next missed question · Q2" }).click();
   await expect(
     page.getByRole("button", { name: /Review question 2 · Missed/ }),
@@ -4570,17 +4575,23 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
       await expect(heading).toHaveText("Question 2 of 7");
       await expect(heading).toBeFocused();
       // A background progress read must not consume the simulated lost write.
-      let dropped = false;
-      await page.route("**/api/challenge", (route) => {
-        if (!dropped && route.request().postDataJSON().action === "answer") {
-          dropped = true;
-          return route.abort();
-        }
-        return route.fallback();
+      await page.evaluate(() => {
+        const original = window.fetch;
+        window.fetch = (url, options) => {
+          if (
+            String(url).endsWith("/api/challenge") &&
+            JSON.parse(String(options?.body)).action === "answer"
+          ) {
+            window.fetch = original;
+            return Promise.reject(new TypeError("Offline"));
+          }
+          return original(url, options);
+        };
       });
+      const beforeDrop = actions.length;
       await page.keyboard.press("1");
       await expect(challenge.getByText(/Choose again/)).toBeVisible();
-      expect(dropped).toBe(true);
+      expect(actions.slice(beforeDrop)).toEqual(["view"]);
       await expect(heading).toHaveText("Question 2 of 7");
       await expect(heading).toBeFocused();
       await page.route("**/api/challenge", (route) => route.abort(), {
