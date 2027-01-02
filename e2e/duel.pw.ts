@@ -2334,10 +2334,15 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   });
   await phone.goto(url);
   await expect(phone.getByRole("alert")).toContainText("Try again in a minute");
+  await phone.getByLabel("Game code").fill("001234");
+  await phone.getByLabel("Game code").press("Enter");
+  await expect(phone.getByText("Retry profile")).toBeFocused();
+  expect(profileReads).toBe(1);
   await phone.getByLabel("Game code").fill("001");
   await phone.evaluate(() => window.dispatchEvent(new Event("online")));
   await phone.getByText("Retry profile").click();
   await expect(phone.getByLabel("Nickname")).toBeVisible();
+  await expect(phone.getByLabel("Game code")).toBeFocused();
   expect(profileReads).toBe(2);
   await expect(phone.getByLabel("Game code")).toHaveValue("001");
   await phone.unroute("**/api/phone");

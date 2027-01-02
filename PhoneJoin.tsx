@@ -118,6 +118,8 @@ export function PhoneJoin() {
   const accountJoin = useRef<HTMLButtonElement>(null);
   const accountResume = useRef<HTMLAnchorElement>(null);
   const previewControl = useRef<HTMLButtonElement>(null);
+  const retryProfile = useRef<HTMLButtonElement>(null);
+  const restoringProfile = useRef(false);
   const restorePreviewFocus = useRef(false);
   const joinControl = useRef<HTMLButtonElement>(null);
   const [revision, refreshPreview] = useState(0);
@@ -377,6 +379,13 @@ export function PhoneJoin() {
     !accountRoom &&
     preview.occupancy >= preview.capacity &&
     !resumeByCode;
+  useEffect(() => {
+    if (!restoringProfile.current || profileState === "loading") return;
+    restoringProfile.current = false;
+    if (document.activeElement !== document.body || random || player) return;
+    if (profileState === "failed") retryProfile.current?.focus();
+    else pinInput.current?.focus();
+  }, [profileState, random, player]);
   useEffect(() => {
     if (!restorePreviewFocus.current) return;
     restorePreviewFocus.current = false;
@@ -903,6 +912,7 @@ export function PhoneJoin() {
                 const next =
                   accountResume.current ??
                   accountJoin.current ??
+                  retryProfile.current ??
                   previewControl.current ??
                   (nicknameField && !nicknameField.validity.valid
                     ? nicknameField
@@ -1138,9 +1148,11 @@ export function PhoneJoin() {
                 profileFailures <= 3 &&
                 "Retrying automatically…"}
               <button
+                ref={retryProfile}
                 type="button"
                 className="underline"
                 onClick={() => {
+                  restoringProfile.current = true;
                   countFailures(0);
                   profileStatus("loading");
                 }}
