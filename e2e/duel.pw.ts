@@ -2474,6 +2474,13 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await pasteCode(url);
   await expect(input).toHaveValue("");
   await expect(phone.getByRole("alert")).toContainText("six-digit");
+  await pasteCode("００１");
+  await expect(input).toHaveAccessibleDescription("3 digits left");
+  await pasteCode("٢٣٤");
+  await expect(input).toHaveValue("001234");
+  await input.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 4));
+  await pasteCode("98");
+  await expect(input).toHaveValue("009834");
   await input.fill("1234567");
   await expect(input).toHaveValue("");
   await pasteCode("Friend code: A12345B678");

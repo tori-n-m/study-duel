@@ -939,7 +939,28 @@ export function PhoneJoin() {
               placeholder="6 digits"
               onPaste={(e) => {
                 e.preventDefault();
-                updateCode(e.clipboardData.getData("text"), true);
+                const raw = e.clipboardData.getData("text");
+                const part = raw.trim();
+                const { selectionStart, selectionEnd } = e.currentTarget;
+                // A short digit fragment edits the selection. Full invitations
+                // always replace the field and keep conflict checks intact.
+                if (
+                  /^\p{Decimal_Number}{1,5}$/u.test(part) &&
+                  selectionStart !== null &&
+                  selectionEnd !== null &&
+                  pin.length -
+                    (selectionEnd - selectionStart) +
+                    [...part].length <=
+                    6
+                ) {
+                  updateCode(
+                    pin.slice(0, selectionStart) +
+                      part +
+                      pin.slice(selectionEnd),
+                  );
+                  return;
+                }
+                updateCode(raw, true);
               }}
               onChange={(e) => updateCode(e.target.value)}
             />
