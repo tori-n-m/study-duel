@@ -902,6 +902,7 @@ function PlayerName({ signup }: { signup: boolean }) {
       <label htmlFor="playerName">Player name</label>
       <input
         id="playerName"
+        autoFocus={!match && !roomCode}
         ref={field}
         required
         name="name"
@@ -1003,7 +1004,16 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
   return (
     <>
       <label htmlFor="playerPassword">Password</label>
-      <div className="flex items-center gap-2">
+      <div
+        className="flex items-center gap-2"
+        onKeyDown={(e) => {
+          if (visible && e.key === "Escape" && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.stopPropagation();
+            reveal(false);
+          }
+        }}
+      >
         <input
           className="min-w-0"
           id="playerPassword"
@@ -1604,6 +1614,20 @@ function App() {
   ) : (
     <form
       className="playerForm"
+      onKeyDown={(e) => {
+        if (
+          e.key !== "Escape" ||
+          e.repeat ||
+          e.defaultPrevented ||
+          e.nativeEvent.isComposing ||
+          busy ||
+          match ||
+          roomCode
+        )
+          return;
+        e.preventDefault();
+        cancelLogin();
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         const body = Object.fromEntries(new FormData(e.currentTarget));

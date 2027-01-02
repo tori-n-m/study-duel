@@ -4790,7 +4790,8 @@ test("beginners can back out of account setup without losing deck choices or sta
   await page.goto("/");
   const create = page.getByText("New deck", { exact: true });
   await create.click();
-  await page.getByText("Back to play").click();
+  await expect(page.getByPlaceholder("Player name")).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect(create).toBeFocused();
   await page.locator("#library").getByText("Our solar system").click();
   const hard = page.getByRole("button", { name: /^Hard/ });
@@ -4867,6 +4868,10 @@ test("beginners can back out of account setup without losing deck choices or sta
   await expect(password).not.toHaveAttribute("aria-invalid", "true");
   await page.getByRole("button", { name: "Show password" }).click();
   await expect(password).toHaveAttribute("type", "text");
+  await password.press("Escape");
+  await expect(password).toHaveAttribute("type", "password");
+  await expect(password).toBeFocused();
+  await page.getByRole("button", { name: "Show password" }).click();
   await page.getByRole("button", { name: "Hide password" }).click();
   await expect(password).toHaveAttribute("type", "password");
   for (const event of ["blur", "pagehide"]) {
