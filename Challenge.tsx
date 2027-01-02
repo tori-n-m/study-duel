@@ -303,6 +303,21 @@ export function Challenge({
         </>
       ) : (
         <>
+          <div
+            className="answerProgress"
+            role="progressbar"
+            aria-label="Daily answers saved"
+            aria-valuenow={round.index}
+            aria-valuemin={0}
+            aria-valuemax={7}
+            aria-valuetext={round.index + " of 7 saved"}
+          >
+            <div aria-hidden="true">
+              {Array.from({ length: 7 }, (_, i) => (
+                <i key={i} data-filled={i < round.index} />
+              ))}
+            </div>
+          </div>
           <h3 id="challengePrompt">
             {round.subject && (
               <small className="block text-sm font-bold">{round.subject}</small>

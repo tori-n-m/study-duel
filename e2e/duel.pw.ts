@@ -4565,8 +4565,15 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await page.keyboard.press("a");
   await expect(heading).toHaveText("Question 2 of 7");
   expect(actions).toEqual(["answer", "view"]);
+  const savedAnswers = challenge.getByRole("progressbar", {
+    name: "Daily answers saved",
+  });
   for (let n = 2; n <= 7; n++) {
     await expect(challenge.getByText("Question " + n + " of 7")).toBeVisible();
+    await expect(savedAnswers).toHaveAttribute("aria-valuenow", String(n - 1));
+    await expect(savedAnswers.locator('[data-filled="true"]')).toHaveCount(
+      n - 1,
+    );
     await expect(heading).toBeFocused();
     if (n === 2) {
       await challenge.getByText("Back to play").click();
@@ -4592,6 +4599,10 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
       await page.keyboard.press("1");
       await expect(challenge.getByText(/Choose again/)).toBeVisible();
       expect(actions.slice(beforeDrop)).toEqual(["view"]);
+      await expect(savedAnswers).toHaveAttribute(
+        "aria-valuetext",
+        "1 of 7 saved",
+      );
       await expect(heading).toHaveText("Question 2 of 7");
       await expect(heading).toBeFocused();
       await page.route("**/api/challenge", (route) => route.abort(), {
