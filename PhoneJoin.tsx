@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { Division } from "./Division";
 import { nameSuggestion } from "./nameSuggestion";
 import { InviteTimer } from "./InviteTimer";
@@ -953,11 +954,15 @@ export function PhoneJoin() {
                     [...part].length <=
                     6
                 ) {
-                  updateCode(
-                    pin.slice(0, selectionStart) +
-                      part +
-                      pin.slice(selectionEnd),
+                  const caret = selectionStart + [...part].length;
+                  flushSync(() =>
+                    updateCode(
+                      pin.slice(0, selectionStart) +
+                        part +
+                        pin.slice(selectionEnd),
+                    ),
                   );
+                  e.currentTarget.setSelectionRange(caret, caret);
                   return;
                 }
                 updateCode(raw, true);
