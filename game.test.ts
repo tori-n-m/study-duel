@@ -1,5 +1,25 @@
 import { expect, it } from "vitest";
-import { elo, hit, glossary, shuffleChoices, selectRound } from "./game";
+import { deck, elo, hit, glossary, shuffleChoices, selectRound } from "./game";
+it("catches visually identical prompts, choices and glossary entries while preserving exponents", () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    prompt: "Question " + i,
+    choices: ["x²", "x2", "Café latte", "tea"],
+    answer: 0,
+    why: "Example",
+  }));
+  expect(deck.safeParse(rows).success).toBe(true);
+  expect(
+    deck.safeParse([...rows, { ...rows[0], prompt: "QUESTION   0" }]).success,
+  ).toBe(false);
+  rows[0].choices[3] = "Cafe\u0301\u00a0latte";
+  expect(deck.safeParse(rows).success).toBe(false);
+  expect(() =>
+    glossary(
+      rows.map((r) => r.prompt + ": " + r.prompt).join("\n") +
+        "\nNew: question    1",
+    ),
+  ).toThrow("Entry 8");
+});
 it("reduces K after 30 matches", () => {
   expect(elo(1000, 1000, 29, 1)).toBe(16);
   expect(elo(1000, 1000, 30, 0)).toBe(-8);

@@ -9,6 +9,7 @@ import { quickSubject } from "./quickSubject";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerHelp, answerKey } from "./answerKey";
 import { nameSuggestion } from "./nameSuggestion";
+import { deckTextKey } from "./deckText";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
 import { Retry, Review, type ReviewItem } from "./Review";
@@ -3073,7 +3074,7 @@ function firstDeckIssue(cards: Card[]) {
       else if (value.length > 600) message = field + " exceeds 600 characters.";
       else if (j < 5) {
         const seen = j === 0 ? prompts : choices;
-        const key = value.toLowerCase();
+        const key = deckTextKey(value);
         const other = seen.get(key);
         if (other !== undefined)
           message =

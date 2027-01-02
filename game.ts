@@ -1,4 +1,5 @@
 import { parse } from "csv-parse/sync";
+import { deckTextKey } from "./deckText";
 import { z } from "zod";
 import { randomInt } from "node:crypto";
 export { elo } from "./elo";
@@ -42,10 +43,8 @@ const schema = (max: number) =>
     .max(max)
     .refine(
       (a) =>
-        new Set(a.map((q) => q.prompt.toLowerCase())).size === a.length &&
-        a.every(
-          (q) => new Set(q.choices.map((c) => c.toLowerCase())).size === 4,
-        ),
+        new Set(a.map((q) => deckTextKey(q.prompt))).size === a.length &&
+        a.every((q) => new Set(q.choices.map(deckTextKey)).size === 4),
     );
 export const deck = schema(50),
   sharedSchema = schema(200);
@@ -102,10 +101,10 @@ export function glossary(text: string, format = "txt") {
       throw new ImportError(
         entry + " is too long. Shorten the term or definition.",
       );
-    if (terms.has(a.toLowerCase()) || definitions.has(b.toLowerCase()))
+    if (terms.has(deckTextKey(a)) || definitions.has(deckTextKey(b)))
       throw new ImportError(entry + " repeats a term or definition.");
-    terms.add(a.toLowerCase());
-    definitions.add(b.toLowerCase());
+    terms.add(deckTextKey(a));
+    definitions.add(deckTextKey(b));
     return [a, b];
   });
   return deck.parse(

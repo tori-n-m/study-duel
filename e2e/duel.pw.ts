@@ -566,14 +566,14 @@ test("imports glossary text, edits a question and practices without rating chang
   await expect(lastPrompt).toHaveAccessibleDescription(
     "Question text is required.",
   );
-  await lastPrompt.fill("  HOW DO YOU SAY ONE IN FRENCH? ");
+  await lastPrompt.fill("  HOW DO   YOU SAY ONE IN FRENCH? ");
   await expect(lastPrompt).toHaveAccessibleDescription(
     "Question text duplicates question 1.",
   );
   await lastPrompt.fill("New question");
   const lastGroup = page.locator("fieldset").last();
-  await lastGroup.getByLabel("Choice 1", { exact: true }).fill("Same");
-  await lastGroup.getByLabel("Choice 2", { exact: true }).fill("same ");
+  await lastGroup.getByLabel("Choice 1", { exact: true }).fill("Café");
+  await lastGroup.getByLabel("Choice 2", { exact: true }).fill("cafe\u0301 ");
   await page.getByText("Save deck").click();
   await expect(lastGroup.getByLabel("Choice 2", { exact: true })).toBeFocused();
   await expect(page.locator("#deckIssue")).toHaveText(
