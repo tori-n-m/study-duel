@@ -113,6 +113,12 @@ export function Classes({
   const prompt = useRef<HTMLDivElement>(null);
   const nextGroup = useRef<string | undefined>(undefined);
   const cards = useRef(new Map<string, HTMLButtonElement>());
+  const deckTargets = useRef(new Map<string, HTMLElement>());
+  const changedDeck = useRef<string | undefined>(undefined);
+  function deckTarget(id: string, node: HTMLElement | null) {
+    if (node) deckTargets.current.set(id, node);
+    else deckTargets.current.delete(id);
+  }
   const copyButtons = useRef(new Map<string, HTMLButtonElement>());
   const replaced = useRef<string | undefined>(undefined);
   const retryCode = useRef(false);
@@ -132,12 +138,17 @@ export function Classes({
       (document.activeElement === document.body ||
         document.activeElement === entry.current)
     ) {
-      if (replaced.current) copyButtons.current.get(replaced.current)?.focus();
+      if (changedDeck.current) {
+        const id = changedDeck.current;
+        (deckTargets.current.get(id) ?? cards.current.get(id))?.focus();
+      } else if (replaced.current)
+        copyButtons.current.get(replaced.current)?.focus();
       else if (retryCode.current) entry.current?.focus();
       else if (preview) prompt.current?.focus();
       else if (nextGroup.current) cards.current.get(nextGroup.current)?.focus();
     }
     nextGroup.current = undefined;
+    changedDeck.current = undefined;
     replaced.current = undefined;
     retryCode.current = false;
   }, [busy, open, preview, groups]);
@@ -223,6 +234,7 @@ export function Classes({
       }
       if (action === "pin" || action === "unpin") {
         const group = result.groups.find((g) => g.id === id);
+        changedDeck.current = group?.id;
         if (group)
           tell(
             group.pinned
@@ -409,6 +421,7 @@ export function Classes({
               </button>
               {g.pinned && (
                 <a
+                  ref={(node) => deckTarget(g.id, node)}
                   className="block py-3 underline font-bold"
                   href={"/?classDeck=1#deck/" + g.pinned.access}
                 >
@@ -440,6 +453,7 @@ export function Classes({
                       }}
                     >
                       <select
+                        ref={(node) => deckTarget(g.id, node)}
                         name="deck"
                         aria-label={"Deck for " + g.subject}
                         required

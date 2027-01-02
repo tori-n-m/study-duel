@@ -4760,6 +4760,7 @@ test("private classes open a shared subject from Friends on mobile", async ({
     .selectOption({ label: "Private physics" });
   await page.getByText("Pin deck", { exact: true }).click();
   const pinnedLink = page.getByRole("link", { name: /Preview class deck/ });
+  await expect(pinnedLink).toBeFocused();
   const access = (await pinnedLink.getAttribute("href"))!.split("/").pop();
   await page.evaluate(() =>
     Object.defineProperty(navigator, "clipboard", {
@@ -4942,6 +4943,7 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await page.getByText("Unpin deck").click();
   await expect(page.getByText(/Deck unpinned. Classmates/)).toBeVisible();
   await expect(pinnedLink).toHaveCount(0);
+  await expect(page.getByLabel("Deck for Physics")).toBeFocused();
   expect((await preview()).status()).toBe(400);
   expect(
     (
