@@ -31,6 +31,7 @@ export function PlayerProfile({
   const [open, display] = useState(false);
   const modal = useRef<HTMLDialogElement>(null);
   const current = preferences ?? { avatar: "Knight", subject: "" };
+  const defaultDeck = current.subject || automaticSubject;
   const [draft, set] = useState<Preferences>(current);
   const changed =
     draft.avatar !== current.avatar || draft.subject !== current.subject;
@@ -192,7 +193,31 @@ export function PlayerProfile({
                 built-in decks count here. Overall Elo still determines your
                 division.
               </p>
-              {changed && openSubject && !!ratings?.length && (
+              {ratings?.length === 0 && (
+                <>
+                  <p>
+                    Finish a competitive game to see your first subject rating.
+                    Casual games and practice leave Elo unchanged.
+                  </p>
+                  {openSubject &&
+                    defaultDeck &&
+                    subjects.includes(defaultDeck) &&
+                    !changed && (
+                      <button
+                        type="button"
+                        className="studyCards min-h-11"
+                        disabled={busy || saving}
+                        onClick={() => {
+                          modal.current?.close();
+                          openSubject(defaultDeck);
+                        }}
+                      >
+                        Open {defaultDeck} deck
+                      </button>
+                    )}
+                </>
+              )}
+              {changed && openSubject && (!!ratings?.length || defaultDeck) && (
                 <p>Save or undo your changes to open a subject deck.</p>
               )}
               {ranked.length > 1 && (

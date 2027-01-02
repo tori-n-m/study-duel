@@ -4387,10 +4387,15 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   await chip.click();
   const dialog = page.getByRole("dialog", { name: "profiletester1234567" });
   const subject = dialog.getByLabel("Quick play subject");
+  await dialog.getByText("Subject ratings", { exact: true }).click();
+  await expect(dialog.getByText(/Finish a competitive game/)).toBeVisible();
+  const starterDeck = dialog.getByRole("button", { name: "Open Biology deck" });
+  await expect(starterDeck).toBeVisible();
   await expect(subject).toHaveAccessibleDescription(
     /Current default · Biology/,
   );
   await dialog.getByRole("radio", { name: "Knight" }).press("ArrowRight");
+  await expect(starterDeck).toBeHidden();
   await expect(dialog.getByRole("radio", { name: "Rocket" })).toBeChecked();
   await dialog.getByLabel("Quick play subject").selectOption("Physics");
   await expect(subject).toHaveAccessibleDescription(
