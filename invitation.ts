@@ -103,12 +103,15 @@ export function parseInvitation(raw: string) {
   }
   // Forwarded invites sometimes have a separately pasted PIN on its own line.
   // Never silently prefer a link over a conflicting standalone PIN.
-  if (codes.size) {
-    for (const line of text.split(/\r?\n/)) {
-      const candidate = line.trim();
-      if (/^\d{3}[ -]?\d{3}$/.test(candidate))
-        codes.add(candidate.replace(/[ -]/g, ""));
-    }
+  if (/[\r\n\u2028\u2029]/.test(text)) {
+    const lines = text
+      .split(/[\r\n\u2028\u2029]+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const pins = lines.filter((line) => /^\d{3}[ -]?\d{3}$/.test(line));
+    // Without an invitation label, only accept a list made entirely of PINs.
+    if (codes.size || pins.length === lines.length)
+      for (const pin of pins) codes.add(pin.replace(/[ -]/g, ""));
   }
   const digits = text.replace(/[\s-]/g, "");
   return {

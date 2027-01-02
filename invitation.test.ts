@@ -20,6 +20,10 @@ it.each([
   });
 });
 it("checks forwarded links against codes on separate lines", () => {
+  expect(parseInvitation("001234\n\n００１-２３４").code).toBe("001234");
+  expect(parseInvitation("001234\r999999").conflict).toBe(true);
+  expect(parseInvitation("001234\u2028/join?pin=999999").conflict).toBe(true);
+  expect(parseInvitation("Friend code:\n001234").code).not.toMatch(/^\d{6}$/);
   expect(parseInvitation("**001234**\r\n/join?pin=999999").conflict).toBe(true);
   expect(parseInvitation("Game code: 001234\n٠٠١ ٢٣٤")).toMatchObject({
     code: "001234",
