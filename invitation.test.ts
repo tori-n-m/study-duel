@@ -34,10 +34,16 @@ it.each([
   "(/join?pin=%30%30%31%32%33%34)",
   "/join?pin=001 234",
   "/join?pin=001234&note=%26pin%3D999999",
+  "Join: `https://example.test/join?pin=001234`",
+  "**/join?pin=001234**",
 ])("reads pasted invitation values in %s", (raw) => {
   expect(parseInvitation(raw).code).toBe("001234");
 });
 it("rejects conflicting or malformed encoded pins alongside a valid code", () => {
+  expect(parseInvitation("`/join?pin=001234` Game code: 999999").conflict).toBe(
+    true,
+  );
+  expect(parseInvitation("`/join?pin=0012345`").code).toBe("");
   expect(parseInvitation("/join?pin=001%20234&pin=123456").conflict).toBe(true);
   expect(parseInvitation("Game code: 123456 /join?pin=123456%37").code).toBe(
     "",

@@ -76,11 +76,13 @@ export function linkInvitation(search: string) {
 }
 
 export function parseInvitation(raw: string) {
-  // Chat clients may preserve inline code marks when copying a PIN.
-  const text = normalizeDigits(raw).replace(
-    /(^|[\s:：#])`(\d{3}[ -]?\d{3})`(?=$|[\s.,!?)])/g,
-    "$1$2",
-  );
+  // Chat clients can preserve Markdown around a copied join link or PIN.
+  const text = normalizeDigits(raw)
+    .replace(
+      /(^|[\s(])(`|\*\*)((?:https?:\/\/[^\s/]+)?\/join\?[^\s`*]+)\2(?=$|[\s.,!?)])/gi,
+      "$1$3",
+    )
+    .replace(/(^|[\s:：#])`(\d{3}[ -]?\d{3})`(?=$|[\s.,!?)])/g, "$1$2");
   const codes = new Set(
     Array.from(
       text.matchAll(
