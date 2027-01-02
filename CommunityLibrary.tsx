@@ -23,6 +23,7 @@ export function Community({
   const [query, search] = useState("");
   const [applied, filter] = useState("");
   const [next, more] = useState<number>();
+  const [expandedResults, setExpandedResults] = useState(false);
   const [busy, lock] = useState(false);
   const [error, warn] = useState("");
   const [recovered, markRecovered] = useState(false);
@@ -83,6 +84,7 @@ export function Community({
       set(response.listing);
       setRetry(undefined);
       if (before) added.current = entries?.length ?? 0;
+      setExpandedResults(before !== undefined);
       list(
         before
           ? [...(entries ?? []), ...(response.decks ?? [])]
@@ -275,6 +277,18 @@ export function Community({
               onClick={() => load("browse", applied, next)}
             >
               Show more decks
+            </button>
+          )}
+          {expandedResults && (
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => {
+                input.current?.focus({ preventScroll: true });
+                input.current?.scrollIntoView({ block: "center" });
+              }}
+            >
+              Back to deck search
             </button>
           )}
         </>

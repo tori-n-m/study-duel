@@ -4985,6 +4985,14 @@ test("community search keeps results through a failed page and focuses the first
   await search.fill("cells");
   await page.getByText("Retry loading decks").click();
   await expect(page.getByRole("link", { name: /Cells two/ })).toBeFocused();
+  const backToSearch = page.getByRole("button", {
+    name: "Back to deck search",
+  });
+  await backToSearch.click();
+  await expect(search).toBeFocused();
+  await expect(search).toBeInViewport();
+  await expect(search).toHaveValue("cells");
+  await search.press("ArrowUp");
   await page.keyboard.press("Escape");
   await expect(search).toBeFocused();
   const firstDeck = page.getByRole("link", { name: /Cells one/ });
@@ -5010,6 +5018,7 @@ test("community search keeps results through a failed page and focuses the first
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("");
   await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
+  await expect(backToSearch).toBeHidden();
   await search.press("Escape");
   await expect(search).toBeHidden();
   await expect(summary).toBeFocused();
