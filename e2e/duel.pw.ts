@@ -4264,7 +4264,15 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(more).toBeFocused();
   await expect(
     page.getByRole("button", { name: "Find a rival" }),
-  ).toHaveAccessibleDescription(/casual Physics duel.*Sign in first/);
+  ).toHaveAccessibleDescription(
+    /casual Physics duel.*7 mixed-difficulty questions.*Sign in first/,
+  );
+  await expect(page.getByText(/Live duel · 7 questions/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Play a friend", exact: true }),
+  ).toHaveAccessibleDescription(
+    /Host a casual Physics duel.*7 mixed-difficulty questions/,
+  );
   await page.getByRole("button", { name: "Find a rival" }).click();
   await page.getByText("Back to play").click();
   await expect(
