@@ -556,6 +556,9 @@ test("imports glossary text, edits a question and practices without rating chang
     page.getByRole("heading", { name: "Deck actions" }),
   ).toBeFocused();
   await expect(page.getByText("Save deck")).toBeInViewport();
+  await page.getByRole("button", { name: "Back to question list" }).click();
+  await expect(jump).toBeFocused();
+  await expect(jump).toBeInViewport();
   await page.getByLabel("Deck title").fill("Numbers in French");
   await page.getByText("Add question").click();
   await expect(page.locator("fieldset")).toHaveCount(8);

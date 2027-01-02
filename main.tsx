@@ -3329,6 +3329,7 @@ function Create({
             seven.
           </p>
           <select
+            id="deck-question-picker"
             className="w-full min-h-11 truncate rounded-lg border p-2"
             aria-label="Jump to a question or deck actions"
             value=""
@@ -3440,6 +3441,17 @@ function Create({
           >
             Deck actions
           </h3>
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={() => {
+              const picker = document.getElementById("deck-question-picker");
+              picker?.focus({ preventScroll: true });
+              picker?.scrollIntoView({ block: "center" });
+            }}
+          >
+            Back to question list
+          </button>
           {issue && issues && (
             <button
               type="button"
