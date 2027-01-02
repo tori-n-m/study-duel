@@ -1063,6 +1063,7 @@ test("owner can share a deck copy and invalidate the link without affecting copi
   await register(guest, "reader123");
   await guest.getByText("Try a sample before saving").click();
   const sample = guest.getByRole("region", { name: "Deck sample" });
+  let sampleCorrect = 0;
   for (let i = 1; i <= 3; i++) {
     await expect(sample.getByRole("heading")).toContainText(
       "Sample " + i + " of 3",
@@ -1073,10 +1074,18 @@ test("owner can share a deck copy and invalidate the link without affecting copi
     );
     if (i === 1) await guest.keyboard.press("a");
     else if (i === 2) await guest.keyboard.press("1");
-    else await sample.locator(".choice").first().click();
+    else await sample.getByText("Show sample answer").click();
     await expect(sample.getByRole("status")).toContainText("Correct");
+    sampleCorrect += await sample
+      .locator(".choice.right[aria-pressed=true]")
+      .count();
+    if (i === 3)
+      await expect(sample.getByRole("status")).toContainText(
+        "Sample complete · " + sampleCorrect + " of 3 correct · 1 revealed",
+      );
     await sample.getByText(i === 3 ? "Retry sample" : "Next sample").click();
   }
+  await expect(sample.getByRole("status")).toBeEmpty();
   await expect(sample.getByRole("heading")).toBeFocused();
   await expect(sample.getByRole("heading")).toContainText("Sample 1 of 3");
   await guest.keyboard.press("Escape");

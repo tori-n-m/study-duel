@@ -762,7 +762,9 @@ function ChallengeLink() {
 }
 function DeckSample({ cards }: { cards: Card[] }) {
   const [index, move] = useState(0);
-  const [picks, answer] = useState<number[]>([]);
+  const [picks, answer] = useState<(number | null)[]>([]);
+  const correct = picks.filter((pick, i) => pick === cards[i].answer).length;
+  const revealed = picks.filter((pick) => pick === null).length;
   const heading = useRef<HTMLHeadingElement>(null);
   const card = cards[index];
   const pick = picks[index];
@@ -828,7 +830,9 @@ function DeckSample({ cards }: { cards: Card[] }) {
                     : "")
             }
             disabled={pick !== undefined}
-            aria-keyshortcuts={"ABCD"[i] + " " + (i + 1)}
+            aria-keyshortcuts={
+              pick === undefined ? "ABCD"[i] + " " + (i + 1) : undefined
+            }
             aria-pressed={pick === i}
             onClick={() => answer([...picks, i])}
           >
@@ -836,7 +840,16 @@ function DeckSample({ cards }: { cards: Card[] }) {
             {choice}
           </button>
         ))}
-        <div role="status">
+        {pick === undefined && (
+          <button
+            type="button"
+            className="min-h-11 underline"
+            onClick={() => answer([...picks, null])}
+          >
+            Show sample answer
+          </button>
+        )}
+        <div role="status" aria-atomic="true">
           {pick !== undefined && (
             <p>
               <strong>
@@ -848,10 +861,16 @@ function DeckSample({ cards }: { cards: Card[] }) {
               {pairFeedback(
                 card.prompt,
                 card.choices[card.answer],
-                card.choices[pick],
+                pick === null ? null : card.choices[pick],
               )}{" "}
               {card.why}
             </p>
+          )}
+          {picks.length === cards.length && (
+            <strong className="block">
+              Sample complete · {correct} of {cards.length} correct
+              {revealed > 0 && " · " + revealed + " revealed"}
+            </strong>
           )}
         </div>
         {pick !== undefined && (
