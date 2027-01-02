@@ -206,18 +206,24 @@ export function Classes({
         nextGroup.current = result.groups.find(
           (g) => g.owner === preview.owner && g.subject === preview.subject,
         )?.id;
-        if (nextGroup.current) edit("");
-        else {
+        if (nextGroup.current) {
+          edit("");
+          if (action === "join")
+            tell(`Joined ${preview.subject} organized by ${preview.owner}.`);
+        } else {
           retryCode.current = true;
           warn(
             "This class is no longer in your list. Check the code with the organizer.",
           );
         }
       }
-      if (action === "create")
-        nextGroup.current = result.groups.find(
+      if (action === "create") {
+        replaced.current = result.groups.find(
           (g) => g.code && g.subject === subject,
         )?.id;
+        if (replaced.current)
+          tell(`Created ${subject}. Copy the class code to invite classmates.`);
+      }
       if (action === "rotate" || action === "remove") {
         const group = result.groups.find((g) => g.id === id);
         const previousCode = groups?.find((g) => g.id === id)?.code;

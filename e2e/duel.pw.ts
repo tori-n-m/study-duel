@@ -4752,6 +4752,12 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await page.getByRole("button", { name: /Private classes/ }).click();
   await page.getByLabel("New class subject").selectOption("Physics");
   await page.getByText("Create class", { exact: true }).click();
+  await expect(
+    page.getByText(/Created Physics. Copy the class code/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copy Physics class code" }),
+  ).toBeFocused();
   await expect(page.locator(".classGroup b")).toHaveText(/^[A-F0-9]{12}$/);
   let code = await page.locator(".classGroup b").innerText();
   await page.getByText("Manage class deck").click();
@@ -4884,6 +4890,9 @@ test("private classes open a shared subject from Friends on mobile", async ({
   ).toBeFocused();
   await student.keyboard.press("Enter");
   await expect(student.getByText("Open Physics deck")).toBeFocused();
+  await expect(
+    student.getByText("Joined Physics organized by classowner."),
+  ).toBeVisible();
   await expect(student.getByText("Classmates (2)")).toBeVisible();
   await refreshClasses.click();
   await expect(page.getByText("Classmates (2)")).toBeVisible();
