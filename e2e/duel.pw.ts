@@ -4932,9 +4932,18 @@ test("beginners can back out of account setup without losing deck choices or sta
   }
   await page.getByText("Deck library", { exact: true }).click();
   const login = page.getByRole("button", { name: "Sign in", exact: true });
+  const search = page.getByRole("searchbox", { name: "Search decks" });
+  await search.fill("derivatives");
   await login.click();
   await page.getByText("Back to play").click();
   await expect(login).toBeFocused();
+  await expect(search).toHaveValue("derivatives");
+  await page.getByRole("button", { name: /Daily warm-up/ }).click();
+  await page.getByText("Back to play").click();
+  await expect(search).toHaveValue("derivatives");
+  await page.locator("#quickMore").click();
+  await page.getByText("Back to Quick play").click();
+  await expect(search).toHaveValue("derivatives");
   await login.click();
   const loginName = page.getByLabel("Player name", { exact: true });
   await loginName.fill("sky");

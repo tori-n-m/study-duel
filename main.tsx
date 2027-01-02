@@ -1519,6 +1519,7 @@ function App() {
     favoriteNotice,
   } = useFavorites();
   const [position, rememberPosition] = useState<LibraryPosition>();
+  const libraryFilters = useRef<LibraryPosition>(null);
   const [selected, D] = useState<Listing>();
   useEffect(() => {
     if (
@@ -1749,6 +1750,7 @@ function App() {
   }
   function quickDuel(deck: Listing, host: boolean) {
     if (!user) {
+      rememberPosition(libraryFilters.current ?? undefined);
       confirmQuick({ deck, host });
       P("login");
       return;
@@ -1956,6 +1958,8 @@ function App() {
               id="signIn"
               onClick={() => {
                 if (page !== "login") {
+                  if (libraryFilters.current)
+                    rememberPosition(libraryFilters.current);
                   loginOrigin.current = "#signIn";
                   setLoginActivity("");
                 }
@@ -2789,6 +2793,7 @@ function App() {
               </button>
             )}
             <Library
+              ref={libraryFilters}
               play={
                 <QuickPlay
                   key={home.preferences?.subject ?? ""}
@@ -2824,14 +2829,14 @@ function App() {
                         throw Error(
                           "Daily warm-up unavailable. Try a deck below.",
                         );
-                      rememberPosition(undefined);
+                      rememberPosition(libraryFilters.current ?? undefined);
                       showDaily(items);
                     })
                   }
                   live={quickDuel}
                   more={(deck) => {
                     setFromQuick(true);
-                    rememberPosition(undefined);
+                    rememberPosition(libraryFilters.current ?? undefined);
                     D(deck);
                   }}
                 />

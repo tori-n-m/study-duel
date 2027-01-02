@@ -1,5 +1,12 @@
 import { searchDecks } from "./deckSearch";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Ref,
+} from "react";
 import {
   Terminal,
   Target,
@@ -219,6 +226,7 @@ export type LibraryPosition = {
   sort?: string;
 };
 export function Library<T extends Deck>({
+  ref,
   decks,
   favorites,
   position,
@@ -226,6 +234,7 @@ export function Library<T extends Deck>({
   create,
   play,
 }: {
+  ref?: Ref<LibraryPosition>;
   decks: T[];
   favorites: string[];
   position?: LibraryPosition;
@@ -264,8 +273,10 @@ export function Library<T extends Deck>({
   function open(d: T, featured = false) {
     choose(d, { query, group, id: d.id, featured, sort });
   }
+  const filters = { query, group, sort, id: "", featured: false };
+  useImperativeHandle(ref, () => filters);
   function newDeck(fromPersonal: boolean) {
-    create({ query, group, sort, id: "", featured: false }, fromPersonal);
+    create(filters, fromPersonal);
   }
   function navigateShelf(e: React.KeyboardEvent<HTMLDivElement>) {
     if (
