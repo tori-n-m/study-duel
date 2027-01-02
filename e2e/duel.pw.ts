@@ -2517,6 +2517,9 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   await randomName.click();
   const generated = await phone.getByLabel("Nickname").inputValue();
   expect(generated).toMatch(/^[A-Za-z]{3,6}\d{4}$/);
+  await phone.keyboard.type("MyName");
+  await expect(phone.getByLabel("Nickname")).toHaveValue("MyName");
+  await phone.getByLabel("Nickname").fill(generated);
   await randomName.click();
   await expect(phone.getByLabel("Nickname")).not.toHaveValue(generated);
   await expect(phone.getByLabel("Nickname")).toBeFocused();

@@ -1223,13 +1223,16 @@ export function PhoneJoin() {
               className="localLink min-h-11"
               disabled={!!busy}
               onClick={() => {
-                setNickname(
-                  suggestedNickname.length >= 2
-                    ? suggestedNickname
-                    : guestNickname(nickname),
-                );
-                warn("");
+                flushSync(() => {
+                  setNickname(
+                    suggestedNickname.length >= 2
+                      ? suggestedNickname
+                      : guestNickname(nickname),
+                  );
+                  warn("");
+                });
                 nicknameInput.current?.focus();
+                nicknameInput.current?.select();
               }}
             >
               {suggestedNickname.length >= 2
