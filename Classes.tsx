@@ -88,13 +88,20 @@ export function Classes({
   const valid = /^[A-F0-9]{12}$/.test(code);
   const possibleFriend = /^[A-F0-9]{10}$/.test(code);
   const transferFriend = useRef<HTMLButtonElement>(null);
+  const invalidCode = code.length > 12 || /[^A-F0-9]/.test(code);
   const hint = /^\d{6}$/.test(code)
     ? "That looks like a game code. Classes use 12 characters."
     : possibleFriend
       ? "Friend codes have 10 characters. Classes use 12."
-      : code && !valid
-        ? "Enter 12 characters using A–F and 0–9."
-        : "";
+      : invalidCode
+        ? "Use exactly 12 characters from A–F and 0–9."
+        : valid
+          ? preview
+            ? ""
+            : "Check the code to preview the class before joining."
+          : code
+            ? code.length + " of 12 characters"
+            : "Enter 12 characters. Spaces and dashes are optional.";
   const [subject, pick] = useState("");
   const [busy, lock] = useState(false);
   const [notice, tell] = useState("");
@@ -272,6 +279,7 @@ export function Classes({
               }}
               placeholder="Class code"
               aria-describedby="classHint"
+              aria-invalid={invalidCode}
               autoComplete="off"
               spellCheck={false}
               disabled={busy}

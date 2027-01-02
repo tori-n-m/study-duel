@@ -4777,6 +4777,12 @@ test("private classes open a shared subject from Friends on mobile", async ({
   await expect(manual).toHaveJSProperty("selectionStart", 0);
   await expect(manual).toHaveJSProperty("selectionEnd", code.length);
   const entry = page.getByLabel("Class code", { exact: true });
+  await entry.fill("ABG");
+  await expect(entry).toHaveAttribute("aria-invalid", "true");
+  await expect(entry).toHaveAccessibleDescription(/A–F and 0–9/);
+  await entry.fill("AB-12");
+  await expect(entry).toHaveAttribute("aria-invalid", "false");
+  await expect(entry).toHaveAccessibleDescription("4 of 12 characters");
   await entry.fill("001234");
   await expect(entry).toHaveAccessibleDescription(/game code/);
   await expect(page.getByRole("button", { name: "Check code" })).toBeDisabled();
@@ -4800,6 +4806,9 @@ test("private classes open a shared subject from Friends on mobile", async ({
       code.slice(6),
   );
   await expect(entry).toHaveValue(code);
+  await expect(entry).toHaveAccessibleDescription(
+    /preview the class before joining/,
+  );
   await expect(page.getByRole("button", { name: "Check code" })).toBeEnabled();
   await page.getByRole("button", { name: "Check code" }).click();
   await expect(
