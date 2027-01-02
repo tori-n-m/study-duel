@@ -8,6 +8,7 @@ import { useFavorites } from "./useFavorites";
 import { quickSubject } from "./quickSubject";
 import { answerText, pairFeedback } from "./pairFeedback";
 import { answerHelp, answerKey } from "./answerKey";
+import { nameSuggestion } from "./nameSuggestion";
 import { Friends } from "./Friends";
 import { PhoneJoin } from "./PhoneJoin";
 import { Retry, Review, type ReviewItem } from "./Review";
@@ -892,13 +893,16 @@ function DeckSample({ cards }: { cards: Card[] }) {
     </details>
   );
 }
-function PlayerName() {
+function PlayerName({ signup }: { signup: boolean }) {
   const [hint, setHint] = useState("");
+  const [suggestion, suggest] = useState("");
+  const field = useRef<HTMLInputElement>(null);
   return (
     <>
       <label htmlFor="playerName">Player name</label>
       <input
         id="playerName"
+        ref={field}
         required
         name="name"
         aria-describedby="nameRules"
@@ -913,6 +917,7 @@ function PlayerName() {
         enterKeyHint="next"
         onChange={(e) => {
           const value = e.currentTarget.value;
+          suggest(/[^A-Za-z0-9_]/.test(value) ? nameSuggestion(value, 20) : "");
           setHint(
             /[^A-Za-z0-9_]/.test(value)
               ? "Use A–Z, numbers or underscores. Spaces aren’t allowed."
@@ -933,6 +938,21 @@ function PlayerName() {
       >
         {hint || "Use 3 to 20 letters, numbers or underscores."}
       </div>
+      {signup && suggestion.length >= 3 && (
+        <button
+          type="button"
+          className="block min-h-11 underline"
+          onClick={() => {
+            if (!field.current) return;
+            field.current.value = suggestion;
+            suggest("");
+            setHint("");
+            field.current.focus();
+          }}
+        >
+          Use {suggestion}
+        </button>
+      )}
     </>
   );
 }
@@ -1592,7 +1612,7 @@ function App() {
                 "."
               : "Save your decks, scores and win streak."}
       </p>
-      <PlayerName />
+      <PlayerName signup={signup} />
       <PlayerPassword signup={signup} busy={busy} />
       <button className="primary" disabled={busy}>
         {signup ? "Create account" : "Sign in"} <ArrowRight />

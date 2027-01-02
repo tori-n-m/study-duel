@@ -4827,6 +4827,11 @@ test("beginners can back out of account setup without losing deck choices or sta
   const playerName = page.getByLabel("Player name", { exact: true });
   await playerName.fill("a b");
   await expect(playerName).toHaveAccessibleDescription(/Spaces/);
+  await playerName.fill(" Sky Blüé! ");
+  await page.getByRole("button", { name: "Use Sky_Blue", exact: true }).click();
+  await expect(playerName).toHaveValue("Sky_Blue");
+  await expect(playerName).toBeFocused();
+  await expect(playerName).toHaveAttribute("aria-invalid", "false");
   await playerName.fill("ab");
   await expect(playerName).toHaveAccessibleDescription(
     "Add one more character.",

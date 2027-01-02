@@ -1,4 +1,5 @@
 import { Division } from "./Division";
+import { nameSuggestion } from "./nameSuggestion";
 import { InviteTimer } from "./InviteTimer";
 import { searchPreview } from "./liveTiming";
 import { useFavorites } from "./useFavorites";
@@ -112,15 +113,7 @@ export function PhoneJoin() {
       : nickname.length === 1
         ? "Add at least one more character."
         : "";
-  const suggestedNickname = nicknameIssue
-    ? nickname
-        .normalize("NFKD")
-        .replace(/\p{M}/gu, "")
-        .trim()
-        .replace(/[^A-Za-z0-9_]+/g, "_")
-        .slice(0, 14)
-        .replace(/^_+|_+$/g, "")
-    : "";
+  const suggestedNickname = nicknameIssue ? nameSuggestion(nickname, 14) : "";
   const [stalePin, setStalePin] = useState("");
   const accountJoin = useRef<HTMLButtonElement>(null);
   const accountResume = useRef<HTMLAnchorElement>(null);
