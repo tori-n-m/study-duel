@@ -4267,7 +4267,9 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   ).toHaveAccessibleDescription(
     /casual Physics duel.*7 mixed-difficulty questions.*Sign in first/,
   );
-  await expect(page.getByText(/Live duel · 7 questions/)).toBeVisible();
+  await expect(
+    page.getByText(/Live duel · 7 questions · 15s each/),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Play a friend", exact: true }),
   ).toHaveAccessibleDescription(
@@ -4403,6 +4405,9 @@ test("backing out after sign-in keeps the quick duel subject without starting ma
   await page.getByText("Back to play").click();
   await expect(rival).toBeFocused();
   await expect(subject).toHaveValue("Astronomy");
+  await expect(rival).toHaveAccessibleDescription(
+    /15 seconds each\. No rating change\.$/,
+  );
   expect(searches).toHaveLength(0);
   await page.reload();
   await expect(subject).toHaveValue("Biology");
