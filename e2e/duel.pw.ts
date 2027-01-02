@@ -5014,6 +5014,13 @@ test("community search keeps results through a failed page and focuses the first
   await summary.click();
   await expect(page.getByRole("link", { name: /Cells two/ })).toBeVisible();
   await expect(search).toHaveValue("cells");
+  await search.clear();
+  await expect(page.getByText("No reviewed decks yet.")).toBeVisible();
+  await expect(firstDeck).toBeHidden();
+  await expect(search).toBeFocused();
+  await search.fill("cells");
+  await search.press("Enter");
+  await expect(firstDeck).toBeVisible();
   await search.press("Escape");
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("");

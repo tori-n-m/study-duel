@@ -222,7 +222,12 @@ export function Community({
               aria-label="Search community decks"
               enterKeyHint="search"
               aria-description="After searching, use Down or Up to reach results. Use Home and End within results, or Escape to return."
-              onChange={(e) => search(e.target.value)}
+              onChange={(e) => {
+                const text = e.currentTarget.value;
+                if (!text && (applied || (busy && loadingQuery) || error)) {
+                  clearSearch();
+                } else search(text);
+              }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
