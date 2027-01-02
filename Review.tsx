@@ -885,6 +885,19 @@ export function Flashcards({
                 )}
             </>
           )}
+          <button
+            className="studyCards"
+            onClick={() => {
+              setQueue(items);
+              flag([]);
+              remember([]);
+              setUndone([]);
+              reveal(false);
+              advance(turn + 1);
+            }}
+          >
+            Restart flashcards ({items.length})
+          </button>
         </>
       )}
       <div className="cardFooter">
