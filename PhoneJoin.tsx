@@ -185,6 +185,7 @@ export function PhoneJoin() {
     favoriteNotice,
   } = useFavorites();
   const [favoritesOnly, filterFavorites] = useState(false);
+  const [keptSubject, announceKept] = useState("");
   const favoriteDecks = (profile.decks ?? []).filter((deck) =>
     favorites.includes(deck.id),
   );
@@ -1313,6 +1314,7 @@ export function PhoneJoin() {
                   disabled={!!busy}
                   value={subjectQuery}
                   onChange={(e) => {
+                    announceKept("");
                     if (!e.target.value) clearSubjectSearch();
                     else {
                       const value = e.target.value;
@@ -1374,6 +1376,7 @@ export function PhoneJoin() {
                     disabled={!!busy}
                     onClick={() => {
                       queueWarn("");
+                      announceKept("");
                       filterFavorites(!showingFavorites);
                     }}
                   >
@@ -1383,6 +1386,13 @@ export function PhoneJoin() {
                   </button>
                 )}
                 <small role="status">
+                  {keptSubject &&
+                    keptSubject === selectedSubject?.id &&
+                    !showingFavorites && (
+                      <span className="block">
+                        Favorites filter cleared. {keptSubject} stays selected.
+                      </span>
+                    )}
                   {subjectQuery.trim() &&
                     (subjects.length
                       ? subjects.length +
@@ -1403,7 +1413,10 @@ export function PhoneJoin() {
                     disabled={!!busy || !selectedSubject}
                     name="deck"
                     value={selectedSubject?.id ?? ""}
-                    onChange={(e) => chooseSubject(e.target.value)}
+                    onChange={(e) => {
+                      announceKept("");
+                      chooseSubject(e.target.value);
+                    }}
                   >
                     {!selectedSubject && <option value="">No matches</option>}
                     {subjects.map((d) => (
@@ -1422,6 +1435,9 @@ export function PhoneJoin() {
                     ref={favoriteButton}
                     aria-pressed={favorites.includes(selectedSubject.id)}
                     onClick={() => {
+                      // Removing a favorite must not silently switch the next battle.
+                      announceKept(showingFavorites ? selectedSubject.id : "");
+                      if (showingFavorites) filterFavorites(false);
                       chooseSubject(selectedSubject.id);
                       toggleFavorite(selectedSubject.id);
                     }}

@@ -3469,6 +3469,16 @@ test("one shared join address routes two different live codes", async ({
   await expect(
     visitor.locator('select[name="deck"] option').first(),
   ).toHaveAttribute("value", subject);
+  const secondSubject = subject === "Physics" ? "Calculus" : "Physics";
+  await course.selectOption(secondSubject);
+  await star.click();
+  await visitor.getByRole("button", { name: "Favorites only (2)" }).click();
+  await star.click();
+  await expect(course).toHaveValue(secondSubject);
+  await expect(star).toHaveAttribute("aria-pressed", "false");
+  await expect(visitor.getByText(/Favorites filter cleared/)).toBeVisible();
+  await course.selectOption(subject);
+  await expect(visitor.getByText(/Favorites filter cleared/)).toHaveCount(0);
   await expect(visitor.getByRole("combobox", { name: "Subject" })).toHaveValue(
     subject,
   );
