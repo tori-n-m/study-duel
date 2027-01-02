@@ -4163,38 +4163,54 @@ test("mobile quick play needs no account for the daily round and keeps friend du
   await expect(page).toHaveURL(/room=/);
 });
 
-test("Quick play focuses an existing lobby after login and stays on home when it closes", async ({
-  page,
-}) => {
-  await page.goto("/");
-  await page.getByLabel("Duel subject").selectOption("Astronomy");
-  await page.getByRole("button", { name: "Find a rival" }).click();
-  let active = true;
-  await page.route("**/api/home", async (route) => {
-    const response = await route.fetch();
-    const home = await response.json();
-    if (active)
-      home.room = {
-        code: "123456",
-        duel: true,
-        casual: true,
-        title: "Biology",
-        level: "Easy",
-        active: true,
-      };
-    await route.fulfill({ response, json: home });
-  });
-  await register(page, "quickresume");
-  await expect(page.getByRole("link", { name: /Resume duel/ })).toBeFocused();
-  active = false;
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
+for (const existing of [true, false]) {
+  test(
+    "Quick play resumes a lobby " +
+      (existing ? "at login" : "opened in another tab") +
+      " and stays on home when it closes",
+    async ({ page }) => {
+      await page.goto("/");
+      await page.getByLabel("Duel subject").selectOption("Astronomy");
+      await page.getByRole("button", { name: "Find a rival" }).click();
+      let active = existing;
+      await page.route("**/api/home", async (route) => {
+        const response = await route.fetch();
+        const home = await response.json();
+        if (active)
+          home.room = {
+            code: "123456",
+            duel: true,
+            casual: true,
+            title: "Biology",
+            level: "Easy",
+            active: true,
+          };
+        await route.fulfill({ response, json: home });
+      });
+      await register(page, existing ? "quickresume" : "quickresumeother");
+      if (!existing) {
+        await expect(
+          page.getByRole("heading", { name: "Astronomy · Casual duel" }),
+        ).toBeFocused();
+        active = true;
+        await page.evaluate(() =>
+          document.dispatchEvent(new Event("visibilitychange")),
+        );
+      }
+      await expect(
+        page.getByRole("link", { name: /Resume duel/ }),
+      ).toBeFocused();
+      active = false;
+      await page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      );
+      await expect(page.getByLabel("Duel subject")).toHaveValue("Astronomy");
+      await expect(
+        page.getByRole("heading", { name: "Astronomy · Casual duel" }),
+      ).toHaveCount(0);
+    },
   );
-  await expect(page.getByLabel("Duel subject")).toHaveValue("Astronomy");
-  await expect(
-    page.getByRole("heading", { name: "Astronomy · Casual duel" }),
-  ).toHaveCount(0);
-});
+}
 
 test("backing out after sign-in keeps the quick duel subject without starting matchmaking", async ({
   page,

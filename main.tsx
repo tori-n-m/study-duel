@@ -1436,6 +1436,18 @@ function App() {
   const [unconfirmed, checkLobby] = useState(false);
   const recoveredRoom = useRef("");
   const resumeRoom = useRef<HTMLAnchorElement>(null);
+  // A lobby can appear at sign-in or when another tab starts a game.
+  // Retire the pending confirmation so it can't reappear after the lobby ends.
+  useEffect(() => {
+    if (!quick || !user || !home?.room || page !== "home") return;
+    recoveredRoom.current = home.room.code;
+    confirmQuick(undefined);
+    setQuickChoice({
+      id: quick.deck.id,
+      player: user.name,
+      preferred: home.preferences?.subject,
+    });
+  }, [quick, user?.name, home?.room?.code, home?.preferences?.subject, page]);
   useEffect(() => {
     if (!recoveredRoom.current || busy) return;
     if (recoveredRoom.current === home?.room?.code) resumeRoom.current?.focus();
@@ -1591,17 +1603,6 @@ function App() {
     awaitProfile("");
     if (latest.user?.name !== name)
       throw Error("Your session changed. Sign in again.");
-    // An existing lobby takes priority. Don't reopen a stale confirmation
-    // when that lobby ends or a different tab leaves it.
-    if (quick && latest.room) {
-      recoveredRoom.current = latest.room.code;
-      confirmQuick(undefined);
-      setQuickChoice({
-        id: quick.deck.id,
-        player: name,
-        preferred: latest.preferences?.subject,
-      });
-    }
     if (selected && !quick && afterLogin.current === "home")
       resumeControl.current = loginOrigin.current;
     H(latest);
