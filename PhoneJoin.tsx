@@ -175,11 +175,13 @@ export function PhoneJoin() {
   const [difficulty, chooseDifficulty] = useState(previous?.level ?? levels[0]);
   const subjectSearch = useRef<HTMLInputElement>(null);
   const resumeLink = useRef<HTMLAnchorElement>(null);
-  const focusResume = useRef(false);
+  const membershipFocus = useRef<"resume" | "code" | null>(null);
   useEffect(() => {
-    if (focusResume.current && document.activeElement === document.body)
-      resumeLink.current?.focus();
-    focusResume.current = false;
+    const target = membershipFocus.current;
+    membershipFocus.current = null;
+    if (!target || document.activeElement !== document.body) return;
+    if (target === "resume") resumeLink.current?.focus();
+    else pinInput.current?.focus();
   }, [profile.resume]);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
@@ -524,14 +526,21 @@ export function PhoneJoin() {
         remember(latest);
         if (latest.resume) {
           // Only restore focus when the control being used is about to disappear.
-          focusResume.current =
+          if (
             !profile.resume &&
-            !!document.activeElement?.closest(
+            document.activeElement?.closest(
               '.randomSetup, [aria-label="How to play"]',
-            );
+            )
+          )
+            membershipFocus.current = "resume";
           chooseRandom(false);
           chooseCasual(true);
           queueWarn("");
+        } else if (
+          profile.resume &&
+          document.activeElement === resumeLink.current
+        ) {
+          membershipFocus.current = "code";
         }
       } catch {
         // A failed background read must not discard an existing resume link.

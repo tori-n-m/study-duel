@@ -3905,6 +3905,8 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     document.dispatchEvent(new Event("visibilitychange")),
   );
   await expect(page.locator(".resumeKnockout")).toHaveCount(0);
+  await expect(page.getByLabel("Game code")).toBeFocused();
+  await expect(page.getByLabel("Game code")).toHaveValue("001");
   await expect(page.getByRole("link", { name: /Casual duel/ })).toBeVisible();
   await page
     .getByRole("button", { name: "Dismiss invitation from Sam" })
