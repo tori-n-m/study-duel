@@ -22,10 +22,11 @@ function normalizeDigits(raw: string) {
   );
 }
 
-export function classCodeInput(raw: string) {
+function hexCodeInput(raw: string, label: RegExp) {
   return normalizeDigits(raw)
     .trim()
-    .replace(/^(?:study duel\s*[-·:]?\s*)?class code\s*[:：]?\s*/i, "")
+    .replace(label, "")
+    .replace(/^(`|\*\*)([^*`]+)\1$/, "$2")
     .replace(/[Ａ-Ｆａ-ｆ]/g, (letter) =>
       String.fromCharCode(letter.charCodeAt(0) - 0xfee0),
     )
@@ -33,23 +34,22 @@ export function classCodeInput(raw: string) {
     .replace(/[\s-]/g, "");
 }
 
+export function classCodeInput(raw: string) {
+  return hexCodeInput(
+    raw,
+    /^(?:study duel\s*[-·:]?\s*)?class code\s*[:：]?\s*/i,
+  );
+}
+
 export function looksLikeClassCode(raw: string) {
   return /^[A-F0-9]{12}$/.test(classCodeInput(raw));
 }
 
 export function friendCodeInput(raw: string) {
-  return normalizeDigits(raw)
-    .trim()
-    .replace(
-      /^(?:study duel\s*[-·:]?\s*)?(?:your\s+)?friend code\s*[:：]?\s*/i,
-      "",
-    )
-    .replace(/[Ａ-Ｆａ-ｆ]/g, (letter) =>
-      String.fromCharCode(letter.charCodeAt(0) - 0xfee0),
-    )
-    .toUpperCase()
-    .replace(/[\s-]/g, "")
-    .slice(0, 40);
+  return hexCodeInput(
+    raw,
+    /^(?:study duel\s*[-·:]?\s*)?(?:your\s+)?friend code\s*[:：]?\s*/i,
+  ).slice(0, 40);
 }
 
 export function linkInvitation(search: string) {

@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { friendCodeInput, linkInvitation, parseInvitation } from "./invitation";
+import {
+  classCodeInput,
+  looksLikeClassCode,
+  friendCodeInput,
+  linkInvitation,
+  parseInvitation,
+} from "./invitation";
 it.each([
   "００１‑２３４",
   "٠٠١ ٢٣٤",
@@ -81,14 +87,25 @@ it.each([
   "Study Duel · Friend code： Ａｂ１２３‑４５６ＣＤ",
   "Your friend code: ab١٢٣–٤٥٦cd",
   "ab123 456cd",
+  "Friend code: `ab123 456cd`",
+  "**AB123456CD**",
 ])("recognizes a mobile friend code in %s", (raw) => {
   expect(friendCodeInput(raw)).toBe("AB123456CD");
   expect(parseInvitation(raw).friend).toBe(true);
 });
 it("keeps conflicting friend codes invalid", () => {
+  expect(parseInvitation("`AB123456CD` `AB987654CD`").friend).toBe(false);
   expect(friendCodeInput("AB123456CD AB987654CD")).not.toMatch(
     /^[A-F0-9]{10}$/,
   );
+});
+it("accepts a single formatted class code and rejects mixed or broken wrappers", () => {
+  expect(classCodeInput("Class code: **００１２３４-ＡＢＣＤＥＦ**")).toBe(
+    "001234ABCDEF",
+  );
+  expect(looksLikeClassCode("`001234ABCDEF`")).toBe(true);
+  expect(looksLikeClassCode("`001234ABCDEF**")).toBe(false);
+  expect(looksLikeClassCode("`001234` `ABCDEF`")).toBe(false);
 });
 
 it.each(["००१२३४", "০০১২৩৪", "๐๐๑๒๓๔", "𝟢𝟢𝟣𝟤𝟥𝟦"])(
