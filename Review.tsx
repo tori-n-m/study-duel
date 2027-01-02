@@ -425,6 +425,20 @@ export function Retry({
       {item.subject}
     </option>
   );
+  const reviewSubject = (subject?: string) =>
+    subject &&
+    (daily && openSubject ? (
+      <button
+        type="button"
+        className="block min-h-11 font-bold underline text-violet-800"
+        aria-label={"Open " + subject + " deck"}
+        onClick={() => openSubject(subject)}
+      >
+        {subject}
+      </button>
+    ) : (
+      <small className="block">{subject}</small>
+    ));
   const score = batch.length - missed.length;
   const solved =
     total - batch.length + index + Number(pick !== undefined) - missed.length;
@@ -569,6 +583,7 @@ export function Retry({
                     className="answer-review border-t border-gray-200 py-4 space-y-2"
                     key={item.number}
                   >
+                    {reviewSubject(item.subject)}
                     <AnswerReview item={item} practice />
                   </div>
                 ))}
@@ -601,7 +616,7 @@ export function Retry({
               className="answer-review border-t border-gray-200 py-4 space-y-2"
               key={item.number}
             >
-              <small>{item.subject}</small>
+              {reviewSubject(item.subject)}
               <AnswerReview
                 item={{ ...item, correct: true, selected: item.answer }}
               />

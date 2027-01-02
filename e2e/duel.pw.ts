@@ -4931,6 +4931,9 @@ test("a guest can explore any subject from the completed warm-up", async ({
   await expect(remaining).toHaveText([cards[2].subject, cards[5].subject]);
   await panel.getByText(/Review this pass’s mistakes/).click();
   await expect(panel.getByText("Answer revealed")).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Open " + cards[2].subject + " deck" }),
+  ).toBeVisible();
   await expect(panel).not.toContainText("Time expired");
   await panel.getByText("Retry remaining (2)").click();
   await panel
@@ -4952,11 +4955,17 @@ test("a guest can explore any subject from the completed warm-up", async ({
   await solved.locator("summary").first().click();
   await expect(solved).toContainText(cards[2].prompt);
   await expect(solved).toContainText(cards[2].why);
+  await expect(
+    solved.getByRole("button", { name: "Open " + cards[2].subject + " deck" }),
+  ).toBeVisible();
   await expect(solved).not.toContainText(cards[5].prompt);
   await expect(picker.locator('optgroup[label="Solved"] option')).toHaveCount(
     6,
   );
-  await picker.selectOption(cards[5].subject);
+  await panel.getByText(/Review this pass’s mistakes/).click();
+  await panel
+    .getByRole("button", { name: "Open " + cards[5].subject + " deck" })
+    .click();
   await expect(page.locator(".deckBanner small")).toHaveText(cards[5].subject);
   await expect(
     page.getByRole("button", { name: "Untimed practice" }),
