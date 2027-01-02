@@ -107,6 +107,7 @@ export function PhoneJoin() {
   const [previewError, explainPreview] = useState("");
   const [nickname, setNickname] = useState("");
   const nicknameInput = useRef<HTMLInputElement>(null);
+  const nicknameFix = useRef<HTMLButtonElement>(null);
   const nicknameIssue = /[^A-Za-z0-9_]/.test(nickname)
     ? "Remove spaces and symbols. Use A–Z, 0–9 or underscores."
     : nickname.length > 14
@@ -1194,7 +1195,17 @@ export function PhoneJoin() {
                 name="nickname"
                 ref={nicknameInput}
                 autoCorrect="off"
-                enterKeyHint="go"
+                enterKeyHint={suggestedNickname.length >= 2 ? "next" : "go"}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === "Enter" &&
+                    !e.nativeEvent.isComposing &&
+                    suggestedNickname.length >= 2
+                  ) {
+                    e.preventDefault();
+                    nicknameFix.current?.focus();
+                  }
+                }}
                 required
                 pattern="[A-Za-z0-9_]{2,14}"
                 aria-describedby="nicknameHelp"
@@ -1219,6 +1230,7 @@ export function PhoneJoin() {
           )}
           {needsNickname && (
             <button
+              ref={nicknameFix}
               type="button"
               className="localLink min-h-11"
               disabled={!!busy}

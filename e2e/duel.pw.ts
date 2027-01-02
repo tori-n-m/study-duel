@@ -2537,10 +2537,14 @@ test("phone game code, join link and reconnect are isolated from desktop APIs", 
   const nickname = phone.getByLabel("Nickname");
   await expect(nickname).toHaveAccessibleDescription(/Remove spaces/);
   await nickname.fill("  Sky Blue! ");
-  await phone
-    .getByRole("button", { name: "Use Sky_Blue", exact: true })
-    .click();
+  await nickname.press("Enter");
+  await expect(
+    phone.getByRole("button", { name: "Use Sky_Blue", exact: true }),
+  ).toBeFocused();
+  await expect(nickname).toHaveValue("  Sky Blue! ");
+  await phone.keyboard.press("Enter");
   await expect(nickname).toHaveValue("Sky_Blue");
+  await expect(nickname).toHaveAttribute("enterkeyhint", "go");
   await expect(nickname).toBeFocused();
   await expect(nickname).toHaveAttribute("aria-invalid", "false");
   await nickname.fill("LongNickname123");
