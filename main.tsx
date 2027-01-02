@@ -1094,6 +1094,10 @@ function App() {
   }, [quick, user?.name, page]);
   const unfinished = home?.matches.filter((m) => m.progress < 7) ?? [];
   const singleRound = unfinished.length === 1 ? unfinished[0] : undefined;
+  useEffect(() => {
+    // A different tab may have finished the last open round.
+    if (!unfinished.length && unfinishedOnly) filterRounds(false);
+  }, [unfinished.length, unfinishedOnly]);
   const [roundType, chooseRoundType] = useState("All rounds");
   const recent = home?.matches ?? [];
   const roundLevels = ["Mixed", "Easy", "Medium", "Hard"].filter((level) =>
@@ -1140,6 +1144,7 @@ function App() {
     (m) => !activeLevel || m.level === activeLevel,
   );
   const completedRounds = visibleRounds.filter((round) => round.progress === 7);
+  const matchingUnfinished = visibleRounds.length - completedRounds.length;
   const correctAnswers = completedRounds.reduce(
     (sum, round) => sum + round.score,
     0,
@@ -2924,7 +2929,7 @@ function App() {
                           ref={unfinishedToggle}
                           onChange={(e) => filterRounds(e.target.checked)}
                         />
-                        Unfinished only ({unfinished.length})
+                        Unfinished only ({matchingUnfinished})
                       </label>
                     )}
                     {roundFilter.picker}

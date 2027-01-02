@@ -1445,6 +1445,7 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
   ).toBeVisible();
   const types = page.getByRole("group", { name: "Recent round type" });
   await types.getByText("Ranked duels").click();
+  await expect(page.getByLabel("Unfinished only (1)")).toBeChecked();
   await expect(
     page.getByRole("button", { name: /Untimed practice.*Resume/ }),
   ).toHaveCount(0);
@@ -1454,6 +1455,7 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     roundDeck.locator('option[value="Our solar system"]'),
   ).toHaveText("Our solar system (0)");
   await roundDeck.selectOption("Our solar system");
+  await expect(page.getByLabel("Unfinished only (0)")).toBeChecked();
   await filters.click();
   await expect(filters).toContainText(
     "Unfinished · Ranked duels · Our solar system",
@@ -1480,6 +1482,7 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     "Filter recent rounds by difficulty",
   );
   await difficultyPicker.selectOption("Hard");
+  await expect(page.getByLabel("Unfinished only (1)")).not.toBeChecked();
   await expect(types.getByRole("button")).toHaveText([
     "All rounds (1)",
     "Ranked duels (1)",
@@ -1515,6 +1518,28 @@ test("untimed practice supports keyboard feedback and ranked games always keep a
     "aria-pressed",
     "true",
   );
+  await page.route(
+    "**/api/home",
+    async (route) => {
+      const response = await route.fetch();
+      const home = await response.json();
+      for (const round of home.matches) round.progress = 7;
+      await route.fulfill({ response, json: home });
+    },
+    { times: 1 },
+  );
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(unfinishedToggle).toHaveCount(0);
+  await expect(
+    page.getByRole("status", { name: "Recent accuracy" }),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(unfinishedToggle).not.toBeChecked();
+  await expect(filters).toHaveText("Filter rounds");
   await page.getByRole("button", { name: /Untimed practice.*Resume/ }).click();
   await expect(page.getByText("Question 3 of 7")).toBeVisible();
   await expect(page.locator(".choice").nth(1)).toHaveClass(/wrong|right/);
@@ -4492,11 +4517,18 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
       await page.getByText(/Daily challenge · Friends leaderboard/).click();
       await expect(heading).toHaveText("Question 2 of 7");
       await expect(heading).toBeFocused();
-      await page.route("**/api/challenge", (route) => route.abort(), {
-        times: 1,
+      // A background progress read must not consume the simulated lost write.
+      let dropped = false;
+      await page.route("**/api/challenge", (route) => {
+        if (!dropped && route.request().postDataJSON().action === "answer") {
+          dropped = true;
+          return route.abort();
+        }
+        return route.fallback();
       });
       await page.keyboard.press("1");
       await expect(challenge.getByText(/Choose again/)).toBeVisible();
+      expect(dropped).toBe(true);
       await expect(heading).toHaveText("Question 2 of 7");
       await expect(heading).toBeFocused();
       await page.route("**/api/challenge", (route) => route.abort(), {
