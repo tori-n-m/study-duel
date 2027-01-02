@@ -3393,6 +3393,14 @@ test("one shared join address routes two different live codes", async ({
   const searchSubjects = visitor.getByRole("searchbox", {
     name: "Search subjects",
   });
+  const course = visitor.getByRole("combobox", { name: "Subject" });
+  await course.selectOption("Macroeconomics");
+  await searchSubjects.fill(" Economics ");
+  await expect(course).toHaveValue("Economics");
+  await course.selectOption("Macroeconomics");
+  await expect(course).toHaveValue("Macroeconomics");
+  await searchSubjects.press("Escape");
+  await expect(course).toHaveValue("Macroeconomics");
   await searchSubjects.fill("no matching subject 999");
   await expect(
     visitor.getByRole("button", { name: "Find competitive Knockout" }),

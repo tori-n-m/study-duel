@@ -1314,7 +1314,23 @@ export function PhoneJoin() {
                   value={subjectQuery}
                   onChange={(e) => {
                     if (!e.target.value) clearSubjectSearch();
-                    else searchSubjects(e.target.value);
+                    else {
+                      const value = e.target.value;
+                      searchSubjects(value);
+                      // A previous Macroeconomics selection also matches "Economics".
+                      // Prefer the exact course on input, then honor manual selections.
+                      const term = value.normalize("NFKC").trim().toLowerCase();
+                      const exact = profile.decks?.find(
+                        (deck) =>
+                          (!showingFavorites || favorites.includes(deck.id)) &&
+                          [deck.id, deck.title].some(
+                            (field) =>
+                              field.normalize("NFKC").trim().toLowerCase() ===
+                              term,
+                          ),
+                      );
+                      if (exact) chooseSubject(exact.id);
+                    }
                   }}
                   onKeyDown={(e) => {
                     if (e.nativeEvent.isComposing) return;
