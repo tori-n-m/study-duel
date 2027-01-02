@@ -4683,6 +4683,12 @@ test("signed-in daily challenge recovers a lost answer and keeps Elo unchanged",
   await cards.getByText("Back to results").click();
   await expect(cardsButton).toBeFocused();
   await expect(challenge.locator("details strong")).toHaveCount(misses || 7);
+  await challenge.getByRole("button", { name: "Close answer review" }).click();
+  await expect(challenge.getByText("Review answers")).toBeFocused();
+  await expect(challenge.getByText("Review answers")).toBeInViewport();
+  await expect(cardsButton).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(cardsButton).toBeVisible();
   await expect(heading).toHaveText(score);
   await challenge.getByText("Back to play").click();
   await page.getByRole("button", { name: /Daily warm-up/ }).click();

@@ -38,6 +38,7 @@ export function Challenge({
   const [busy, lock] = useState(false);
   const [practice, study] = useState<"cards" | "retry">();
   const [reviewOpen, showReview] = useState(false);
+  const reviewSummary = useRef<HTMLElement>(null);
   const [missedOnly, filter] = useState(false);
   const practiceButton = useRef<HTMLButtonElement>(null);
   const cardsButton = useRef<HTMLButtonElement>(null);
@@ -249,7 +250,10 @@ export function Challenge({
             open={reviewOpen}
             onToggle={(e) => showReview(e.currentTarget.open)}
           >
-            <summary className="cursor-pointer py-3 font-bold">
+            <summary
+              ref={reviewSummary}
+              className="cursor-pointer py-3 font-bold"
+            >
               Review answers
             </summary>
             {missed.length > 0 && missed.length < round.items.length && (
@@ -299,6 +303,17 @@ export function Challenge({
                 <p>{q.why}</p>
               </div>
             ))}
+            <button
+              type="button"
+              className="studyCards min-h-11"
+              onClick={() => {
+                showReview(false);
+                reviewSummary.current?.focus();
+                reviewSummary.current?.scrollIntoView({ block: "center" });
+              }}
+            >
+              Close answer review
+            </button>
           </details>
         </>
       ) : (
