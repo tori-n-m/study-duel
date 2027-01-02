@@ -1019,6 +1019,10 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
       <label htmlFor="playerPassword">Password</label>
       <div
         className="flex items-center gap-2"
+        onBlur={(e) => {
+          if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))
+            reveal(false);
+        }}
         onKeyDown={(e) => {
           if (visible && e.key === "Escape" && !e.nativeEvent.isComposing) {
             e.preventDefault();
