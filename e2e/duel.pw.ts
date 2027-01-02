@@ -4859,6 +4859,13 @@ test("beginners can back out of account setup without losing deck choices or sta
   await expect(password).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Hide password" }).click();
   await expect(password).toHaveAttribute("type", "password");
+  for (const event of ["blur", "pagehide"]) {
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(password).toHaveAttribute("type", "text");
+    await page.evaluate((type) => window.dispatchEvent(new Event(type)), event);
+    await expect(password).toHaveAttribute("type", "password");
+    await expect(password).toHaveValue("synthetic-only");
+  }
   await page.getByRole("button", { name: "Show password" }).click();
   await page.getByText("Already playing? Sign in").click();
   await expect(password).toHaveAttribute("type", "password");

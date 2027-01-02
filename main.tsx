@@ -968,11 +968,20 @@ function PlayerPassword({ signup, busy }: { signup: boolean; busy: boolean }) {
   }, [signup, busy]);
   useEffect(() => {
     if (!visible) return;
-    function hide() {
-      if (document.hidden) reveal(false);
+    function mask() {
+      reveal(false);
     }
+    function hide() {
+      if (document.hidden) mask();
+    }
+    window.addEventListener("blur", mask);
+    window.addEventListener("pagehide", mask);
     document.addEventListener("visibilitychange", hide);
-    return () => document.removeEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("blur", mask);
+      window.removeEventListener("pagehide", mask);
+      document.removeEventListener("visibilitychange", hide);
+    };
   }, [visible]);
   return (
     <>
