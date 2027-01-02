@@ -4450,6 +4450,9 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   );
   await chip.click();
   await dialog.getByText("Subject ratings (4)").click();
+  await expect(subject).toHaveAccessibleDescription(
+    /1100 subject Elo · 12 games/,
+  );
   const sortRatings = dialog.getByLabel("Sort subject ratings");
   const topSubject = dialog.locator(".subjectStat").first();
   await expect(topSubject).toContainText("Physics");
@@ -4459,7 +4462,12 @@ test("profile saves a preferred subject and avatar without adding a setup step",
   await expect(topSubject).toContainText("Chemistry");
   await sortRatings.selectOption("Subject A–Z");
   await expect(topSubject).toContainText("Calculus");
+  await subject.selectOption("Biology");
+  await expect(subject).not.toHaveAccessibleDescription(/subject Elo/);
   await dialog.getByLabel("Quick play subject").selectOption("Chemistry");
+  await expect(subject).toHaveAccessibleDescription(
+    /1030 subject Elo · 23 games/,
+  );
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Duel subject")).toHaveValue("Physics");
   await chip.click();

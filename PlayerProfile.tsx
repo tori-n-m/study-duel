@@ -33,6 +33,9 @@ export function PlayerProfile({
   const current = preferences ?? { avatar: "Knight", subject: "" };
   const defaultDeck = current.subject || automaticSubject;
   const [draft, set] = useState<Preferences>(current);
+  const selectedRating = ratings?.find(
+    (row) => row.deck === (draft.subject || automaticSubject),
+  );
   const changed =
     draft.avatar !== current.avatar || draft.subject !== current.subject;
   const subjectSelect = useRef<HTMLSelectElement>(null);
@@ -162,6 +165,12 @@ export function PlayerProfile({
                       </strong>
                     )}
                   </>
+                )}
+                {selectedRating && (
+                  <span className="block" role="status">
+                    {selectedRating.rating} subject Elo · {selectedRating.games}{" "}
+                    {selectedRating.games === 1 ? "game" : "games"}
+                  </span>
                 )}
               </div>
             </fieldset>
