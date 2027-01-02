@@ -4948,6 +4948,9 @@ test("a guest can explore any subject from the completed warm-up", async ({
     .click();
   await panel.getByText("Finish practice").click();
   await expect(remaining).toHaveText([cards[5].subject]);
+  await expect(panel).toContainText(
+    "First pass · 5 of 7 correct. 1 of 2 solved on retries.",
+  );
   const solved = panel
     .locator("details")
     .filter({ hasText: "Review solved questions (6)" });
@@ -4955,6 +4958,10 @@ test("a guest can explore any subject from the completed warm-up", async ({
   await solved.locator("summary").first().click();
   await expect(solved).toContainText(cards[2].prompt);
   await expect(solved).toContainText(cards[2].why);
+  await expect(solved.getByText("Solved on retry")).toHaveCount(1);
+  await expect(
+    solved.locator(".answer-review").filter({ hasText: "Solved on retry" }),
+  ).toContainText(cards[2].prompt);
   await expect(
     solved.getByRole("button", { name: "Open " + cards[2].subject + " deck" }),
   ).toBeVisible();

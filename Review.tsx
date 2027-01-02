@@ -416,6 +416,7 @@ export function Retry({
   const [missed, addMiss] = useState<ReviewItem[]>([]);
   const [total] = useState(items.length);
   const [attempt, setAttempt] = useState(1);
+  const [firstMisses, rememberFirstMisses] = useState<number[]>([]);
   const solvedSubjects =
     daily && index === batch.length
       ? items.filter((item) => !missed.some((m) => m.number === item.number))
@@ -572,6 +573,13 @@ export function Retry({
           <h3 tabIndex={-1} ref={focusQuestion}>
             Practice complete · {score} of {batch.length} correct
           </h3>
+          {attempt > 1 && (
+            <p className="my-2">
+              First pass · {total - firstMisses.length} of {total} correct.{" "}
+              {firstMisses.length - missed.length} of {firstMisses.length}{" "}
+              solved on retries.
+            </p>
+          )}
           {missed.length > 0 ? (
             <>
               <details className="my-4">
@@ -591,6 +599,8 @@ export function Retry({
               <button
                 className="primary"
                 onClick={() => {
+                  if (attempt === 1)
+                    rememberFirstMisses(missed.map((item) => item.number));
                   setAttempt((n) => n + 1);
                   setBatch(practiceCards(missed));
                   addMiss([]);
@@ -617,6 +627,9 @@ export function Retry({
               key={item.number}
             >
               {reviewSubject(item.subject)}
+              {firstMisses.includes(item.number) && (
+                <small className="block font-bold">Solved on retry</small>
+              )}
               <AnswerReview
                 item={{ ...item, correct: true, selected: item.answer }}
               />
