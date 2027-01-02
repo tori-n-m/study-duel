@@ -695,6 +695,10 @@ export function Flashcards({
   const [shown, reveal] = useState(false);
   const [turn, advance] = useState(0);
   const [difficult, flag] = useState<number[]>([]);
+  function hideAnswer() {
+    reveal(false);
+    advance(turn + 1);
+  }
   const [history, remember] = useState<
     { queue: ReviewItem[]; difficult: number[]; again: boolean }[]
   >([]);
@@ -774,9 +778,12 @@ export function Flashcards({
           (e.target as Element).closest("button, summary")
         )
           return;
-        if (!shown && e.key === " ") {
+        if (e.key === " ") {
           e.preventDefault();
-          if (!e.repeat) reveal(true);
+          if (!e.repeat) {
+            if (shown) hideAnswer();
+            else reveal(true);
+          }
         } else if (shown && (e.key === "1" || e.key === "2")) {
           e.preventDefault();
           if (!e.repeat) mark(e.key === "1");
@@ -832,6 +839,13 @@ export function Flashcards({
                   Got it
                 </button>
               </div>
+              <button
+                type="button"
+                aria-keyshortcuts="Space"
+                onClick={hideAnswer}
+              >
+                Hide answer
+              </button>
             </>
           ) : (
             <button
