@@ -67,6 +67,12 @@ test("two players can complete one ranked duel", async ({ page, browser }) => {
   await expect(challenge).toBeFocused();
   await expect(challenge).toHaveValue(page.url());
   await expect(challenge).toHaveJSProperty("selectionEnd", page.url().length);
+  await challenge.press("ArrowRight");
+  await expect(challenge).toHaveJSProperty("selectionStart", page.url().length);
+  await copyChallenge.click();
+  await expect(challenge).toBeFocused();
+  await expect(challenge).toHaveJSProperty("selectionStart", 0);
+  await expect(challenge).toHaveJSProperty("selectionEnd", page.url().length);
   await page.getByText("Study flashcards (7)").click();
   await page.getByText("Show answer").click();
   await page.getByText("Got it").click();

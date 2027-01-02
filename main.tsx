@@ -719,6 +719,7 @@ function ShareDeck({ deck, name }: { deck: Listing; name: string }) {
 }
 function ChallengeLink() {
   const url = location.origin + "/#" + match;
+  const manualLink = useRef<HTMLInputElement>(null);
   const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   return (
@@ -737,6 +738,8 @@ function ChallengeLink() {
             setState("copied");
           } catch {
             setState("manual");
+            manualLink.current?.focus();
+            manualLink.current?.select();
           }
         }}
       >
@@ -752,6 +755,7 @@ function ChallengeLink() {
       </div>
       {state === "manual" && (
         <input
+          ref={manualLink}
           aria-label="Challenge link"
           readOnly
           autoFocus
@@ -2169,7 +2173,7 @@ function App() {
                 ) : (
                   g.ranked && (
                     <>
-                      {!g.rival && <ChallengeLink />}
+                      {!g.rival && <ChallengeLink key={match} />}
                       <small className="block">
                         Results update automatically while this tab is visible.
                       </small>
