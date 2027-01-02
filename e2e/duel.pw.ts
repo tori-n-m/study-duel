@@ -3891,6 +3891,20 @@ test("mobile competitive history totals changes and distinguishes repeat games",
     document.dispatchEvent(new Event("visibilitychange")),
   );
   await expect(page.locator(".resumeKnockout")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Random battle", exact: true })
+    .click();
+  await page.getByRole("searchbox", { name: "Search subjects" }).focus();
+  inLobby = true;
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.locator(".resumeKnockout")).toBeFocused();
+  inLobby = false;
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(page.locator(".resumeKnockout")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Casual duel/ })).toBeVisible();
   await page
     .getByRole("button", { name: "Dismiss invitation from Sam" })

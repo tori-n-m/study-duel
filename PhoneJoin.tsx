@@ -174,6 +174,13 @@ export function PhoneJoin() {
   }>({});
   const [difficulty, chooseDifficulty] = useState(previous?.level ?? levels[0]);
   const subjectSearch = useRef<HTMLInputElement>(null);
+  const resumeLink = useRef<HTMLAnchorElement>(null);
+  const focusResume = useRef(false);
+  useEffect(() => {
+    if (focusResume.current && document.activeElement === document.body)
+      resumeLink.current?.focus();
+    focusResume.current = false;
+  }, [profile.resume]);
   const [subjectQuery, searchSubjects] = useState("");
   const [subjectId, chooseSubject] = useState(previous?.deck);
   const {
@@ -516,6 +523,12 @@ export function PhoneJoin() {
           return;
         remember(latest);
         if (latest.resume) {
+          // Only restore focus when the control being used is about to disappear.
+          focusResume.current =
+            !profile.resume &&
+            !!document.activeElement?.closest(
+              '.randomSetup, [aria-label="How to play"]',
+            );
           chooseRandom(false);
           chooseCasual(true);
           queueWarn("");
@@ -533,7 +546,7 @@ export function PhoneJoin() {
       document.removeEventListener("visibilitychange", refreshMembership);
       window.removeEventListener("online", refreshMembership);
     };
-  }, [player, busy, unconfirmed, profile.name, profileState]);
+  }, [player, busy, unconfirmed, profile.name, profile.resume, profileState]);
   useEffect(() => {
     if (player || profileState === "ready") return;
     if (profileState === "failed") {
@@ -602,7 +615,11 @@ export function PhoneJoin() {
             </span>
           </div>
           {profile.resume ? (
-            <a className="resumeKnockout" href={"/join?pin=" + profile.resume}>
+            <a
+              ref={resumeLink}
+              className="resumeKnockout"
+              href={"/join?pin=" + profile.resume}
+            >
               <span>
                 <strong>
                   Resume {profile.duel ? "duel" : "Knockout"} · {profile.title}
