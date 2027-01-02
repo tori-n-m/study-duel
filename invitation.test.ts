@@ -8,6 +8,7 @@ import {
 } from "./invitation";
 it.each([
   "００１‑２３４",
+  "**００１‑２３４**",
   "٠٠١ ٢٣٤",
   "۰۰۱۲۳۴",
   "Game code: ００１–２３４",
@@ -17,6 +18,14 @@ it.each([
     code: "001234",
     conflict: false,
   });
+});
+it("checks forwarded links against codes on separate lines", () => {
+  expect(parseInvitation("**001234**\r\n/join?pin=999999").conflict).toBe(true);
+  expect(parseInvitation("Game code: 001234\n٠٠١ ٢٣٤")).toMatchObject({
+    code: "001234",
+    conflict: false,
+  });
+  expect(parseInvitation("Game code: 001234\n999-999").conflict).toBe(true);
 });
 it("recognizes shared friend codes and conflicting game codes", () => {
   expect(parseInvitation("Study Duel friend code: AB123456CD").friend).toBe(

@@ -82,7 +82,7 @@ export function parseInvitation(raw: string) {
       /(^|[\s(])(`|\*\*)((?:https?:\/\/[^\s/]+)?\/join\?[^\s`*]+)\2(?=$|[\s.,!?)])/gi,
       "$1$3",
     )
-    .replace(/(^|[\s:：#])`(\d{3}[ -]?\d{3})`(?=$|[\s.,!?)])/g, "$1$2");
+    .replace(/(^|[\s:：#])(`|\*\*)(\d{3}[ -]?\d{3})\2(?=$|[\s.,!?)])/g, "$1$3");
   const codes = new Set(
     Array.from(
       text.matchAll(
@@ -100,6 +100,15 @@ export function parseInvitation(raw: string) {
     const parsed = linkInvitation(match[1] + "=" + value);
     if (parsed.error) return { code: "", conflict: false, friend: false };
     if (parsed.code) codes.add(parsed.code);
+  }
+  // Forwarded invites sometimes have a separately pasted PIN on its own line.
+  // Never silently prefer a link over a conflicting standalone PIN.
+  if (codes.size) {
+    for (const line of text.split(/\r?\n/)) {
+      const candidate = line.trim();
+      if (/^\d{3}[ -]?\d{3}$/.test(candidate))
+        codes.add(candidate.replace(/[ -]/g, ""));
+    }
   }
   const digits = text.replace(/[\s-]/g, "");
   return {
